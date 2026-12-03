@@ -1,5 +1,12 @@
 package com.example.wowagoodsproject
 
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Before
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
 import com.example.wowagoodsproject.component.argbToHsl
 import com.example.wowagoodsproject.component.assignDistinctColors
 import com.example.wowagoodsproject.component.charaShares
@@ -10,7 +17,15 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /** 마이페이지 보유 굿즈의 캐릭터 비율과 캐릭터 색 배정 */
+// 화면 문구(tr)·데이터 번역이 앱 컨텍스트를 쓰므로 Robolectric 위에서 돌린다.
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
 class CharaShareTest {
+    @Before
+    fun setUpContext() {
+        App.appContext = ApplicationProvider.getApplicationContext()
+    }
+
 
     private fun g(chara: String) = GoodsEntity(goodsChara = chara)
 

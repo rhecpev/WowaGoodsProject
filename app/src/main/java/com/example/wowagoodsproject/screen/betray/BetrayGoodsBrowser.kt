@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import com.example.wowagoodsproject.component.GridListSwitch
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -141,6 +144,7 @@ fun BetrayGoodsBrowser(
     // 상세 팝업은 상태를 바꾼 뒤에도 최신 값을 보이도록 id 로 다시 찾는다.
     allGoods.find { it.goodsId == selectedId }?.let { g ->
         GoodsDetailDialog(
+            official = false,
             itemKey = com.example.wowagoodsproject.component.goodsIdentity(g),
             imgPath = g.imgPath,
             series = g.series,
@@ -196,13 +200,13 @@ fun BetrayGoodsBrowser(
             actions = {
                 TopBarAction(
                     icon = Icons.Default.FilterList,
-                    contentDescription = "필터",
+                    contentDescription = tr(R.string.common_filter),
                     onClick = { showFilter = true },
                     active = charaFilter != null || categoryFilter != null || seriesFilter != null
                 )
                 TopBarAction(
                     icon = if (isGridMode) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
-                    contentDescription = "보기 방식 전환",
+                    contentDescription = tr(R.string.common_toggle_view),
                     onClick = { listModeViewModel.toggleGridMode() }
                 )
                 actions()
@@ -240,14 +244,14 @@ fun BetrayGoodsBrowser(
             onApply = { edit ->
                 viewModel.applyStatus(picked, GoodsStatus.PENDING, edit)
                 selection.clear()
-                Toast.makeText(context, "구매 정보를 적용했습니다", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr(R.string.mypage_purchase_applied), Toast.LENGTH_SHORT).show()
             },
             onStartShipping = {
                 // 이미 배송 중인 굿즈는 시작일을 그대로 두고, 배송 전인 것만 오늘로 시작한다.
                 val d = today()
                 picked.filter { it.shippingDate.isEmpty() }.forEach { viewModel.setShipping(it, d) }
                 selection.clear()
-                Toast.makeText(context, "배송 시작으로 표시했습니다", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr(R.string.mypage_shipping_marked), Toast.LENGTH_SHORT).show()
             }
         )
         SidePanelLayout(
@@ -305,7 +309,7 @@ fun BetrayGoodsBrowser(
                         goods = shown,
                         isGridMode = isGridMode,
                         gridColumns = gridColumns,
-                        emptyTitle = if (goods.isEmpty()) emptyTitle else "조건에 맞는 굿즈가 없습니다",
+                        emptyTitle = if (goods.isEmpty()) emptyTitle else tr(R.string.betray_no_match),
                         selectedIds = if (selection.mode) selection.ids else null,
                         onClick = { if (selection.mode) selection.toggle(it.goodsId) else selectedId = if (selectedId == it.goodsId) null else it.goodsId }
                     )
@@ -326,7 +330,7 @@ fun BetrayGoodsList(
     onClick: (BetrayGoodsEntity) -> Unit
 ) {
     if (goods.isEmpty()) {
-        EmptyState(icon = Icons.Outlined.Inventory2, title = emptyTitle, message = "오른쪽 위 '+'로 추가하세요")
+        EmptyState(icon = Icons.Outlined.Inventory2, title = emptyTitle, message = tr(R.string.betray_add_hint))
         return
     }
     val padding = PaddingValues(bottom = 16.dp)
@@ -342,6 +346,7 @@ fun BetrayGoodsList(
                         rowItems.forEach { item ->
                             Box(modifier = Modifier.weight(1f)) {
                                 GoodsGridItem(
+                                    official = false,
                                     imgPath = item.imgPath, series = item.series, chara = item.chara,
                                     category = item.category, price = item.price, isGotten = item.isGotten,
                                     gottenStatus = item.status.asGottenStatus(), memo = item.memo, quantity = item.quantity,
@@ -361,6 +366,7 @@ fun BetrayGoodsList(
             LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = padding) {
                 itemsIndexed(goods, key = { _, g -> g.goodsId }) { index, item ->
                     GoodsListItem(
+                        official = false,
                         imgPath = item.imgPath, series = item.series, chara = item.chara,
                         category = item.category, price = item.price, isGotten = item.isGotten,
                         gottenStatus = item.status.asGottenStatus(), memo = item.memo, quantity = item.quantity,

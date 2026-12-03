@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -92,9 +95,10 @@ private fun GridColumnsBarContent(listModeViewModel: ListModeViewModel, widthSiz
         // 숫자가 두 자리가 되어도 슬라이더가 밀리지 않게 폭을 잡아 둔다.
         Text(
             text = buildAnnotatedString {
-                append("한 줄 ")
+                val (before, after) = tr(R.string.grid_per_row, "\u0000").split("\u0000").let { it[0] to it.getOrElse(1) { "" } }
+                append(before)
                 withStyle(SpanStyle(color = active, fontWeight = FontWeight.Bold)) { append("$columns") }
-                append("개")
+                append(after)
             },
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

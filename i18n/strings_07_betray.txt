@@ -1,0 +1,86 @@
+# ===== 배신 굿즈 (screen/betray) =====
+betray_deleted_meanwhile | 그사이 지워진 굿즈입니다 | This item was deleted in the meantime | その間に削除されたグッズです | 该周边已在此期间被删除
+common_save_failed | 저장 실패: %1$s | Save failed: %1$s | 保存失敗: %1$s | 保存失败：%1$s
+betray_add_title | %1$s 굿즈 등록 | Add %1$s goods | %1$sグッズを登録 | 添加%1$s周边
+betray_edit_title | %1$s 굿즈 수정 | Edit %1$s goods | %1$sグッズを編集 | 编辑%1$s周边
+chara_pick | 캐릭터 선택 | Choose characters | キャラを選択 | 选择角色
+chara_pick_n | 캐릭터 선택 · %1$d명 | Choose characters · %1$d | キャラを選択 · %1$d人 | 选择角色 · %1$d人
+chara_search | 캐릭터 검색 | Search characters | キャラを検索 | 搜索角色
+chara_add | 캐릭터 추가 | Add character | キャラを追加 | 添加角色
+chara_add_prefill | 캐릭터 추가 · '%1$s' | Add character · "%1$s" | キャラを追加 · 「%1$s」 | 添加角色 · “%1$s”
+chara_add_hint | '캐릭터 추가'로 캐릭터를 만들어 고르세요 | Use "Add character" to create one, then choose it | 「キャラを追加」でキャラを作って選んでください | 请通过“添加角色”创建后再选择
+common_done | 완료 | Done | 完了 | 完成
+tab_by_chara | 캐릭터별 | Characters | キャラ別 | 按角色
+common_fav_short | 선호 | Favorites | お気に入り | 收藏
+chara_name_search_short | 이름 검색 | Search names | 名前で検索 | 搜索名称
+search_no_results_query | '%1$s' 검색 결과가 없습니다 | No results for "%1$s" | 「%1$s」の検索結果はありません | 没有“%1$s”的搜索结果
+chara_no_favs_msg | 캐릭터 줄의 하트를 눌러 선호 캐릭터로 등록하세요 | Tap the heart on a character to add it to favorites | キャラの行のハートを押してお気に入りに登録してください | 点击角色行的爱心即可设为收藏角色
+chara_empty | 캐릭터가 없습니다 | No characters | キャラがいません | 没有角色
+betray_chara_empty_msg | 오른쪽 위 '캐릭터 추가'로 만들거나, 굿즈를 등록할 때 적은 캐릭터가 여기에 모입니다 | Create one with "Add character" at the top right, or characters from your goods appear here | 右上の「キャラを追加」で作るか、グッズ登録時に入れたキャラがここに集まります | 可通过右上角“添加角色”创建，登记周边时填写的角色也会汇集到这里
+chara_other | 다른 캐릭터 | Other characters | その他のキャラ | 其他角色
+chara_reorder_desc | %1$s 순서 %2$d번, 끌어서 바꾸기 | %1$s, position %2$d, drag to reorder | %1$s 順番%2$d番、ドラッグで並べ替え | %1$s 第%2$d位，拖动以调整顺序
+chara_unfav | 선호 해제 | Remove from favorites | お気に入り解除 | 取消收藏
+chara_fav | 선호 캐릭터로 등록 | Add to favorites | お気に入りに登録 | 设为收藏角色
+genre_edit | 장르 편집 | Edit fandom | ジャンルを編集 | 编辑圈子
+genre_switch | 다른 장르로 | Switch fandom | 別のジャンルへ | 切换圈子
+photo_open_failed | 사진을 열 수 없습니다: %1$s | Can't open photo: %1$s | 写真を開けません: %1$s | 无法打开图片：%1$s
+photo_make_failed | 사진을 만들지 못했습니다: %1$s | Couldn't create photo: %1$s | 写真を作成できませんでした: %1$s | 无法生成图片：%1$s
+chara_delete_q | '%1$s' 캐릭터를 지울까요? | Delete character "%1$s"? | キャラ「%1$s」を削除しますか？ | 要删除角色“%1$s”吗？
+chara_delete_text | 이름과 사진만 지워집니다. 굿즈는 그대로이고, 굿즈에 이 이름이 있으면 캐릭터별 탭에 계속 나옵니다. | Only the name and photo are deleted. Goods stay, and the name still appears in Characters if goods use it. | 名前と写真だけ削除されます。グッズはそのままで、グッズにこの名前があればキャラ別タブに表示され続けます。 | 仅删除名称和图片。周边保持不变，若周边中有该名称，仍会显示在按角色标签中。
+name_no_comma | 이름에 쉼표(,)는 쓸 수 없습니다 | Names can't contain commas (,) | 名前にカンマ（,）は使えません | 名称中不能使用逗号（,）
+chara_pick_fav | 선호인지 비선호인지 골라 주세요 | Choose favorite or not | お気に入りかどうか選んでください | 请选择是否收藏
+name_exists_or_empty | 이미 있거나 빈 이름입니다 | Name already exists or is empty | すでにあるか空の名前です | 名称已存在或为空
+chara_photo | 캐릭터 사진 | Character photo | キャラの写真 | 角色图片
+no_comma | 쉼표(,)는 쓸 수 없습니다 | Commas (,) aren't allowed | カンマ（,）は使えません | 不能使用逗号（,）
+chara_rename_note | 이름을 바꾸면 이 캐릭터가 들어간 굿즈의 캐릭터 이름도 함께 바뀝니다 | Renaming also updates this character's name in goods | 名前を変えるとこのキャラが入ったグッズのキャラ名も変わります | 改名后，含该角色的周边中的角色名也会一起更改
+chara_fav_yes | 선호 | Favorite | お気に入り | 收藏
+chara_fav_no | 비선호 | Not favorite | お気に入りでない | 不收藏
+chara_edit | 캐릭터 편집 | Edit character | キャラを編集 | 编辑角色
+camera_permission | 카메라 권한이 필요합니다 | Camera permission is required | カメラの権限が必要です | 需要相机权限
+camera | 카메라 | Camera | カメラ | 相机
+gallery | 갤러리 | Gallery | ギャラリー | 相册
+photo_change | 변경 | Change | 変更 | 更换
+photo_adjust | 위치·크기 변경 | Adjust position/size | 位置・サイズ変更 | 调整位置和大小
+photo_remove | 빼기 | Remove | 外す | 移除
+bg_photo | 배경 사진 | Background photo | 背景写真 | 背景图片
+icon_make_failed | 아이콘을 만들지 못했습니다: %1$s | Couldn't create icon: %1$s | アイコンを作成できませんでした: %1$s | 无法生成图标：%1$s
+genre_new | 새 장르 | New fandom | 新しいジャンル | 新圈子
+series_delete_q | '%1$s' 시리즈를 지울까요? | Delete series "%1$s"? | シリーズ「%1$s」を削除しますか？ | 要删除系列“%1$s”吗？
+series_delete_text | 이름과 사진만 지워집니다. 굿즈는 그대로이고, 굿즈에 이 시리즈 이름이 있으면 계속 나옵니다. | Only the name and photo are deleted. Goods stay, and the series still appears if goods use its name. | 名前と写真だけ削除されます。グッズはそのままで、グッズにこのシリーズ名があれば表示され続けます。 | 仅删除名称和图片。周边保持不变，若周边中有该系列名，仍会继续显示。
+series_add | 시리즈 추가 | Add series | シリーズを追加 | 添加系列
+series_edit | 시리즈 편집 | Edit series | シリーズを編集 | 编辑系列
+common_date | 날짜 | Date | 日付 | 日期
+icon_edit | 아이콘 편집 | Edit icon | アイコンを編集 | 编辑图标
+icon_area | 아이콘 범위 | Icon area | アイコンの範囲 | 图标范围
+icon_crop_hint | 원 안을 끌어 옮기고, 모서리를 끌어 크기를 바꾸세요 | Drag inside the circle to move, drag the corners to resize | 円の中をドラッグして移動し、角をドラッグしてサイズを変えてください | 拖动圆内移动，拖动角落调整大小
+betray_no_match | 조건에 맞는 굿즈가 없습니다 | No goods match | 条件に合うグッズがありません | 没有符合条件的周边
+betray_add_hint | 오른쪽 위 '+'로 추가하세요 | Add with "+" at the top right | 右上の「+」で追加してください | 请点击右上角“+”添加
+betray_import_genre_title | 배신 굿즈 장르 불러오기 | Import other fandoms | ほかのジャンルを読み込む | 导入其他圈子
+genre_delete_q | '%1$s' 장르를 삭제할까요? | Delete fandom "%1$s"? | ジャンル「%1$s」を削除しますか？ | 要删除圈子“%1$s”吗？
+genre_delete_text | 이 장르의 굿즈 %1$d개와 사진, 선호 캐릭터가 모두 지워집니다. 되돌릴 수 없어요. | All %1$d goods, photos and favorites in this fandom will be deleted. This can't be undone. | このジャンルのグッズ%1$d個と写真、お気に入りキャラがすべて削除されます。元に戻せません。 | 此圈子的%1$d个周边、图片和收藏角色都将被删除，无法恢复。
+betray_subtitle | 다른 장르의 굿즈를 따로 모아 둡니다 | Keep goods from other fandoms separately | ほかのジャンルのグッズを別に集めておきます | 单独收集其他圈子的周边
+genre_add | 장르 추가 | Add fandom | ジャンルを追加 | 添加圈子
+betray_restore | 복구 | Restore | 復元 | 恢复
+reorder | 순서 변경 | Reorder | 並べ替え | 调整顺序
+genre_empty | 아직 장르가 없습니다 | No fandoms yet | まだジャンルがありません | 还没有圈子
+genre_empty_msg | 오른쪽 위 '+'로 새 장르를 만들거나 백업에서 복구하세요 | Create a fandom with "+" at the top right or restore from a backup | 右上の「+」で新しいジャンルを作るか、バックアップから復元してください | 请点击右上角“+”新建圈子，或从备份恢复
+drag_to_move | 끌어서 옮기기 | Drag to move | ドラッグで移動 | 拖动以移动
+view_background | 배경 | Background | 背景 | 背景
+view_icon | 아이콘 | Icon | アイコン | 图标
+view_as_background | 배경으로 보기 | View as backgrounds | 背景で表示 | 以背景显示
+view_as_icon | 아이콘으로 보기 | View as icons | アイコンで表示 | 以图标显示
+genre_goods_owned | 굿즈 %1$d개 · 보유 %2$d | %1$d goods · %2$d owned | グッズ%1$d個 · 所持%2$d | %1$d个周边 · 已拥有%2$d
+genre_goods_owned_short | 굿즈 %1$d · 보유 %2$d | %1$d · %2$d owned | グッズ%1$d · 所持%2$d | 周边%1$d · 已拥有%2$d
+genre_menu | 장르 메뉴 | Fandom menu | ジャンルメニュー | 圈子菜单
+genre_import_title | '%1$s' 장르 불러오기 | Import fandom "%1$s" | ジャンル「%1$s」を読み込む | 导入圈子“%1$s”
+goods_empty_kind | %1$s 굿즈가 없습니다 | No %1$s goods | %1$sグッズがありません | 没有%1$s周边
+betray_add_series_goods | 오른쪽 위 '+'로 시리즈와 굿즈를 추가하세요 | Add series and goods with "+" at the top right | 右上の「+」でシリーズとグッズを追加してください | 请点击右上角“+”添加系列和周边
+series_empty | 이 시리즈에 굿즈가 없습니다 | No goods in this series | このシリーズにグッズはありません | 此系列中没有周边
+betray_no_owned | 아직 보유한 굿즈가 없습니다 | No owned goods yet | まだ所持しているグッズはありません | 还没有已拥有的周边
+goods_search | 굿즈 검색 | Search goods | グッズ検索 | 搜索周边
+goods_search_placeholder | 시리즈, 캐릭터, 카테고리, 메모로 검색 | Search by series, character, category or memo | シリーズ・キャラ・カテゴリー・メモで検索 | 按系列、角色、分类、备注搜索
+search_start | 굿즈를 검색해 보세요 | Search for goods | グッズを検索してみましょう | 搜索周边吧
+search_start_msg | 검색어를 넣거나 캐릭터·카테고리를 고르면\n공식 굿즈와 비공식 굿즈를 한꺼번에 찾습니다.\n여러 낱말을 띄어 쓰면 모두 들어간 굿즈만 나옵니다. | Enter a keyword or pick a character/category\nto search official and unofficial goods together.\nSeparate words with spaces to match all of them. | 検索語を入れるかキャラ・カテゴリーを選ぶと\n公式グッズと非公式グッズをまとめて探します。\nスペースで区切ると、すべてを含むグッズだけ表示します。 | 输入关键词或选择角色/分类，\n即可同时搜索官方周边和非官方周边。\n用空格分隔多个词时，只显示包含全部词的周边。
+search_try_other | 다른 검색어를 넣거나 조건을 바꿔 보세요 | Try another keyword or change the filters | 別の検索語を入れるか条件を変えてみてください | 试试其他关键词或修改条件
+betray_no_genre_in_file | 이 파일에는 배신 굿즈 장르가 없어요 | This file has no other fandoms | このファイルにはほかのジャンルがありません | 此文件中没有其他圈子
+betray_restore_failed | 복구 실패: %1$s | Restore failed: %1$s | 復元失敗: %1$s | 恢复失败：%1$s

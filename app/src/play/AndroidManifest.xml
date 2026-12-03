@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 구글 플레이 빌드에서만 빼는 권한.
+     - REQUEST_INSTALL_PACKAGES: 플레이에서 받은 앱은 스스로 업데이트할 수 없다(업데이트는 플레이가 맡는다).
+     - USE_EXACT_ALARM: 플레이에서는 알람·캘린더 앱만 쓸 수 있다. Android 13 이상은 오전 5시 업데이트가
+       정각 대신 setAndAllowWhileIdle 로 돈다(몇 분 늦을 수 있음, DailySchedule 의 canExact 분기). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission
+        android:name="android.permission.REQUEST_INSTALL_PACKAGES"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.USE_EXACT_ALARM"
+        tools:node="remove" />
+</manifest>

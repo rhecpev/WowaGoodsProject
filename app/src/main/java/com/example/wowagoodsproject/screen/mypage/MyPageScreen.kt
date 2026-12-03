@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import com.example.wowagoodsproject.component.BulkStatusButtons
 import com.example.wowagoodsproject.component.BulkSelectionSlot
 import com.example.wowagoodsproject.component.BulkSelection
@@ -10,8 +13,7 @@ import com.example.wowagoodsproject.component.GridColumnsBar
 import com.example.wowagoodsproject.component.rememberGridColumns
 import com.example.wowagoodsproject.component.WhatsNewDialog
 import com.example.wowagoodsproject.isNewerVersion
-import com.example.wowagoodsproject.component.ReleaseNotes
-import androidx.compose.material.icons.filled.NewReleases
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import java.util.Locale
 import java.util.Date
 import java.text.SimpleDateFormat
@@ -61,6 +63,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -122,7 +128,6 @@ fun MyPageScreen(
     onThemeChange: (Int) -> Unit = {},
     onNavigateToPatchNotes: () -> Unit = {},
     /** 버전별 변경점 화면 */
-    onNavigateToReleaseNotes: () -> Unit = {},
     onNavigateToChangedGoods: () -> Unit = {},
     onNavigateToNews: () -> Unit = {},
     onNavigateToSeries: (String) -> Unit = {},
@@ -207,7 +212,7 @@ fun MyPageScreen(
                 prefs.edit().putLong(MANUAL_LIMIT_BYPASS_KEY, bypassUntil).apply()
                 Toast.makeText(
                     context,
-                    "수동 업데이트 횟수 제한이 10분간 해제되었습니다",
+                    tr(R.string.mypage_bypass_on),
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -215,7 +220,7 @@ fun MyPageScreen(
             bypassTapCount >= BYPASS_TAP_COUNT - 3 -> {
                 Toast.makeText(
                     context,
-                    "${BYPASS_TAP_COUNT - bypassTapCount}번 남았습니다",
+                    tr(R.string.mypage_bypass_left, BYPASS_TAP_COUNT - bypassTapCount),
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -229,7 +234,7 @@ fun MyPageScreen(
         when {
             // 이미 돌고 있으면 횟수를 차감하지 않는다.
             UpdateManager.isRunning.value -> {
-                Toast.makeText(context, "이미 업데이트 중입니다", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr(R.string.mypage_already_updating), Toast.LENGTH_SHORT).show()
             }
 
             bypassed || count < MANUAL_UPDATE_LIMIT -> {
@@ -252,7 +257,7 @@ fun MyPageScreen(
             else -> {
                 Toast.makeText(
                     context,
-                    "오늘 수동 업데이트 횟수를 초과했습니다 (${MANUAL_UPDATE_LIMIT}회)",
+                    tr(R.string.mypage_manual_limit, MANUAL_UPDATE_LIMIT),
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -391,6 +396,7 @@ fun MyPageScreen(
         val parentSet = officialGoods?.let { findSetGoods(it, allSeriesGoods) }
         val setComponents = parentSet?.let { getSetComponents(it, allSeriesGoods) } ?: emptyList()
         GoodsDetailDialog(
+            official = fanGoods == null,
             itemKey = com.example.wowagoodsproject.component.goodsIdentity(goods),
             imgPath = goods.imgPath,
             series = goods.series,
@@ -544,9 +550,9 @@ fun MyPageScreen(
         }
         TopBar(
             title = when (currentSection) {
-                "goods" -> "보유 굿즈"
-                "pending" -> "구매예정 굿즈"
-                else -> "마이페이지"
+                "goods" -> tr(R.string.common_owned_goods)
+                "pending" -> tr(R.string.common_pending_goods)
+                else -> tr(R.string.mypage_title)
             },
             onBack = if (currentSection != null) closeSection else null,
             actions = {
@@ -554,7 +560,7 @@ fun MyPageScreen(
                 if (currentSection == "goods" || currentSection == "pending") {
                     TopBarAction(
                         icon = Icons.Default.FilterList,
-                        contentDescription = "필터",
+                        contentDescription = tr(R.string.common_filter),
                         onClick = { viewModel.setShowFilterDialog(true) },
                         active = selectedCharaFilter != null || selectedCategoryFilter != null || selectedSeriesFilter != null
                     )
@@ -562,13 +568,13 @@ fun MyPageScreen(
                 if (currentSection == "goods") {
                     TopBarAction(
                         icon = if (isGridMode) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
-                        contentDescription = "보기 방식 전환",
+                        contentDescription = tr(R.string.common_toggle_view),
                         onClick = { listModeViewModel.toggleGridMode() }
                     )
                 } else if (currentSection == "pending") {
                     TopBarAction(
                         icon = if (isPendingGridMode) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
-                        contentDescription = "보기 방식 전환",
+                        contentDescription = tr(R.string.common_toggle_view),
                         onClick = { pendingListModeViewModel.toggleGridMode() }
                     )
                 } else if (currentSection == null) {
@@ -584,7 +590,7 @@ fun MyPageScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Notifications,
-                                contentDescription = "소식",
+                                contentDescription = tr(R.string.common_news),
                                 tint = if (unreadNewsCount > 0) MaterialTheme.colorScheme.primary
                                 else LocalContentColor.current
                             )
@@ -643,21 +649,26 @@ fun MyPageScreen(
             }
             val pendingRow: @Composable () -> Unit = {
                 val pendingTotal = pendingOfficialGoods.size + pendingFanGoods.size
+                // 수령 예정일이 지났거나 배송이 오래 걸리는 구매예정 굿즈가 있으면 빨간 점
+                val pendingOverdue by viewModel.pendingOverdue.collectAsState()
                 SettingsRow(
                     icon = Icons.Default.ShoppingCart,
-                    title = "구매예정 굿즈",
+                    title = tr(R.string.common_pending_goods),
+                    alert = pendingOverdue,
                     trailing = if (pendingTotal > 0) {
-                        { StatusPill(text = "${pendingTotal}개", color = AppStyles.colorPending) }
+                        { StatusPill(text = tr(R.string.common_count, pendingTotal), color = AppStyles.colorPending) }
                     } else null,
                     onClick = { viewModel.setSection("pending") }
                 )
             }
             val changedRow: @Composable () -> Unit = {
+                // 아직 처리하지 않은 변경 기록이 있으면 빨간 점
                 SettingsRow(
                     icon = Icons.Default.ChangeCircle,
-                    title = "변경된 굿즈",
+                    title = tr(R.string.common_changed_goods),
+                    alert = changedGoodsCount > 0,
                     trailing = if (changedGoodsCount > 0) {
-                        { StatusPill(text = "${changedGoodsCount}개", color = MaterialTheme.colorScheme.primary) }
+                        { StatusPill(text = tr(R.string.common_count, changedGoodsCount), color = MaterialTheme.colorScheme.primary) }
                     } else null,
                     onClick = onNavigateToChangedGoods
                 )
@@ -665,14 +676,14 @@ fun MyPageScreen(
             val betrayRow: @Composable () -> Unit = {
                 SettingsRow(
                     icon = Icons.Default.Diversity3,
-                    title = "배신 굿즈",
+                    title = tr(R.string.common_betray_goods),
                     onClick = onNavigateToBetray
                 )
             }
             val exportRow: @Composable () -> Unit = {
                 SettingsRow(
                     icon = Icons.Default.FileDownload,
-                    title = "데이터 추출",
+                    title = tr(R.string.mypage_export),
                     showChevron = false,
                     // 바로 추출하지 않고 담길 내용을 먼저 보여 준다. 빈 백업을 모르고 넘기지 않게.
                     onClick = {
@@ -684,7 +695,7 @@ fun MyPageScreen(
             val importRow: @Composable () -> Unit = {
                 SettingsRow(
                     icon = Icons.Default.FileUpload,
-                    title = "데이터 입력",
+                    title = tr(R.string.mypage_import),
                     showChevron = false,
                     // 메신저·클라우드로 받은 zip 은 형식이 다르게 붙어 있어 고를 수 없게 되므로 넓게 받는다.
                     // 백업인지는 불러올 때 내용으로 확인한다.
@@ -698,11 +709,11 @@ fun MyPageScreen(
             val manualUpdateRow: @Composable () -> Unit = {
                 SettingsRow(
                     icon = Icons.Default.Refresh,
-                    title = "수동 업데이트",
+                    title = tr(R.string.mypage_manual_update),
                     subtitle = if (isLimitBypassed) {
-                        "횟수 제한 해제 중 (${formatRemainTime(bypassRemainMillis)})"
+                        tr(R.string.mypage_bypass_running, formatRemainTime(bypassRemainMillis))
                     } else {
-                        "오늘 ${(MANUAL_UPDATE_LIMIT - manualUsedToday).coerceAtLeast(0)}/${MANUAL_UPDATE_LIMIT}회 남음"
+                        tr(R.string.mypage_manual_left, (MANUAL_UPDATE_LIMIT - manualUsedToday).coerceAtLeast(0), MANUAL_UPDATE_LIMIT)
                     },
                     subtitleColor = if (isLimitBypassed) MaterialTheme.colorScheme.error
                     else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -713,7 +724,7 @@ fun MyPageScreen(
             val historyRow: @Composable () -> Unit = {
                 SettingsRow(
                     icon = Icons.Default.History,
-                    title = "업데이트 이력",
+                    title = tr(R.string.mypage_history),
                     onClick = onNavigateToPatchNotes
                 )
             }
@@ -721,14 +732,14 @@ fun MyPageScreen(
                 // 이 줄을 연속으로 누르면 횟수 제한이 풀리므로 눌림 효과를 보여주지 않는다.
                 SettingsRow(
                     icon = Icons.Default.Schedule,
-                    title = "마지막 업데이트",
-                    subtitle = lastUpdateTime ?: "업데이트 이력 없음",
+                    title = tr(R.string.mypage_last_update),
+                    subtitle = lastUpdateTime ?: tr(R.string.mypage_no_history),
                     showIndication = false,
                     onClick = onBypassTap,
                     trailing = if (lastUpdateTime != null) {
                         {
                             StatusPill(
-                                text = if (lastUpdateTotal > 0) "${lastUpdateTotal}개 변경" else "최신 상태",
+                                text = if (lastUpdateTotal > 0) tr(R.string.mypage_n_changed, lastUpdateTotal) else tr(R.string.mypage_up_to_date),
                                 color = if (lastUpdateTotal > 0) MaterialTheme.colorScheme.primary
                                 else AppStyles.colorGotten
                             )
@@ -742,26 +753,29 @@ fun MyPageScreen(
                 val maxBytes = storageItems?.sumOf { it.bytes }
                 SettingsRow(
                     icon = Icons.Default.CleaningServices,
-                    title = "용량 정리",
-                    titleBadge = maxBytes?.takeIf { it > 0 }?.let { "최대 ${StorageCleaner.formatBytes(it)} 정리 가능" },
+                    title = tr(R.string.mypage_storage),
+                    titleBadge = maxBytes?.takeIf { it > 0 }?.let { tr(R.string.mypage_storage_badge, StorageCleaner.formatBytes(it)) },
                     onClick = { showStorageSheet = true; viewModel.scanStorage(context) }
                 )
             }
             val versionRow: @Composable () -> Unit = {
                 val latest = latestVersion
-                val hasNewVersion = latest != null && isNewerVersion(latest, BuildConfig.VERSION_NAME)
+                val selfUpdate = com.example.wowagoodsproject.AppUpdater.selfUpdate
+                val hasNewVersion = selfUpdate && latest != null && isNewerVersion(latest, BuildConfig.VERSION_NAME)
                 SettingsRow(
                     icon = Icons.Default.Info,
-                    title = "현재 버전 v${BuildConfig.VERSION_NAME}",
+                    title = tr(R.string.mypage_version, BuildConfig.VERSION_NAME),
                     subtitle = when {
-                        latest == null -> "최신 버전 확인 중..."
-                        hasNewVersion -> "새 버전 v${latest.trim().removePrefix("v").removePrefix("V")} 이 나왔습니다"
-                        else -> "최신 버전입니다"
+                        // 플레이 빌드: 누르면 플레이 스토어 페이지가 열린다.
+                        !selfUpdate -> tr(R.string.mypage_version_play)
+                        latest == null -> tr(R.string.mypage_version_checking)
+                        hasNewVersion -> tr(R.string.mypage_version_new, latest.trim().removePrefix("v").removePrefix("V"))
+                        else -> tr(R.string.mypage_version_latest)
                     },
                     subtitleColor = if (hasNewVersion) MaterialTheme.colorScheme.error
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                     trailing = if (hasNewVersion) {
-                        { StatusPill(text = "업데이트", color = MaterialTheme.colorScheme.error) }
+                        { StatusPill(text = tr(R.string.common_update), color = MaterialTheme.colorScheme.error) }
                     } else null,
                     // 누르면 바로 확인: 최신이면 토스트, 새 버전이면 받아서 설치 화면까지(AppUpdater)
                     onClick = {
@@ -769,13 +783,12 @@ fun MyPageScreen(
                     }
                 )
             }
-            // 버전별 변경점 화면(지금 버전은 펼쳐서, 지난 버전도 볼 수 있다). 적어 둔 변경점이 하나도 없으면 줄을 두지 않는다.
-            val hasReleaseNotes = ReleaseNotes.allVersions().isNotEmpty()
-            val releaseNotesRow: @Composable () -> Unit = {
+            // 사용 가이드 사이트(앱 언어로 열린다). 버전별 변경점도 그 사이트에 있다.
+            val guideRow: @Composable () -> Unit = {
                 SettingsRow(
-                    icon = Icons.Default.NewReleases,
-                    title = "변경점",
-                    onClick = onNavigateToReleaseNotes
+                    icon = Icons.AutoMirrored.Filled.MenuBook,
+                    title = tr(R.string.mypage_guide),
+                    onClick = { com.example.wowagoodsproject.component.UserGuide.open(context) }
                 )
             }
             val themeBlock: @Composable () -> Unit = {
@@ -788,7 +801,7 @@ fun MyPageScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "화면 테마",
+                            text = tr(R.string.mypage_theme),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
@@ -810,7 +823,7 @@ fun MyPageScreen(
                                 .selectableGroup()
                                 .padding(vertical = 10.dp)
                         ) {
-                            AppTheme.entries.forEach { theme ->
+                            AppTheme.choices.forEach { theme ->
                                 ThemeSwatchButton(
                                     theme = theme,
                                     selected = selectedThemeMode == theme.id,
@@ -824,6 +837,80 @@ fun MyPageScreen(
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
+            }
+
+            // 앱 정보: 평소엔 제목 줄만. 누르면 아래로 현재 버전·변경점·안내 문구가 펼쳐진다(언어·테마 줄과 같은 모양).
+            val appInfoBlock: @Composable () -> Unit = {
+                var expanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+                val latest = latestVersion
+                val hasNewVersion = com.example.wowagoodsproject.AppUpdater.selfUpdate &&
+                    latest != null && isNewerVersion(latest, BuildConfig.VERSION_NAME)
+                // 펼칠 때 늘어나는 만큼 화면이 따라 내려가게 한다(앱 정보는 맨 아래라 펼친 내용이 화면 밖에 생긴다).
+                val bringIntoView = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+                val followScope = rememberCoroutineScope()
+                // 펼치는 애니메이션 동안만 true. 화면을 다시 그리면 false 로 시작한다(rememberSaveable 이 아님).
+                var following by remember { mutableStateOf(false) }
+                LaunchedEffect(following) {
+                    if (following) {
+                        kotlinx.coroutines.delay(800)
+                        following = false
+                    }
+                }
+                Column(
+                    modifier = Modifier
+                        .bringIntoViewRequester(bringIntoView)
+                        // 사용자가 방금 펼쳤을 때(펼쳐지는 동안)만 따라 내려간다. 펼친 채로 돌아와 다시 그려질 때나
+                        // 새 버전 알약이 생겨 크기만 바뀔 때는 보던 위치를 그대로 둔다.
+                        .onSizeChanged { if (expanded && following) followScope.launch { bringIntoView.bringIntoView() } }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clickable {
+                                expanded = !expanded
+                                following = expanded
+                            }
+                            .padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = tr(R.string.mypage_group_app_info),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        // 접혀 있어도 새 버전이 있으면 알 수 있게
+                        if (hasNewVersion && !expanded) {
+                            StatusPill(text = tr(R.string.common_update), color = MaterialTheme.colorScheme.error)
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+                        val rotation by androidx.compose.animation.core.animateFloatAsState(
+                            targetValue = if (expanded) 180f else 0f,
+                            label = "appInfoArrow"
+                        )
+                        Icon(
+                            imageVector = Icons.Default.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .size(20.dp)
+                                .rotate(rotation)
+                        )
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    androidx.compose.animation.AnimatedVisibility(visible = expanded) {
+                        Column {
+                            versionRow()
+                            SettingsDivider()
+                            guideRow()
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            AppNotice()
+                        }
+                    }
                 }
             }
 
@@ -853,17 +940,11 @@ fun MyPageScreen(
                     )
                     SettingsPairRow(
                         left = { SettingsCard(fillHeight = true, content = lastUpdateRow) },
-                        right = { SettingsCard(fillHeight = true, content = versionRow) }
+                        right = { SettingsCard(fillHeight = true, content = storageRow) }
                     )
-                    if (hasReleaseNotes) {
-                        SettingsPairRow(
-                            left = { SettingsCard(fillHeight = true, content = storageRow) },
-                            right = { SettingsCard(fillHeight = true, content = releaseNotesRow) }
-                        )
-                    } else {
-                        SettingsCard(content = storageRow)
-                    }
+                    com.example.wowagoodsproject.i18n.LanguageBlock()
                     themeBlock()
+                    appInfoBlock()
                 }
             } else {
                 Column(
@@ -874,32 +955,30 @@ fun MyPageScreen(
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
                     summaryCard()
-                    SettingsGroup(title = "굿즈") {
+                    SettingsGroup(title = tr(R.string.common_goods)) {
                         pendingRow()
                         SettingsDivider()
                         changedRow()
                         SettingsDivider()
                         betrayRow()
                     }
-                    SettingsGroup(title = "유저 데이터") {
+                    SettingsGroup(title = tr(R.string.mypage_group_user_data)) {
                         exportRow()
                         SettingsDivider()
                         importRow()
                         SettingsDivider()
                         storageRow()
                     }
-                    SettingsGroup(title = "업데이트") {
+                    SettingsGroup(title = tr(R.string.common_update)) {
                         manualUpdateRow()
                         SettingsDivider()
                         historyRow()
                         SettingsDivider()
                         lastUpdateRow()
                     }
-                    SettingsGroup(title = "앱 정보") {
-                        versionRow()
-                        if (hasReleaseNotes) releaseNotesRow()
-                    }
+                    com.example.wowagoodsproject.i18n.LanguageBlock()
                     themeBlock()
+                    appInfoBlock()
                 }
             }
         } else when (currentSection) {
@@ -928,14 +1007,14 @@ fun MyPageScreen(
                         )
                         selectedPendingOfficialIds = emptySet()
                         selectedPendingFanIds = emptySet()
-                        Toast.makeText(context, "구매 정보를 적용했습니다", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, tr(R.string.mypage_purchase_applied), Toast.LENGTH_SHORT).show()
                     },
                     onStartShipping = { officialIds, fanIds ->
                         val today = SimpleDateFormat("yyyy-MM-dd", Locale.KOREA).format(Date())
                         viewModel.setShipping(officialIds, fanIds, today, onlyNotStarted = true)
                         selectedPendingOfficialIds = emptySet()
                         selectedPendingFanIds = emptySet()
-                        Toast.makeText(context, "배송 시작으로 표시했습니다", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, tr(R.string.mypage_shipping_marked), Toast.LENGTH_SHORT).show()
                     }
                 )
                 // 가로 화면에서는 구매 정보 필터를 왼쪽 세로 줄로 옮겨 목록이 쓸 높이를 넓힌다.
@@ -1040,7 +1119,7 @@ fun MyPageScreen(
                         tabs = {
                             // 다중 선택 중에는 탭을 못 바꾸게 막는다.
                             SubTabStrip(
-                                tabs = listOf("공식 (${filteredOfficialGoods.size})", "2차창작 (${filteredFanGoods.size})"),
+                                tabs = listOf(tr(R.string.common_official_n, filteredOfficialGoods.size), tr(R.string.common_fan_n, filteredFanGoods.size)),
                                 selectedIndex = selectedTab,
                                 onSelect = { viewModel.setSelectedTab(it) },
                                 vertical = isLandscape,
@@ -1147,7 +1226,7 @@ private fun CollectionSummaryCard(
             // 공식/2차창작 숫자 대신 총 개수 하나와 캐릭터 비율 게이지(범례에 캐릭터별 개수·비율)만 둔다.
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
-                    text = "보유 굿즈",
+                    text = tr(R.string.common_owned_goods),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -1161,7 +1240,7 @@ private fun CollectionSummaryCard(
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
-                    text = "목록 보기",
+                    text = tr(R.string.mypage_view_list),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -1191,6 +1270,20 @@ private fun SectionLabel(text: String) {
 }
 
 /** 제목 + 위아래 얇은 선 사이에 설정 줄들을 묶는다(박스 없음). */
+/** 마이페이지 맨 아래 안내: 팬이 만든 비영리 비공식 앱이고 게임 관련 권리는 Kuro Games 에 있다(웹 바닥글과 같은 내용) */
+@Composable
+private fun AppNotice() {
+    Text(
+        text = tr(R.string.mypage_app_notice),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+    )
+}
+
 @Composable
 private fun SettingsGroup(
     title: String,
@@ -1252,6 +1345,8 @@ internal fun SettingsRow(
     onClick: () -> Unit,
     /** 제목 바로 옆에 붙이는 작은 강조 글자 */
     titleBadge: String? = null,
+    /** 확인할 것이 있으면 제목 옆에 빨간 점(소식 아이콘의 배지와 같은 부품) */
+    alert: Boolean = false,
     subtitle: String? = null,
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     showIndication: Boolean = true,
@@ -1292,6 +1387,11 @@ internal fun SettingsRow(
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
+                if (alert) {
+                    val desc = tr(R.string.mypage_needs_check)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Badge(modifier = Modifier.semantics { contentDescription = desc })
+                }
                 if (titleBadge != null) {
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(

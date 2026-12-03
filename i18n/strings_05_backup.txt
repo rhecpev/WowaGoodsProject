@@ -1,0 +1,113 @@
+# ===== 공통 단위 · 이름 =====
+unit_items | 개 |  | 個 | 个
+unit_people | 명 |  | 人 | 人
+common_wuwa | 명조 | Wuthering Waves | 鳴潮 | 鸣潮
+common_unofficial | 비공식 | Unofficial | 非公式 | 非官方
+common_n_people | %1$d명 | %1$d | %1$d人 | %1$d人
+common_n_photos | %1$d장 | %1$d | %1$d枚 | %1$d张
+common_genre | 장르 | Fandom | ジャンル | 圈子
+
+# ===== 불러오기 미리보기 (ImportPreview) =====
+import_part_official | 공식 굿즈 보유 현황 | Official goods status | 公式グッズの所持状況 | 官方周边拥有情况
+import_part_fan | 비공식 굿즈 | Unofficial goods | 非公式グッズ | 非官方周边
+import_part_fan_series | 비공식 시리즈 | Unofficial series | 非公式シリーズ | 非官方系列
+import_not_backup | 백업 파일이 아닙니다 | Not a backup file | バックアップファイルではありません | 不是备份文件
+import_corrupted | 백업 파일이 손상되었습니다 (%1$s) | Backup file is damaged (%1$s) | バックアップファイルが壊れています（%1$s） | 备份文件已损坏（%1$s）
+import_no_genre | 이 파일에는 '%1$s' 장르가 없어 불러올 수 없어요 | This file has no "%1$s" fandom | このファイルには「%1$s」ジャンルがないため読み込めません | 此文件中没有“%1$s”圈子，无法导入
+import_owned_pending | 보유 %1$d · 구매예정 %2$d | Owned %1$d · Planned %2$d | 所持 %1$d · 購入予定 %2$d | 已拥有 %1$d · 待购 %2$d
+import_changed_n | 상태가 바뀌는 굿즈 %1$d개 | %1$d items change status | 状態が変わるグッズ%1$d個 | %1$d个周边状态会变化
+import_no_changes | 바뀌는 굿즈가 없습니다 | No changes | 変わるグッズはありません | 没有变化的周边
+import_skipped_word | 건너뜀 | skipped | スキップ | 跳过
+import_missing_skipped | 이 기기 공식 굿즈 목록에 없는 굿즈 %1$d개는 건너뜀(굿즈 데이터를 업데이트한 뒤 다시 불러오면 들어가요) | %1$d items not in this device's official list are skipped (update goods data and import again to include them) | この端末の公式グッズ一覧にない%1$d個はスキップ（グッズデータを更新してから再度読み込むと入ります） | 本机官方周边列表中没有的%1$d个将跳过（更新周边数据后重新导入即可加入）
+import_same | 내용이 같습니다 | Same content | 内容は同じです | 内容相同
+import_fan_replaced | 지금 비공식 굿즈는 모두 파일 것으로 바뀝니다 | All current unofficial goods will be replaced by the file | 現在の非公式グッズはすべてファイルの内容に置き換わります | 当前非官方周边将全部替换为文件中的内容
+import_fan_added_n | 새로 생기거나 바뀌는 굿즈 %1$d개 | %1$d new or changed | 新しく追加・変更されるグッズ%1$d個 | 新增或变更%1$d个
+import_fan_removed_n | 없어지거나 바뀌는 굿즈 %1$d개 | %1$d removed or changed | 削除・変更されるグッズ%1$d個 | 删除或变更%1$d个
+import_added_list | 추가: %1$s | Added: %1$s | 追加: %1$s | 新增：%1$s
+import_removed_list | 없어짐: %1$s | Removed: %1$s | 削除: %1$s | 删除：%1$s
+import_series_photo_changed | 사진이 바뀌는 시리즈가 있습니다 | Some series photos change | 写真が変わるシリーズがあります | 有系列的图片会变化
+import_now_list | 지금: %1$s | Now: %1$s | 現在: %1$s | 当前：%1$s
+import_file_list | 파일: %1$s | File: %1$s | ファイル: %1$s | 文件：%1$s
+import_fav_collection_rate | 선호 캐릭터 수집률 | Favorite character collection | お気に入りキャラの収集率 | 收藏角色收集率
+import_new_genre_n | 새 장르 · 굿즈 %1$d개 | New fandom · %1$d goods | 新ジャンル · グッズ%1$d個 | 新圈子 · %1$d个周边
+import_goods_change_n | 굿즈 %1$d개 → %2$d개 | %1$d → %2$d goods | グッズ%1$d個 → %2$d個 | 周边%1$d个 → %2$d个
+import_detail_new_genre | %1$s: 새 장르 (굿즈 %2$d개) | %1$s: new fandom (%2$d goods) | %1$s: 新ジャンル（グッズ%2$d個） | %1$s：新圈子（%2$d个周边）
+import_detail_same | %1$s: 굿즈 %2$d개 그대로 | %1$s: %2$d goods unchanged | %1$s: グッズ%2$d個そのまま | %1$s：%2$d个周边不变
+import_detail_changed | %1$s: 굿즈 %2$d개 → %3$d개 (바뀌는 굿즈 %4$d개) | %1$s: %2$d → %3$d goods (%4$d changed) | %1$s: グッズ%2$d個 → %3$d個（変わるグッズ%4$d個） | %1$s：周边%2$d个 → %3$d个（变化%4$d个）
+import_detail_removed | %1$s: 파일에 없어 지워집니다 (굿즈 %2$d개) | %1$s: not in the file, will be removed (%2$d goods) | %1$s: ファイルにないため削除されます（グッズ%2$d個） | %1$s：文件中没有，将被删除（%2$d个周边）
+import_not_in_file | 파일에 없어 지워집니다 | Not in the file, will be removed | ファイルにないため削除されます | 文件中没有，将被删除
+import_betray_partial | 파일에 있는 장르만 바뀌거나 더해지고, 다른 장르는 그대로입니다 | Only fandoms in the file are replaced or added; others stay | ファイルにあるジャンルだけ置き換え・追加され、ほかのジャンルはそのままです | 仅替换或添加文件中的圈子，其他圈子保持不变
+import_betray_all | 배신 굿즈 전체가 파일 것으로 바뀝니다 | All other fandom goods will be replaced by the file | ほかのジャンルのグッズ全体がファイルの内容に置き換わります | 全部其他圈子的周边将替换为文件中的内容
+import_genres_goods | 장르 %1$d개 · 굿즈 %2$d개 | %1$d fandoms · %2$d goods | ジャンル%1$d個 · グッズ%2$d個 | %1$d个圈子 · %2$d个周边
+import_confirm_title | 불러올 내용 확인 | Review import | 読み込む内容の確認 | 确认导入内容
+import_betray_too | 배신 굿즈도 함께 불러오기 | Also import other fandom goods | ほかのジャンルのグッズも一緒に読み込む | 同时导入其他圈子的周边
+import_betray_genre_step | 배신 · %1$s 굿즈 | Other fandom · %1$s goods | ほかのジャンル · %1$sグッズ | 其他圈子 · %1$s周边
+import_pick_items | 불러올 항목을 고르세요 | Choose what to import | 読み込む項目を選んでください | 请选择要导入的项目
+import_selected_n | 선택한 항목 불러오기 (%1$d) | Import selected (%1$d) | 選んだ項目を読み込む（%1$d） | 导入所选项目（%1$d）
+import_fav_ok | 이 선호 캐릭터 목록이 맞아요 | This favorite list looks right | このお気に入りキャラ一覧で合っています | 收藏角色列表没问题
+import_has_changes | 변경 있음 | Changed | 変更あり | 有变更
+import_no_change | 같음 | Same | 同じ | 相同
+import_will_import | 불러옴 | Import | 読み込む | 导入
+import_wont_import | 불러오지 않음 | Skip | 読み込まない | 不导入
+import_others_n | 기타 %1$d명 | %1$d others | その他%1$d人 | 其他%1$d人
+import_others_collapse | 기타 접기 | Collapse others | その他を閉じる | 收起其他
+import_others_expand | 기타 펼치기 | Expand others | その他を開く | 展开其他
+import_by_chara | 캐릭터별 굿즈 수 | Goods per character | キャラ別グッズ数 | 各角色周边数
+import_fav_short | 선호 | Favorites | お気に入り | 收藏
+import_genre_goods | %1$s 굿즈 | %1$s goods | %1$sグッズ | %1$s周边
+import_genre_favs | %1$s 선호 캐릭터 | %1$s favorites | %1$sのお気に入りキャラ | %1$s收藏角色
+step_file | 파일 내용 | File contents | ファイルの内容 | 文件内容
+step_favorites | 명조 선호 캐릭터 | WuWa favorites | 鳴潮のお気に入りキャラ | 鸣潮收藏角色
+step_goods | 명조 굿즈 | WuWa goods | 鳴潮グッズ | 鸣潮周边
+step_confirm | 불러올 항목 확인 | Confirm items | 読み込む項目の確認 | 确认导入项目
+tile_official_gotten | 공식 보유 | Official owned | 公式所持 | 官方已拥有
+tile_official_pending | 공식 구매예정 | Official planned | 公式購入予定 | 官方待购
+tile_betray_genres | 배신 굿즈 장르 | Other fandoms | ほかのジャンル | 其他圈子
+toggle_import_on | %1$s 불러오기 켜짐 | Import %1$s: on | %1$sの読み込み: オン | 导入%1$s：开
+toggle_import_off | %1$s 불러오기 꺼짐 | Import %1$s: off | %1$sの読み込み: オフ | 导入%1$s：关
+
+# ===== 추출 미리보기 (ExportPreviewSheet · ExportPreview) =====
+export_confirm_title | 추출할 데이터 확인 | Review export | 書き出すデータの確認 | 确认导出数据
+export_summary_step | 담기는 내용 | Contents | 含まれる内容 | 包含内容
+export_anyway | 그래도 추출하기 | Export anyway | それでも書き出す | 仍然导出
+export_go | 이대로 추출하기 | Export | この内容で書き出す | 按此导出
+export_few_goods | 굿즈 데이터가 %1$d개뿐입니다. 데이터를 다 받지 못한 것 같아요. 수동 업데이트를 한 뒤 보유 현황을 확인하고 추출하세요. | Only %1$d goods in data. It looks like the data didn't fully download. Run a manual update, check your collection, then export. | グッズデータが%1$d個しかありません。データを取得しきれていないようです。手動アップデート後に所持状況を確認してから書き出してください。 | 周边数据只有%1$d个，似乎没有完整下载。请手动更新并确认拥有情况后再导出。
+export_empty_warning | 보유·구매예정 굿즈, 비공식, 선호 캐릭터가 하나도 없어요. 이 백업을 불러와도 되살릴 기록이 없습니다. | No owned/planned goods, unofficial goods, or favorites. Importing this backup won't restore anything. | 所持・購入予定グッズ、非公式、お気に入りキャラが一つもありません。このバックアップを読み込んでも復元する記録がありません。 | 没有任何已拥有/待购周边、非官方周边或收藏角色。导入此备份也没有可恢复的记录。
+export_not_included | 담지 않음 | Not included | 含めない | 不包含
+export_official_goods | 공식 굿즈 | Official goods | 公式グッズ | 官方周边
+export_photos_size | · 사진 %1$d장 (%2$s) | · %1$d photos (%2$s) | · 写真%1$d枚（%2$s） | · %1$d张图片（%2$s）
+export_genres_owned | 장르 %1$d개 · 보유 %2$d | %1$d fandoms · %2$d owned | ジャンル%1$d個 · 所持%2$d | %1$d个圈子 · 已拥有%2$d
+export_all | 전체 추출 | Export all | すべて書き出す | 全部导出
+export_pick_genres | 장르 선택 | Choose fandoms | ジャンルを選ぶ | 选择圈子
+export_all_desc | 명조 데이터와 배신 굿즈 모든 장르를 담습니다. 불러오면 배신 굿즈 전체가 이 파일 것으로 바뀝니다. | Includes WuWa data and all other fandoms. Importing replaces all other fandom goods with this file. | 鳴潮データとほかのジャンルのグッズの全ジャンルを含めます。読み込むとほかのジャンルのグッズ全体がこのファイルの内容に置き換わります。 | 包含鸣潮数据和全部其他圈子。导入时全部其他圈子的周边将替换为此文件中的内容。
+export_pick_desc | 체크한 것만 담습니다. 불러오면 같은 이름 장르는 바뀌고, 없는 장르는 더해지며, 다른 장르는 그대로입니다. | Only checked items are included. On import, same-named fandoms are replaced, new ones added, others kept. | チェックしたものだけ含めます。読み込むと同じ名前のジャンルは置き換わり、ないジャンルは追加され、ほかはそのままです。 | 仅包含勾选的内容。导入时同名圈子被替换，没有的圈子被添加，其他保持不变。
+export_wuwa_contents | 공식·비공식·선호 캐릭터 | Official · unofficial · favorites | 公式・非公式・お気に入りキャラ | 官方 · 非官方 · 收藏角色
+export_goods_n | 굿즈 %1$d개 | %1$d goods | グッズ%1$d個 | %1$d个周边
+export_no_genre_hint | 장르를 하나도 고르지 않으면 배신 굿즈는 담지 않습니다(불러와도 배신 굿즈는 그대로). | If no fandom is chosen, other fandom goods aren't included (they stay unchanged on import). | ジャンルを一つも選ばないとほかのジャンルのグッズは含めません（読み込んでもほかのジャンルのグッズはそのまま）。 | 若不选择任何圈子则不包含其他圈子的周边（导入时其他圈子的周边保持不变）。
+export_check_one | 담을 것을 하나 이상 체크하세요. | Check at least one item. | 含めるものを一つ以上チェックしてください。 | 请至少勾选一项。
+export_summary | 공식 보유 %1$d · 구매예정 %2$d, 비공식 %3$d, 선호 캐릭터 %4$d명 | Official owned %1$d · planned %2$d, unofficial %3$d, favorites %4$d | 公式所持 %1$d · 購入予定 %2$d、非公式 %3$d、お気に入りキャラ %4$d人 | 官方已拥有 %1$d · 待购 %2$d，非官方 %3$d，收藏角色 %4$d人
+export_summary_betray | , 배신 굿즈 %1$d | , other fandoms %1$d | 、ほかのジャンルのグッズ %1$d | ，其他圈子的周边 %1$d
+diff_official_rows | 공식 굿즈 줄 수 | Official goods rows | 公式グッズの行数 | 官方周边行数
+diff_fan_series | 비공식 시리즈 | Unofficial series | 非公式シリーズ | 非官方系列
+diff_by_chara | 캐릭터별 개수 | Per-character counts | キャラ別の数 | 各角色数量
+diff_betray_favs | 배신 굿즈 선호 캐릭터 | Other fandom favorites | ほかのジャンルのお気に入りキャラ | 其他圈子的收藏角色
+diff_betray_charas | 배신 굿즈 캐릭터 | Other fandom characters | ほかのジャンルのキャラ | 其他圈子的角色
+diff_betray_series | 배신 굿즈 시리즈 | Other fandom series | ほかのジャンルのシリーズ | 其他圈子的系列
+
+# ===== 불러오기 보고서 (ImportResultDialog) =====
+report_wuwa_official_gotten | 명조 공식 보유 | WuWa official owned | 鳴潮 公式所持 | 鸣潮 官方已拥有
+report_wuwa_official_pending | 명조 공식 구매예정 | WuWa official planned | 鳴潮 公式購入予定 | 鸣潮 官方待购
+report_wuwa_fan_goods | 명조 비공식 굿즈 | WuWa unofficial goods | 鳴潮 非公式グッズ | 鸣潮 非官方周边
+report_wuwa_fan_gotten | 명조 비공식 보유 | WuWa unofficial owned | 鳴潮 非公式所持 | 鸣潮 非官方已拥有
+report_wuwa_fan_series | 명조 비공식 시리즈 | WuWa unofficial series | 鳴潮 非公式シリーズ | 鸣潮 非官方系列
+report_wuwa_favs | 명조 선호 캐릭터 | WuWa favorites | 鳴潮 お気に入りキャラ | 鸣潮 收藏角色
+report_betray_gotten | 배신 굿즈 보유 | Other fandoms owned | ほかのジャンルのグッズ所持 | 其他圈子的周边已拥有
+report_title | 불러오기 보고서 | Import report | 読み込みレポート | 导入报告
+report_by_item | 항목별 변화 | Changes by item | 項目別の変化 | 各项目变化
+report_top_charas | 캐릭터별 보유 변화 TOP %1$d | Top %1$d character changes | キャラ別所持の変化 TOP %1$d | 角色拥有变化 TOP %1$d
+report_by_genre | 배신 굿즈 장르별 굿즈 수 | Other fandom goods by fandom | ほかのジャンル別グッズ数 | 其他圈子各圈子的周边数
+report_missing | 공식 굿즈 %1$d개는 이 기기 굿즈 목록에 없어 건너뛰었어요 | Skipped %1$d official goods not in this device's list | 公式グッズ%1$d個はこの端末のグッズ一覧にないためスキップしました | %1$d个官方周边不在本机列表中，已跳过
+report_before_after | %1$s · 불러오기 전과 후 | %1$s · before and after import | %1$s · 読み込み前と後 | %1$s · 导入前后
+report_no_change | 변화 없음 | No change | 変化なし | 无变化
+report_restored | %1$d / %2$d개 | %1$d / %2$d | %1$d / %2$d個 | %1$d / %2$d个
+report_wuwa_owned_pending | 명조 공식 보유·구매예정 | WuWa official owned/planned | 鳴潮 公式所持・購入予定 | 鸣潮 官方已拥有/待购

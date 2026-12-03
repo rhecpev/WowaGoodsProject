@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -90,8 +93,11 @@ fun FullScreenImageViewer(
                     }
                 }
         ) {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            // 확대해서 보는 화면이라 화면이 작아도 썸네일이 아닌 원본을 받는다
+            val request = remember(model) { originalImageRequest(context, model) }
             Image(
-                painter = rememberAsyncImagePainter(model = model),
+                painter = rememberAsyncImagePainter(model = request),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
@@ -114,7 +120,7 @@ fun FullScreenImageViewer(
                     .windowInsetsPadding(WindowInsets.safeDrawing)
                     .padding(12.dp)
             ) {
-                Icon(Icons.Default.Close, contentDescription = "닫기")
+                Icon(Icons.Default.Close, contentDescription = tr(R.string.common_close))
             }
         }
     }

@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+import com.example.wowagoodsproject.i18n.DataTr
+
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.ImeAction
@@ -62,6 +66,8 @@ fun GoodsDetailDialog(
     isGotten: Boolean,
     isPending: Boolean = false,
     memo: String = "",
+    /** false 면 사용자가 직접 적은 굿즈(비공식·배신): 메모는 그대로, 종류·시리즈는 번역표와 글자가 똑같을 때만 번역 */
+    official: Boolean = true,
     setGoods: GoodsItem? = null,
     setComponentTotal: Int = 0,
     setComponentGotten: Int = 0,
@@ -137,8 +143,8 @@ fun GoodsDetailDialog(
         val editing = status == GoodsStatus.PENDING
         PurchaseInfoDialog(
             initial = purchaseInfo,
-            title = if (editing) "구매 정보 수정" else "구매예정으로 표시",
-            confirmText = if (editing) "저장" else "구매예정으로",
+            title = if (editing) tr(R.string.detail_edit_purchase) else tr(R.string.detail_mark_pending),
+            confirmText = if (editing) tr(R.string.common_save) else tr(R.string.detail_to_pending),
             prefillToday = !editing,
             onDismiss = { showPurchaseDialog = false },
             onConfirm = { edit ->
@@ -155,16 +161,16 @@ fun GoodsDetailDialog(
             shape = RectangleShape,
             onDismissRequest = { showDeleteConfirm = false },
             icon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
-            title = { Text("굿즈를 삭제할까요?") },
-            text = { Text("삭제한 굿즈는 되돌릴 수 없습니다.") },
+            title = { Text(tr(R.string.detail_delete_title)) },
+            text = { Text(tr(R.string.detail_delete_text)) },
             confirmButton = {
                 TextButton(
                     onClick = { showDeleteConfirm = false; onDelete() },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text("삭제") }
+                ) { Text(tr(R.string.common_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text("취소") }
+                TextButton(onClick = { showDeleteConfirm = false }) { Text(tr(R.string.common_cancel)) }
             }
         )
     }
@@ -203,6 +209,7 @@ fun GoodsDetailDialog(
             )
             Spacer(modifier = Modifier.height(20.dp))
             DetailBody(
+                official = official,
                 series = series,
                 chara = chara,
                 category = category,
@@ -244,11 +251,11 @@ fun GoodsDetailDialog(
 @Composable
 private fun ReadOnlyStatus(status: GoodsStatus, change: Pair<GoodsStatus?, GoodsStatus?>?, quantity: Int, beforeQuantity: Int) {
     fun label(s: GoodsStatus) = when (s) {
-        GoodsStatus.GOTTEN -> "보유"
-        GoodsStatus.PENDING -> "구매예정"
-        GoodsStatus.NOT_GOTTEN -> "미보유"
+        GoodsStatus.GOTTEN -> tr(R.string.common_status_gotten)
+        GoodsStatus.PENDING -> tr(R.string.common_status_pending)
+        GoodsStatus.NOT_GOTTEN -> tr(R.string.common_status_none)
     }
-    SectionTitle("보유 상태")
+    SectionTitle(tr(R.string.detail_status_title))
     LinedSection {
         Row(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (change != null) StatusChangeBadges(change.first?.asGottenStatus(), change.second?.asGottenStatus(), quantity, beforeQuantity)
@@ -258,10 +265,10 @@ private fun ReadOnlyStatus(status: GoodsStatus, change: Pair<GoodsStatus?, Goods
     change?.let { (b, a) ->
         Text(
             when {
-                b == null -> "파일에만 있어 새로 추가돼요"
-                a == null -> "파일에 없어 삭제돼요"
-                b == a -> "수량이 ${beforeQuantity}개 → ${quantity}개로 바뀌어요"
-                else -> "${label(b)} → ${label(a)}${if (a == GoodsStatus.PENDING) "으로" else "로"} 바뀌어요"
+                b == null -> tr(R.string.detail_change_added)
+                a == null -> tr(R.string.detail_change_removed)
+                b == a -> tr(R.string.detail_change_quantity, beforeQuantity, quantity)
+                else -> tr(if (a == GoodsStatus.PENDING) R.string.detail_change_status_euro else R.string.detail_change_status_ro, label(b), label(a))
             },
             style = AppStyles.textCardSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -327,6 +334,7 @@ private fun DetailBody(
     category: String,
     price: String,
     memo: String,
+    official: Boolean,
     status: GoodsStatus,
     onSelectStatus: (GoodsStatus) -> Unit,
     purchaseInfo: PurchaseInfo?,
@@ -357,7 +365,7 @@ private fun DetailBody(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = series,
+                text = DataTr.series(series, official),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 2,
@@ -366,13 +374,13 @@ private fun DetailBody(
             )
             if (!readOnly) Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "시리즈로 이동",
+                contentDescription = tr(R.string.detail_go_series),
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp)
             )
         }
         Text(
-            text = chara,
+            text = DataTr.chara(chara),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
@@ -404,18 +412,18 @@ private fun DetailBody(
         }
 
         Spacer(modifier = Modifier.height(SECTION_GAP))
-        SectionTitle("굿즈 정보")
+        SectionTitle(tr(R.string.detail_goods_info))
         LinedSection {
-            InfoLine(label = "가격", value = price.ifEmpty { "-" })
+            InfoLine(label = tr(R.string.common_price), value = DataTr.price(price, official).ifEmpty { "-" })
             LineDivider()
-            InfoLine(label = "카테고리", value = category.ifEmpty { "-" })
+            InfoLine(label = tr(R.string.common_category), value = DataTr.category(category, official).ifEmpty { "-" })
             if (memo.isNotEmpty()) {
                 LineDivider()
-                InfoLine(label = "메모", value = memo)
+                InfoLine(label = tr(R.string.common_memo), value = DataTr.memo(memo, official))
             }
             if (readOnly && quantity > 1 && (statusChange?.second ?: status) != GoodsStatus.NOT_GOTTEN) {
                 LineDivider()
-                InfoLine(label = "수량", value = "${quantity}개")
+                InfoLine(label = tr(R.string.detail_quantity), value = tr(R.string.common_count, quantity))
             }
         }
 
@@ -437,7 +445,7 @@ private fun DetailBody(
                     TextButton(onClick = onEditClick) {
                         Icon(imageVector = Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("이 굿즈 수정")
+                        Text(tr(R.string.detail_edit_this))
                     }
                 }
                 if (showDelete) {
@@ -451,7 +459,7 @@ private fun DetailBody(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("이 굿즈 삭제")
+                        Text(tr(R.string.detail_delete_this))
                     }
                 }
             }
@@ -478,16 +486,16 @@ fun QuantityStepper(quantity: Int, onChange: (Int) -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "수량",
+                text = tr(R.string.detail_quantity),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = { onChange(quantity - 1) }, enabled = quantity > 1) {
-                Icon(Icons.Default.Remove, contentDescription = "수량 줄이기")
+                Icon(Icons.Default.Remove, contentDescription = tr(R.string.detail_quantity_minus))
             }
             Text(
-                text = "${quantity}개",
+                text = tr(R.string.common_count, quantity),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -498,7 +506,7 @@ fun QuantityStepper(quantity: Int, onChange: (Int) -> Unit) {
                     .padding(horizontal = 6.dp, vertical = 6.dp)
             )
             IconButton(onClick = { onChange(quantity + 1) }, enabled = quantity < MAX_QUANTITY) {
-                Icon(Icons.Default.Add, contentDescription = "수량 늘리기")
+                Icon(Icons.Default.Add, contentDescription = tr(R.string.detail_quantity_plus))
             }
         }
     }
@@ -519,16 +527,16 @@ private fun QuantityInputDialog(initial: Int, onDismiss: () -> Unit, onConfirm: 
         // 앱 전체 기준: 팝업도 둥근 모서리 없이 각지게.
         shape = RectangleShape,
         onDismissRequest = onDismiss,
-        title = { Text("수량 입력") },
+        title = { Text(tr(R.string.detail_quantity_input)) },
         text = {
             com.example.wowagoodsproject.component.UnderlineTextField(
                 value = text,
                 onValueChange = { new ->
                     if (new.text.length <= 2 && new.text.all { it.isDigit() }) text = new
                 },
-                label = { Text("수량") },
-                suffix = { Text("개") },
-                supportingText = { Text("1~${MAX_QUANTITY}개") },
+                label = { Text(tr(R.string.detail_quantity)) },
+                suffix = { Text(tr(R.string.detail_quantity_suffix)) },
+                supportingText = { Text(tr(R.string.detail_quantity_range, MAX_QUANTITY)) },
                 isError = text.text.isNotEmpty() && !valid,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
@@ -539,10 +547,10 @@ private fun QuantityInputDialog(initial: Int, onDismiss: () -> Unit, onConfirm: 
             )
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(value!!) }, enabled = valid) { Text("확인") }
+            TextButton(onClick = { onConfirm(value!!) }, enabled = valid) { Text(tr(R.string.common_ok)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("취소") }
+            TextButton(onClick = onDismiss) { Text(tr(R.string.common_cancel)) }
         }
     )
 }
@@ -560,24 +568,24 @@ private fun PurchaseInfoSummary(
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionTitle("구매 정보", modifier = Modifier.weight(1f))
+            SectionTitle(tr(R.string.detail_purchase_info), modifier = Modifier.weight(1f))
             TextButton(onClick = onEdit, shape = RectangleShape) {
-                Text("수정")
+                Text(tr(R.string.common_edit))
                 Spacer(modifier = Modifier.width(4.dp))
                 Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
             }
         }
         LinedSection {
-            InfoLine(label = "구입처", value = info.purchaseStore.ifEmpty { "미정" })
+            InfoLine(label = tr(R.string.detail_store), value = info.purchaseStore.ifEmpty { tr(R.string.detail_undecided) })
             LineDivider()
-            InfoLine(label = "구매일", value = info.purchaseDate.ifEmpty { "미정" })
+            InfoLine(label = tr(R.string.detail_purchase_date), value = info.purchaseDate.ifEmpty { tr(R.string.detail_undecided) })
             LineDivider()
-            InfoLine(label = "수령예정일", value = info.receiveDate.ifEmpty { "미정" })
+            InfoLine(label = tr(R.string.detail_receive_date), value = info.receiveDate.ifEmpty { tr(R.string.detail_undecided) })
             if (onToggleShipping != null) {
                 LineDivider()
                 InfoLine(
-                    label = "배송",
-                    value = if (shippingDate.isEmpty()) "배송 전" else "배송 중 (${shippingDate}~)"
+                    label = tr(R.string.detail_shipping),
+                    value = if (shippingDate.isEmpty()) tr(R.string.detail_before_shipping) else tr(R.string.detail_shipping_since, shippingDate)
                 )
             }
         }
@@ -591,11 +599,11 @@ private fun PurchaseInfoSummary(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("오늘 배송 시작")
+                    Text(tr(R.string.detail_start_shipping))
                 }
             } else {
                 OutlinedButton(onClick = onToggleShipping, shape = RectangleShape, modifier = Modifier.fillMaxWidth()) {
-                    Text("배송 취소")
+                    Text(tr(R.string.detail_cancel_shipping))
                 }
             }
         }
@@ -666,10 +674,10 @@ private fun SetGoodsSummary(
     onClick: () -> Unit
 ) {
     val encodedPath = encodeGoodsImagePath(setGoods.imgPath)
-    val setName = setGoods.memo.ifEmpty { CATEGORY_SET }
+    val setName = DataTr.memo(setGoods.memo).ifEmpty { tr(R.string.common_set) }
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        SectionTitle("세트 굿즈")
+        SectionTitle(tr(R.string.detail_set_goods))
         LinedSection {
             Row(
                 modifier = Modifier
@@ -704,7 +712,7 @@ private fun SetGoodsSummary(
                     )
                     if (setGoods.price.isNotEmpty()) {
                         Text(
-                            text = setGoods.price,
+                            text = DataTr.price(setGoods.price),
                             style = AppStyles.textCardSmall,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
@@ -712,7 +720,7 @@ private fun SetGoodsSummary(
                         )
                     }
                     Text(
-                        text = "구성품 ${componentTotal}개 · ${componentGotten}/${componentTotal} 보유",
+                        text = tr(R.string.detail_set_summary, componentTotal, componentGotten),
                         style = AppStyles.textCardSmall,
                         color = when {
                             componentTotal > 0 && componentGotten == componentTotal -> AppStyles.colorGotten
@@ -725,7 +733,7 @@ private fun SetGoodsSummary(
                 }
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = "세트 구성품 보기",
+                    contentDescription = tr(R.string.detail_set_view),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -780,7 +788,8 @@ private fun rememberDetailImageRequest(model: Any?): Any? {
         if (url == null || !url.startsWith("http")) model
         else coil.request.ImageRequest.Builder(context)
             .data(url)
-            .placeholderMemoryCacheKey(coil.memory.MemoryCache.Key(url))
+            // 원본을 받는 동안 카드에 떠 있던 사진(목록은 썸네일로 받는다)을 먼저 보여 준다
+            .placeholderMemoryCacheKey(goodsPlaceholderKey(context, url))
             .build()
     }
 }

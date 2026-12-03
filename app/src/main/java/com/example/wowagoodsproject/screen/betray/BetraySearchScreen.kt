@@ -1,5 +1,10 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.i18n.DataTr
+
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
@@ -115,14 +120,14 @@ internal fun BetraySearch(
     if (showCharaDialog) {
         var search by remember { mutableStateOf("") }
         FilterDialogFrame(
-            title = "캐릭터",
+            title = tr(R.string.common_character),
             onDismiss = { showCharaDialog = false },
             onClear = if (charaFilter != null) ({ charaFilter = null; showCharaDialog = false }) else null
         ) {
-            SearchField(query = search, onQueryChange = { search = it }, placeholder = "캐릭터 이름 검색")
+            SearchField(query = search, onQueryChange = { search = it }, placeholder = tr(R.string.filter_chara_search))
             Spacer(modifier = Modifier.height(12.dp))
             CharaChoiceGrid(
-                charas = charaChoices.filter { it.charaNm.contains(search, ignoreCase = true) },
+                charas = charaChoices.filter { DataTr.matches(it.charaNm, DataTr.chara(it.charaNm), search) },
                 selectedName = charaFilter,
                 onSelect = { c -> charaFilter = if (charaFilter == c.charaNm) null else c.charaNm; showCharaDialog = false },
                 modifier = Modifier.weight(1f)
@@ -132,15 +137,17 @@ internal fun BetraySearch(
     if (showCategoryDialog) {
         var search by remember { mutableStateOf("") }
         FilterDialogFrame(
-            title = "카테고리",
+            title = tr(R.string.common_category),
             onDismiss = { showCategoryDialog = false },
             onClear = if (categoryFilter != null) ({ categoryFilter = null; showCategoryDialog = false }) else null
         ) {
-            SearchField(query = search, onQueryChange = { search = it }, placeholder = "카테고리 검색")
+            SearchField(query = search, onQueryChange = { search = it }, placeholder = tr(R.string.filter_category_search))
             Spacer(modifier = Modifier.height(12.dp))
             CategoryChoiceGrid(
-                categories = categoryChoices.filter { it.contains(search, ignoreCase = true) },
+                // 공식 종류와 같은 이름만 번역하고, 직접 적은 종류는 그대로 둔다.
+                categories = categoryChoices.filter { DataTr.matches(it, DataTr.category(it, false), search) },
                 scopeGoods = textMatched.filter { it.hasChara(charaFilter) },
+                label = { DataTr.category(it, false) },
                 selected = categoryFilter,
                 onSelect = { cat -> categoryFilter = if (categoryFilter == cat) null else cat; showCategoryDialog = false },
                 modifier = Modifier.weight(1f)
@@ -151,6 +158,7 @@ internal fun BetraySearch(
     // 상세: 상태를 바꾼 뒤에도 최신 값을 보이도록 id 로 다시 찾는다.
     goods.find { it.goodsId == selectedId }?.let { g ->
         GoodsDetailDialog(
+            official = false,
             itemKey = com.example.wowagoodsproject.component.goodsIdentity(g),
             imgPath = g.imgPath,
             series = g.series,
@@ -180,13 +188,13 @@ internal fun BetraySearch(
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopBar(
-            title = "굿즈 검색",
+            title = tr(R.string.goods_search),
             subtitle = genreName,
             onBack = onExit,
             actions = {
                 TopBarAction(
                     icon = if (isGridMode) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
-                    contentDescription = "보기 방식 전환",
+                    contentDescription = tr(R.string.common_toggle_view),
                     onClick = { listMode.toggleGridMode() }
                 )
             }
@@ -206,7 +214,7 @@ internal fun BetraySearch(
         SearchField(
             query = query,
             onQueryChange = { query = it },
-            placeholder = "시리즈, 캐릭터, 카테고리, 메모로 검색",
+            placeholder = tr(R.string.goods_search_placeholder),
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)
         )
         SidePanelLayout(
@@ -214,10 +222,10 @@ internal fun BetraySearch(
             tabsWidth = PICKER_COLUMN_WIDTH,
             tabs = {
                 val charaPicker: @Composable (Modifier) -> Unit = { m ->
-                    FilterPicker(label = "캐릭터", value = charaFilter, onClick = { showCharaDialog = true }, onClear = { charaFilter = null }, modifier = m)
+                    FilterPicker(label = tr(R.string.common_character), value = charaFilter, onClick = { showCharaDialog = true }, onClear = { charaFilter = null }, modifier = m)
                 }
                 val categoryPicker: @Composable (Modifier) -> Unit = { m ->
-                    FilterPicker(label = "카테고리", value = categoryFilter, onClick = { showCategoryDialog = true }, onClear = { categoryFilter = null }, modifier = m)
+                    FilterPicker(label = tr(R.string.common_category), value = categoryFilter, onClick = { showCategoryDialog = true }, onClear = { categoryFilter = null }, modifier = m)
                 }
                 if (isLandscape) {
                     Column(modifier = Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -252,13 +260,13 @@ internal fun BetraySearch(
                 when {
                     !hasFilter -> EmptyState(
                         icon = Icons.Default.Search,
-                        title = "굿즈를 검색해 보세요",
-                        message = "검색어를 넣거나 캐릭터·카테고리를 고르면\n공식 굿즈와 2차창작 굿즈를 한꺼번에 찾습니다.\n여러 낱말을 띄어 쓰면 모두 들어간 굿즈만 나옵니다."
+                        title = tr(R.string.search_start),
+                        message = tr(R.string.search_start_msg)
                     )
                     shown.isEmpty() -> EmptyState(
                         icon = Icons.Outlined.SearchOff,
-                        title = "검색 결과가 없습니다",
-                        message = "다른 검색어를 넣거나 조건을 바꿔 보세요"
+                        title = tr(R.string.common_no_results),
+                        message = tr(R.string.search_try_other)
                     )
                     // 보기 방식을 바꾸면 줌 애니메이션으로 넘긴다(ViewSwitchAnimation.kt)
                     else -> com.example.wowagoodsproject.component.GridListSwitch(isGridMode) { grid ->
@@ -267,8 +275,8 @@ internal fun BetraySearch(
                                 if (selection.mode) selection.toggle(g.goodsId) else selectedId = if (selectedId == g.goodsId) null else g.goodsId
                             }
                             val selectedOf: (BetrayGoodsEntity) -> Boolean? = { g -> if (selection.mode) g.goodsId in selection.ids else null }
-                            resultSection("공식", shownOfficial, grid, gridColumns, { "official_${it.goodsId}" }, selectedOf, onClick)
-                            resultSection("2차창작", shownFan, grid, gridColumns, { "fan_${it.goodsId}" }, selectedOf, onClick)
+                            resultSection(tr(R.string.common_official), shownOfficial, grid, gridColumns, { "official_${it.goodsId}" }, selectedOf, onClick)
+                            resultSection(tr(R.string.common_fan), shownFan, grid, gridColumns, { "fan_${it.goodsId}" }, selectedOf, onClick)
                         }
                     }
                 }

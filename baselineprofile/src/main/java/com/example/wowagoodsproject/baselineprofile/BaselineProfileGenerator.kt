@@ -69,6 +69,7 @@ class BaselineProfileGenerator {
     }
 
     private companion object {
-        const val PACKAGE = "com.example.wowagoodsproject"
+        // play 빌드의 패키지 이름(app/build.gradle.kts 의 play flavor)
+        const val PACKAGE = "com.wuwagoods.app"
     }
 }

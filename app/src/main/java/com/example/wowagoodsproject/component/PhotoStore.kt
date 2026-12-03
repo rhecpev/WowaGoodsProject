@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -33,7 +36,7 @@ object PhotoStore {
     suspend fun save(context: Context, uri: Uri, prefix: String): String = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val head = ByteArray(4)
-        val read = (resolver.openInputStream(uri) ?: throw IllegalStateException("사진을 읽을 수 없습니다"))
+        val read = (resolver.openInputStream(uri) ?: throw IllegalStateException(tr(R.string.photo_cannot_read)))
             .use { it.read(head) }
         val isGif = read == 4 && String(head, Charsets.US_ASCII) == "GIF8"
 
@@ -51,7 +54,7 @@ object PhotoStore {
                     bitmap.recycle()
                 }
             } else {
-                val input = resolver.openInputStream(uri) ?: throw IllegalStateException("사진을 읽을 수 없습니다")
+                val input = resolver.openInputStream(uri) ?: throw IllegalStateException(tr(R.string.photo_cannot_read))
                 input.use { i -> file.outputStream().use { i.copyTo(it) } }
             }
         } catch (e: Exception) {
@@ -66,14 +69,14 @@ object PhotoStore {
         val resolver = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         // 크기만 읽을 때 decodeStream 은 늘 null 을 돌려준다. 크기는 bounds 에 담기므로 스트림이 열리는지만 본다.
-        val stream = resolver.openInputStream(uri) ?: throw IllegalStateException("사진을 읽을 수 없습니다")
+        val stream = resolver.openInputStream(uri) ?: throw IllegalStateException(tr(R.string.photo_cannot_read))
         stream.use { BitmapFactory.decodeStream(it, null, bounds) }
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IllegalStateException("사진 형식을 알 수 없습니다")
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IllegalStateException(tr(R.string.photo_unknown_format))
         var sample = 1
         while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
         val decoded = resolver.openInputStream(uri)?.use {
             BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
-        } ?: throw IllegalStateException("사진을 읽을 수 없습니다")
+        } ?: throw IllegalStateException(tr(R.string.photo_cannot_read))
 
         val orientation = runCatching {
             resolver.openInputStream(uri)?.use { input ->
@@ -111,6 +114,6 @@ object PhotoStore {
             @Suppress("DEPRECATION")
             Bitmap.CompressFormat.WEBP
         }
-        if (!bitmap.compress(format, quality, out)) throw IllegalStateException("사진을 저장하지 못했습니다")
+        if (!bitmap.compress(format, quality, out)) throw IllegalStateException(tr(R.string.photo_save_failed))
     }
 }

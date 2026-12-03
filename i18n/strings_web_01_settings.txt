@@ -1,0 +1,86 @@
+# 웹에만 쓰는 문구(strings_web*.txt 는 앱 strings.xml 에 들어가지 않는다)
+# ===== 웹 설정 (SettingsScreen) =====
+web_settings_title | 설정 · 데이터 | Settings · Data | 設定・データ | 设置 · 数据
+web_n_changed_toast | %1$d개가 바뀌었습니다 | %1$d items changed | %1$d件が変わりました | %1$d项已变更
+web_latest_toast | 최신 상태입니다 | Up to date | 最新です | 已是最新
+web_update_failed | 업데이트 실패: %1$s | Update failed: %1$s | アップデート失敗: %1$s | 更新失败：%1$s
+web_failed | 실패: %1$s | Failed: %1$s | 失敗: %1$s | 失败：%1$s
+web_save_failed_retry | 마지막 저장 실패 · 눌러서 다시 저장 | Last save failed · tap to retry | 前回の保存に失敗 · 押して再保存 | 上次保存失败 · 点击重新保存
+web_saving | 저장 중... | Saving... | 保存中... | 保存中...
+web_save_now | 지금 저장 | Save now | 今すぐ保存 | 立即保存
+web_saved | 저장했습니다 | Saved | 保存しました | 已保存
+web_open_saved_file | 저장해 둔 파일 열기 | Open saved file | 保存したファイルを開く | 打开已保存的文件
+web_open_other_file | 다른 저장 파일 열기 | Open another save file | 別の保存ファイルを開く | 打开其他保存文件
+web_open_file_desc | 그 파일 내용으로 바꾸고, 이후로 그 파일에 저장합니다 · 앱 백업도 됩니다 | Replaces data with that file and saves to it from now on · App backups work too | そのファイルの内容に置き換え、以後そのファイルに保存します · アプリのバックアップも使えます | 替换为该文件的内容，此后保存到该文件 · 也支持应用备份
+web_open | 열기 | Open | 開く | 打开
+web_file_loaded | 저장 파일을 불러왔습니다 | Save file loaded | 保存ファイルを読み込みました | 已加载保存文件
+web_disconnect_title | 파일 연결 끊기 | Disconnect file | ファイルの接続を解除 | 断开文件连接
+web_disconnect_desc | 파일은 그대로 두고 이 브라우저에만 저장합니다 | Keeps the file and saves only in this browser | ファイルはそのままで、このブラウザにだけ保存します | 保留文件，仅保存在此浏览器中
+web_disconnect | 연결 끊기 | Disconnect | 接続解除 | 断开
+web_disconnected | 파일 연결을 끊었습니다 | File disconnected | ファイルの接続を解除しました | 已断开文件连接
+web_autosave_pc | PC 파일에 자동 저장 중 | Auto-saving to a PC file | PCのファイルに自動保存中 | 正在自动保存到电脑文件
+web_autosave_file | 파일에 자동 저장 중 | Auto-saving to file | ファイルに自動保存中 | 正在自动保存到文件
+web_reconnect_title | 저장 파일 다시 연결 | Reconnect save file | 保存ファイルに再接続 | 重新连接保存文件
+web_reconnect_desc | %1$s · 브라우저를 다시 켜면 한 번 눌러 줘야 합니다 | %1$s · Tap once after reopening the browser | %1$s · ブラウザを開き直したら一度押してください | %1$s · 重新打开浏览器后需点击一次
+web_reconnect | 다시 연결 | Reconnect | 再接続 | 重新连接
+web_reconnected | 저장 파일에 다시 연결했습니다 | Reconnected to save file | 保存ファイルに再接続しました | 已重新连接保存文件
+web_autosave_title | 파일에 자동 저장하기 | Auto-save to a file | ファイルに自動保存する | 自动保存到文件
+web_autosave_desc | 지금은 이 브라우저에만 저장됩니다 · 파일을 만들어 두면 바뀔 때마다 저장 | Currently saved only in this browser · Create a file to save on every change | 今はこのブラウザにだけ保存されています · ファイルを作ると変更のたびに保存 | 目前仅保存在此浏览器 · 创建文件后每次变更都会保存
+web_create_file | 파일 만들기 | Create file | ファイルを作成 | 创建文件
+web_saved_to_file | 파일에 저장했습니다 | Saved to file | ファイルに保存しました | 已保存到文件
+web_browser_only | 이 브라우저에만 저장 중 | Saving only in this browser | このブラウザにだけ保存中 | 仅保存在此浏览器
+web_browser_only_desc | 이 브라우저는 파일 자동 저장을 지원하지 않습니다 · 아래 백업 파일로 보관해 두세요 | This browser doesn't support auto-saving to files · Keep a backup file below | このブラウザはファイルへの自動保存に対応していません · 下のバックアップファイルで保管してください | 此浏览器不支持自动保存到文件 · 请用下方的备份文件保存
+web_storage_location | 저장 위치 | Storage | 保存先 | 保存位置
+web_storage_location_desc | 보유 현황·비공식·선호 캐릭터·배신 굿즈를 어디에 저장할지 정합니다. | Choose where your collection, unofficial goods, favorites and other fandom goods are saved. | 所持状況・非公式・お気に入りキャラ・ほかのジャンルのグッズの保存先を決めます。 | 设置拥有情况、非官方、收藏角色和其他圈子的周边的保存位置。
+web_backup | 백업 | Backup | バックアップ | 备份
+web_backup_desc | 앱과 같은 zip 형식이라 폰 앱과 서로 주고받을 수 있습니다. | Same zip format as the app, so you can exchange backups with the phone app. | アプリと同じzip形式なので、スマホアプリとやり取りできます。 | 与应用相同的zip格式，可与手机应用互通。
+web_export_desc | 보유 현황·비공식·선호 캐릭터·배신 굿즈를 백업 파일로 저장 | Save your collection, unofficial goods, favorites and other fandom goods to a backup file | 所持状況・非公式・お気に入りキャラ・ほかのジャンルのグッズをバックアップファイルに保存 | 将拥有情况、非官方、收藏角色和其他圈子的周边保存为备份文件
+web_download | 내려받기 | Download | ダウンロード | 下载
+web_import_desc | 백업 파일(zip)에서 불러오기 · 앱 백업도 됩니다 · 불러올 항목을 고를 수 있어요 | Import from a backup (zip) · App backups work too · Choose what to import | バックアップ（zip）から読み込み · アプリのバックアップも使えます · 読み込む項目を選べます | 从备份文件（zip）导入 · 也支持应用备份 · 可选择导入项目
+web_pick_file | 파일 고르기 | Choose file | ファイルを選ぶ | 选择文件
+web_data_update | 데이터 업데이트 | Data update | データ更新 | 数据更新
+web_data_update_desc | 굿즈 목록은 하루 한 번(오전 5시 이후 처음 열 때) 저절로 받습니다. | The goods list downloads automatically once a day (the first time you open it after 5 AM). | グッズ一覧は1日1回（午前5時以降に初めて開いたとき）自動で取得します。 | 周边列表每天自动获取一次（早上5点后首次打开时）。
+web_get_now | 지금 받기 | Get now | 今すぐ取得 | 立即获取
+web_updating | 업데이트 중... | Updating... | アップデート中... | 更新中...
+web_history_desc | 언제 어떤 굿즈가 추가·변경됐는지 | When goods were added or changed | いつどのグッズが追加・変更されたか | 何时添加或变更了哪些周边
+web_view | 보기 | View | 見る | 查看
+web_measuring | 재는 중... | Measuring... | 計測中... | 计算中...
+web_nothing_to_clean | 정리할 것이 없습니다 | Nothing to clean | 整理するものはありません | 没有可清理的内容
+web_site_usage | 이 사이트가 쓰는 공간 약 %1$s | This site uses about %1$s | このサイトの使用容量 約%1$s | 本站占用约%1$s
+web_clean | 정리 | Clean | 整理 | 清理
+web_theme_now | 지금: %1$s | Current: %1$s | 現在: %1$s | 当前：%1$s
+web_clean_failed | 정리 실패: %1$s | Clean failed: %1$s | 整理失敗: %1$s | 清理失败：%1$s
+web_clean_note | 지운 기록은 되돌릴 수 없어요. 보유 현황·비공식·선호 캐릭터는 그대로예요. | Deleted records can't be restored. Your collection, unofficial goods and favorites stay. | 削除した記録は戻せません。所持状況・非公式・お気に入りキャラはそのままです。 | 删除的记录无法恢复。拥有情况、非官方和收藏角色保持不变。
+web_clean_size | %1$s개 · %2$s | %1$s · %2$s | %1$s個 · %2$s | %1$s个 · %2$s
+web_cleaning | 정리 중... | Cleaning... | 整理中... | 清理中...
+web_free_n | %1$s 비우기 | Free %1$s | %1$sを空ける | 释放%1$s
+web_free | 비우기 | Free | 空ける | 释放
+web_language_desc | 화면 문구와 굿즈 정보(캐릭터·시리즈·종류)를 이 언어로 보여 줍니다. 저장 데이터는 바뀌지 않아요. | Shows the interface and goods info (characters, series, types) in this language. Saved data doesn't change. | 画面の文言とグッズ情報（キャラ・シリーズ・種類）をこの言語で表示します。保存データは変わりません。 | 以此语言显示界面文字和周边信息（角色、系列、种类），保存的数据不会改变。
+
+# ===== 웹 내 컬렉션 (MyPageScreen) =====
+web_overview | 개요 | Overview | 概要 | 概览
+web_menu | 메뉴 | Menu | メニュー | 菜单
+web_process_state | 처리 상태 | Status | 処理状態 | 处理状态
+web_my_collection | 내 컬렉션 | My collection | マイコレクション | 我的收藏
+web_collection_summary | 공식 굿즈 <b>%1$d</b>개 · 비공식 <b>%2$d</b>개 보유 · 구매예정 <b>%3$d</b>개 | <b>%1$d</b> official · <b>%2$d</b> unofficial owned · <b>%3$d</b> planned | 公式グッズ<b>%1$d</b>個 · 非公式<b>%2$d</b>個所持 · 購入予定<b>%3$d</b>個 | 已拥有官方周边<b>%1$d</b>个 · 非官方<b>%2$d</b>个 · 待购<b>%3$d</b>个
+web_owned_official | 보유 공식 굿즈 | Official goods owned | 所持公式グッズ | 已拥有官方周边
+web_of_total | 전체 %1$d개 중 | of %1$d total | 全%1$d個中 | 共%1$d个
+web_owned_unofficial | 보유 비공식 | Unofficial owned | 所持非公式 | 已拥有非官方
+web_unofficial_sub | 비공식 메뉴에서 등록한 굿즈 | Goods added in Unofficial | 非公式メニューで登録したグッズ | 在非官方菜单中添加的周边
+web_overdue_n | %1$d개 수령일·배송 확인 필요 | %1$d need arrival/shipping check | %1$d個 受取日・配送の確認が必要 | %1$d个需确认收货/配送
+web_pending_sub | 구입처·구매일을 정리해 두세요 | Keep stores and purchase dates tidy | 購入先・購入日を整理しておきましょう | 记得整理购买渠道和日期
+web_unread_news | 안 읽은 소식 | Unread news | 未読のお知らせ | 未读资讯
+web_unread_news_sub | 선호 캐릭터 신규 굿즈 · 변경 사항 | New goods for favorites · changes | お気に入りキャラの新着グッズ · 変更 | 收藏角色新周边 · 变更
+web_share_title | 보유 굿즈 캐릭터 비율 | Character share of owned goods | 所持グッズのキャラ比率 | 已拥有周边角色占比
+web_share_desc | 보유한 공식 굿즈와 비공식 %1$d개 · 여러 캐릭터가 함께 있는 굿즈는 캐릭터마다 셉니다 | %1$d official and unofficial goods owned · Goods with several characters count once per character | 所持している公式グッズと非公式 %1$d個 · 複数キャラのグッズはキャラごとに数えます | 已拥有的官方和非官方周边%1$d个 · 含多个角色的周边按每个角色计算
+web_share_grouped | · 선호가 아닌 캐릭터는 하나로 묶었습니다 | · Non-favorite characters are grouped together | · お気に入り以外のキャラはまとめています | · 非收藏角色已合并
+web_top_charas | 많이 모은 캐릭터 | Most collected characters | たくさん集めたキャラ | 收集最多的角色
+web_all_charas | 캐릭터 전체 보기 | All characters | キャラをすべて見る | 查看全部角色
+web_no_favs_hint | 캐릭터 탭에서 하트를 눌러 선호 캐릭터를 등록하면 여기에 모입니다. | Tap the heart in the Characters tab to add favorites; they'll appear here. | キャラタブでハートを押してお気に入りに登録するとここに集まります。 | 在角色标签中点击爱心收藏角色后会显示在这里。
+web_official_goods_n | 공식 굿즈 %1$d | Official %1$d | 公式グッズ %1$d | 官方周边 %1$d
+web_unofficial_n | 비공식 %1$d | Unofficial %1$d | 非公式 %1$d | 非官方 %1$d
+web_result_count | <b>%1$d</b>개 | <b>%1$d</b> | <b>%1$d</b>個 | <b>%1$d</b>个
+web_no_owned_unofficial | 보유한 비공식이 없습니다 | No unofficial goods owned | 所持している非公式はありません | 没有已拥有的非官方周边
+web_change_filters_left | 왼쪽 필터를 바꾸거나 지워 보세요 | Try changing or clearing the filters on the left | 左のフィルターを変えるか解除してみてください | 试试修改或清除左侧的筛选
+web_owned_empty_msg | 굿즈 카드의 체크 단추를 누르면 여기에 모입니다 | Tap the check button on a goods card to collect it here | グッズカードのチェックボタンを押すとここに集まります | 点击周边卡片上的勾选按钮即会汇集到这里
+web_write_purchase | 구매 정보 적기 | Add purchase info | 購入情報を入力 | 填写购买信息

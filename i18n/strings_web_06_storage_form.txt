@@ -1,0 +1,52 @@
+# ===== 웹 저장 표시줄 (StorageBar) =====
+web_writing | 쓰는 중… | Writing… | 書き込み中… | 写入中…
+web_store_detail_file | 이 컴퓨터에 저장 중 — data/userdata.zip · %1$s. 덮어쓰기 전 상태가 data/backups/에 남습니다. | Saving on this computer — data/userdata.zip · %1$s. The previous state is kept in data/backups/. | このコンピューターに保存中 — data/userdata.zip · %1$s。上書き前の状態は data/backups/ に残ります。 | 正在保存到此电脑 — data/userdata.zip · %1$s。覆盖前的状态会保留在 data/backups/。
+web_store_detail_disk | 이 컴퓨터의 파일에 저장 중 — 「%1$s」 · %2$s. 브라우저 데이터를 지워도 이 파일을 다시 고르면 이어집니다. | Saving to a file on this computer — "%1$s" · %2$s. Even if browser data is cleared, pick this file again to continue. | このコンピューターのファイルに保存中 — 「%1$s」 · %2$s。ブラウザのデータを消してもこのファイルを選び直せば続きから使えます。 | 正在保存到此电脑上的文件 — “%1$s” · %2$s。即使清除浏览器数据，重新选择此文件即可继续。
+web_store_detail_browser | 이 브라우저에 저장 중 — 브라우저 데이터를 지우거나 다른 브라우저로 열면 사라집니다. | Saving in this browser — it disappears if browser data is cleared or you open another browser. | このブラウザに保存中 — ブラウザのデータを消したり別のブラウザで開くと消えます。 | 正在保存到此浏览器 — 清除浏览器数据或用其他浏览器打开会丢失。
+web_store_has_file | 전에 골라 둔 파일이 있습니다 — 다시 연결하면 그쪽을 씁니다. | There's a file you picked before — reconnect to use it. | 前に選んだファイルがあります — 再接続するとそちらを使います。 | 有之前选择的文件 — 重新连接即可使用。
+web_saving_aria | 저장 중 | Saving | 保存中 | 保存中
+web_not_saved | 저장 안 됨 | Not saved | 保存されていません | 未保存
+web_last_save_failed | 마지막 저장이 실패했습니다. %1$s | The last save failed. %1$s | 前回の保存に失敗しました。%1$s | 上次保存失败。%1$s
+web_save_to_pc_file | 이 컴퓨터 파일에 저장하기 | Save to a file on this computer | このコンピューターのファイルに保存 | 保存到此电脑上的文件
+web_open_other | 다른 파일 열기 | Open another file | 別のファイルを開く | 打开其他文件
+web_reconnect_previous | 전에 골라 둔 파일 다시 연결 | Reconnect the file you picked before | 前に選んだファイルに再接続 | 重新连接之前选择的文件
+web_reconnect_file | 파일 다시 연결 | Reconnect file | ファイルに再接続 | 重新连接文件
+web_disconnect_hint | 파일 연결 끊기 — 파일은 그대로 두고 이 브라우저 저장으로 돌아갑니다 | Disconnect file — keeps the file and goes back to saving in this browser | ファイルの接続を解除 — ファイルはそのままで、このブラウザへの保存に戻ります | 断开文件连接 — 保留文件，改回保存到此浏览器
+web_where_to_save | 보유 현황을 어디에 저장할까요? | Where should your collection be saved? | 所持状況をどこに保存しますか？ | 拥有情况要保存到哪里？
+web_where_to_save_text | 지금은 이 브라우저에만 저장되고 있습니다. 브라우저 데이터를 지우거나 다른 브라우저로 열면 보유 · 구매예정 굿즈, 비공식, 선호 캐릭터가 모두 사라집니다. | Right now it's saved only in this browser. If browser data is cleared or you open another browser, owned/planned goods, unofficial goods and favorites will all be lost. | 今はこのブラウザにだけ保存されています。ブラウザのデータを消したり別のブラウザで開くと、所持・購入予定グッズ、非公式、お気に入りキャラがすべて消えます。 | 目前仅保存在此浏览器。清除浏览器数据或用其他浏览器打开时，已拥有/待购周边、非官方周边和收藏角色都会丢失。
+web_where_to_save_file | <b>이 컴퓨터 파일</b>을 만들어 두면 바꾼 내용이 그 파일에 바로 저장됩니다. | If you create a <b>file on this computer</b>, changes are saved to it right away. | <b>このコンピューターのファイル</b>を作っておくと、変更がすぐそのファイルに保存されます。 | 创建<b>此电脑上的文件</b>后，更改会立即保存到该文件。
+web_where_to_save_later | 나중에 하려면 오른쪽 위 저장 아이콘을 누르세요. | To do this later, tap the save icon at the top right. | 後で行うには右上の保存アイコンを押してください。 | 如需稍后设置，请点击右上角的保存图标。
+web_later | 나중에 하기 | Later | 後で | 稍后
+web_to_pc_file | 컴퓨터 파일로 | Use a computer file | コンピューターのファイルに | 使用电脑文件
+web_save_file | 저장 파일 | save file | 保存ファイル | 保存文件
+web_merged_as_chosen | 고른 대로 합쳐 저장했습니다 | Merged and saved as chosen | 選んだとおりに合わせて保存しました | 已按所选合并并保存
+web_records_differ | 기록이 서로 다릅니다 | Records differ | 記録が異なります | 记录不一致
+web_records_differ_text | 이 브라우저와 %1$s의 기록이 %2$d개 다릅니다. 줄마다 쓸 쪽을 눌러 고르세요. | %2$d records differ between this browser and the %1$s. Tap the side to keep on each row. | このブラウザと%1$sの記録が%2$d件異なります。行ごとに使う方を押して選んでください。 | 此浏览器与%1$s的记录有%2$d条不同，请在每一行点击要保留的一方。
+web_no_sync_base | 마지막으로 맞춘 기록이 없어 어느 쪽이 나중에 바뀌었는지 알 수 없으므로 미리 골라 두지 않았습니다. | There's no last synced record, so it's unknown which side changed later; nothing was preselected. | 最後に合わせた記録がないため、どちらが後から変わったか分からず、あらかじめ選んでいません。 | 由于没有上次同步的记录，无法判断哪一方后来有变化，因此没有预先选择。
+web_needs_check | 확인 필요 | Needs check | 要確認 | 需确认
+web_conflicts_text | %1$d개는 양쪽에서 서로 다르게 바꾼 것이고, 나머지는 바뀐 쪽을 미리 골라 두었습니다. | %1$d were changed differently on both sides; for the rest, the changed side is preselected. | %1$d件は両方で別々に変更されたもので、残りは変更された方をあらかじめ選んでいます。 | 有%1$d条在两边做了不同的修改，其余已预先选择有变化的一方。
+web_this_browser | 이 브라우저 | This browser | このブラウザ | 此浏览器
+web_all_this_browser | 모두 이 브라우저 | All this browser | すべてこのブラウザ | 全部用此浏览器
+web_all_there | 모두 %1$s | All %1$s | すべて%1$s | 全部用%1$s
+web_pick_n_more | %1$d개 더 고르기 | Pick %1$d more | あと%1$d件選ぶ | 还需选择%1$d项
+web_merge | 합치기 | Merge | 合わせる | 合并
+
+# ===== 웹 굿즈 등록 (GoodsForm) =====
+web_goods_saved | 굿즈를 고쳤습니다 | Goods updated | グッズを編集しました | 已修改周边
+web_goods_added | 굿즈를 등록했습니다 | Goods added | グッズを登録しました | 已添加周边
+web_form_meta_edit | 고친 내용은 저장을 눌러야 반영됩니다. | Changes apply after you tap Save. | 編集した内容は保存を押すと反映されます。 | 修改需点击保存后才会生效。
+web_form_meta_new | 적던 내용은 다른 화면에 다녀와도 남아 있습니다. 취소를 누르면 지워집니다. | What you've entered stays even if you visit other screens. Tap Cancel to clear it. | 入力中の内容は別の画面に行っても残ります。キャンセルを押すと消えます。 | 填写的内容在切换到其他界面后仍会保留，点击取消即可清除。
+web_drop_or_paste | 파일을 끌어다 놓거나 붙여 넣어도 됩니다 | You can also drag and drop or paste a file | ファイルをドラッグ＆ドロップまたは貼り付けてもかまいません | 也可以拖放或粘贴文件
+web_basic_info | 기본 정보 | Basic info | 基本情報 | 基本信息
+web_series_placeholder | 예: 행사명, 작가명 (비우면 미분류) | e.g. event or artist name (empty = Uncategorized) | 例: イベント名、作家名（空なら未分類） | 例：活动名、作者名（留空则为未分类）
+web_used_series | 이미 쓴 시리즈 | Series already used | 使用済みのシリーズ | 已使用的系列
+web_price_placeholder | 예: 5,000원 | e.g. 5,000 KRW | 例: 500円 | 例：50元
+web_category_placeholder | 목록에서 고르거나 새로 입력 | Pick from the list or type a new one | 一覧から選ぶか新しく入力 | 从列表中选择或输入新的
+web_category_blocked | '%1$s' 는 카테고리로 쓸 수 없습니다 | "%1$s" can't be used as a category | 「%1$s」はカテゴリーとして使えません | “%1$s”不能用作分类
+web_memo_placeholder | 구성, 특징 등 자유롭게 적어 두세요 | Freely note contents, features, etc. | 構成や特徴などを自由に書いておきましょう | 可自由填写内容、特点等
+web_register | 등록하기 | Add | 登録する | 添加
+web_discard_q | 고친 내용을 버릴까요? | Discard your changes? | 編集した内容を破棄しますか？ | 要放弃修改吗？
+web_discard_text | 저장하지 않은 변경은 사라집니다. | Unsaved changes will be lost. | 保存していない変更は消えます。 | 未保存的修改将丢失。
+web_discard | 버리기 | Discard | 破棄 | 放弃
+web_dup_text | 시리즈·캐릭터·카테고리·가격·메모가 모두 같은 굿즈입니다. | Same series, character, category, price and memo. | シリーズ・キャラ・カテゴリー・価格・メモがすべて同じグッズです。 | 系列、角色、分类、价格、备注都相同的周边。
+web_more_n | 외 %1$d개 | +%1$d more | ほか%1$d個 | 另外%1$d个

@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.screen.series
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+import com.example.wowagoodsproject.i18n.DataTr
+
 import androidx.compose.ui.platform.LocalContext
 import android.widget.Toast
 import com.example.wowagoodsproject.component.BulkStatusButtons
@@ -112,7 +116,7 @@ fun SeriesScreen(
 
     val sortedCharaList = allCharaList
         .sortedWith(compareByDescending<CharaEntity> { it.charaIsFavorite }.thenBy { it.charaNm })
-        .filter { it.charaNm.contains(searchQuery, ignoreCase = true) }
+        .filter { DataTr.matches(it.charaNm, DataTr.chara(it.charaNm), searchQuery) }
 
     val gridColumns = rememberGridColumns(listModeViewModel, widthSizeClass)
 
@@ -250,7 +254,7 @@ fun SeriesScreen(
     // 시리즈 목록용 캐릭터 필터 팝업
     if (showCharaFilterDialog) {
         FilterDialogFrame(
-            title = "캐릭터로 시리즈 찾기",
+            title = tr(R.string.series_find_by_chara),
             onDismiss = { showCharaFilterDialog = false },
             onClear = if (selectedCharaFilter != null) {
                 { viewModel.setCharaFilter(null); showCharaFilterDialog = false }
@@ -259,7 +263,7 @@ fun SeriesScreen(
             SearchField(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it },
-                placeholder = "캐릭터 이름 검색"
+                placeholder = tr(R.string.filter_chara_search)
             )
             Spacer(modifier = Modifier.height(12.dp))
             CharaChoiceGrid(
@@ -295,21 +299,21 @@ fun SeriesScreen(
         val series = selectedSeries
         if (series != null) {
             TopBar(
-                title = series.seriesNm,
-                subtitle = listOf(series.seriesDate, series.seriesCountry)
+                title = DataTr.series(series.seriesNm),
+                subtitle = listOf(series.seriesDate, DataTr.country(series.seriesCountry))
                     .filter { it.isNotBlank() }
                     .joinToString(" · "),
                 onBack = backFromSeries,
                 actions = {
                     TopBarAction(
                         icon = Icons.Default.FilterList,
-                        contentDescription = "필터",
+                        contentDescription = tr(R.string.common_filter),
                         onClick = { showGoodsFilterDialog = true },
                         active = selectedGoodsCharaFilter != null || selectedGoodsCategoryFilter != null
                     )
                     TopBarAction(
                         icon = if (isGridMode) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
-                        contentDescription = "보기 방식 전환",
+                        contentDescription = tr(R.string.common_toggle_view),
                         onClick = { listModeViewModel.toggleGridMode() }
                     )
                 }
@@ -368,11 +372,11 @@ fun SeriesScreen(
             SidePanelLayout(sidePanel = isLandscape, panel = statusFilter, content = goodsArea)
         } else {
             TopBar(
-                title = "공식",
+                title = tr(R.string.common_official),
                 actions = {
                     TopBarAction(
                         icon = Icons.Default.Search,
-                        contentDescription = "시리즈 제목 검색",
+                        contentDescription = tr(R.string.series_title_search),
                         onClick = {
                             // 닫을 때는 검색어도 지워서 보이지 않는 조건이 남지 않게 한다.
                             if (showTitleSearch) viewModel.setTitleQuery("")
@@ -382,7 +386,7 @@ fun SeriesScreen(
                     )
                     TopBarAction(
                         icon = Icons.Default.FilterList,
-                        contentDescription = "캐릭터 필터",
+                        contentDescription = tr(R.string.series_chara_filter),
                         onClick = { showCharaFilterDialog = true },
                         active = selectedCharaFilter != null
                     )
@@ -392,7 +396,7 @@ fun SeriesScreen(
                 SearchField(
                     query = titleQuery,
                     onQueryChange = { viewModel.setTitleQuery(it) },
-                    placeholder = "시리즈 제목 검색",
+                    placeholder = tr(R.string.series_title_search),
                     modifier = Modifier
                         .padding(horizontal = 16.dp, vertical = 4.dp)
                         .focusRequester(titleSearchFocus)
@@ -409,7 +413,7 @@ fun SeriesScreen(
             )
             // 가로 화면에서는 나라 탭을 왼쪽에 세로로 쌓아 목록이 쓸 높이를 넓힌다.
             SubTabLayout(
-                tabs = viewModel.countries,
+                tabs = viewModel.countries.map { if (it == "전체") tr(R.string.common_all) else DataTr.country(it) },
                 selectedIndex = selectedTab,
                 onSelect = { viewModel.setSelectedTab(it) },
                 vertical = isLandscape,
@@ -426,7 +430,7 @@ fun SeriesScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = if (titleQuery.isNotBlank()) "'${titleQuery.trim()}' 검색 결과가 없습니다" else "등록된 시리즈가 없습니다",
+                            text = if (titleQuery.isNotBlank()) tr(R.string.search_no_results_query, titleQuery.trim()) else tr(R.string.series_none),
                             color = MaterialTheme.colorScheme.onBackground)
                     }
                 } else {
@@ -497,11 +501,11 @@ fun SeriesScreen(
                                                     horizontalArrangement = Arrangement.SpaceBetween
                                                 ) {
                                                     Text(
-                                                        text = series.seriesNm,
+                                                        text = DataTr.series(series.seriesNm),
                                                         style = AppStyles.textCardTitle
                                                     )
                                                     Text(
-                                                        text = "${series.seriesDate} / ${series.seriesCountry}",
+                                                        text = "${series.seriesDate} / ${DataTr.country(series.seriesCountry)}",
                                                         style = AppStyles.textCardSmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                                     )
@@ -511,7 +515,7 @@ fun SeriesScreen(
                                                 Spacer(modifier = Modifier.height(AppStyles.paddingSmall))
                                                 if (charas.isEmpty()) {
                                                     Text(
-                                                        text = "등록된 캐릭터가 없습니다",
+                                                        text = tr(R.string.series_no_charas),
                                                         style = AppStyles.textCardSmall
                                                     )
                                                 } else {
@@ -574,11 +578,11 @@ fun SeriesScreen(
                                                     verticalAlignment = Alignment.CenterVertically
                                                 ) {
                                                     Text(
-                                                        text = series.seriesNm,
+                                                        text = DataTr.series(series.seriesNm),
                                                         style = AppStyles.textCardTitle
                                                     )
                                                     Text(
-                                                        text = "${series.seriesDate} / ${series.seriesCountry}",
+                                                        text = "${series.seriesDate} / ${DataTr.country(series.seriesCountry)}",
                                                         style = AppStyles.textCardSmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                                     )
@@ -588,7 +592,7 @@ fun SeriesScreen(
                                                 Spacer(modifier = Modifier.height(AppStyles.paddingSmall))
                                                 if (charas.isEmpty()) {
                                                     Text(
-                                                        text = "등록된 캐릭터가 없습니다",
+                                                        text = tr(R.string.series_no_charas),
                                                         style = AppStyles.textCardSmall
                                                     )
                                                 } else {
@@ -667,7 +671,7 @@ private fun SeriesCharaChip(chara: CharaEntity, count: Pair<Int, Int>, horizonta
                 ) {
                     Icon(
                         imageVector = Icons.Default.Favorite,
-                        contentDescription = "선호 캐릭터",
+                        contentDescription = tr(R.string.common_favorite_chara),
                         tint = AppStyles.colorFavorite,
                         modifier = Modifier.size(11.dp)
                     )
@@ -678,7 +682,7 @@ private fun SeriesCharaChip(chara: CharaEntity, count: Pair<Int, Int>, horizonta
     val texts: @Composable (Alignment.Horizontal) -> Unit = { align ->
         Column(horizontalAlignment = align) {
             Text(
-                text = chara.charaNm,
+                text = DataTr.chara(chara.charaNm),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = AppStyles.textCardSubtitle,

@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.screen.character
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+import com.example.wowagoodsproject.i18n.DataTr
+
 import androidx.compose.ui.platform.LocalContext
 import android.widget.Toast
 import android.os.SystemClock
@@ -127,7 +131,7 @@ fun CharacterScreen(
     // 선호만 보기에서도 검색어가 먹도록 두 조건을 함께 건다.
     val filteredCharaList = charaList
         .filter { !showFavoriteOnly || it.charaIsFavorite }
-        .filter { it.charaNm.contains(searchQuery, ignoreCase = true) }
+        .filter { DataTr.matches(it.charaNm, DataTr.chara(it.charaNm), searchQuery) }
         .sortedBy { it.charaNm }
     // 선호 캐릭터는 사용자가 정한 우선순위대로, 나머지는 이름순.
     val favoriteCharas = filteredCharaList.filter { it.charaIsFavorite }
@@ -292,6 +296,7 @@ fun CharacterScreen(
         val parentSet = officialGoods?.let { findSetGoods(it, allSeriesGoods) }
         val setComponents = parentSet?.let { getSetComponents(it, allSeriesGoods) } ?: emptyList()
         GoodsDetailDialog(
+            official = goods !is FanGoodsEntity,
             itemKey = com.example.wowagoodsproject.component.goodsIdentity(goods),
             imgPath = goods.imgPath,
             series = goods.series,
@@ -367,7 +372,7 @@ fun CharacterScreen(
     Column(modifier = Modifier.fillMaxSize()) {
         val chara = selectedChara
         if (chara == null) {
-            TopBar(title = "캐릭터별")
+            TopBar(title = tr(R.string.tab_by_chara))
 
             // 가로 화면에서는 이름 검색과 전체/선호 버튼을 왼쪽 세로 줄로 옮겨 목록이 쓸 높이를 넓힌다.
             SidePanelLayout(
@@ -377,7 +382,7 @@ fun CharacterScreen(
                     // 보유 상태 필터와 같은 박스 없는 선 탭
                     val allChip: @Composable (Modifier) -> Unit = { modifier ->
                         LineTab(
-                            label = "전체",
+                            label = tr(R.string.common_all),
                             count = charaList.size,
                             selected = !showFavoriteOnly,
                             onClick = { if (showFavoriteOnly) viewModel.toggleFavoriteOnly() },
@@ -387,7 +392,7 @@ fun CharacterScreen(
                     }
                     val favoriteChip: @Composable (Modifier) -> Unit = { modifier ->
                         LineTab(
-                            label = "선호",
+                            label = tr(R.string.common_fav_short),
                             count = favoriteTotal,
                             selected = showFavoriteOnly,
                             onClick = { if (!showFavoriteOnly) viewModel.toggleFavoriteOnly() },
@@ -409,7 +414,7 @@ fun CharacterScreen(
                         SearchField(
                             query = searchQuery,
                             onQueryChange = { searchQuery = it },
-                            placeholder = if (isLandscape) "이름 검색" else "캐릭터 이름 검색"
+                            placeholder = if (isLandscape) tr(R.string.chara_name_search_short) else tr(R.string.filter_chara_search)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         if (isLandscape) {
@@ -429,14 +434,14 @@ fun CharacterScreen(
                     when {
                         searchQuery.isNotEmpty() -> EmptyState(
                             icon = Icons.Default.SearchOff,
-                            title = "'$searchQuery' 검색 결과가 없습니다"
+                            title = tr(R.string.search_no_results_query, searchQuery)
                         )
                         showFavoriteOnly -> EmptyState(
                             icon = Icons.Default.FavoriteBorder,
-                            title = "선호 캐릭터가 없습니다",
-                            message = "캐릭터 카드의 하트를 눌러 선호 캐릭터로 등록하세요"
+                            title = tr(R.string.review_no_favs),
+                            message = tr(R.string.chara_no_favs_card_msg)
                         )
-                        else -> EmptyState(icon = Icons.Default.SearchOff, title = "캐릭터가 없습니다")
+                        else -> EmptyState(icon = Icons.Default.SearchOff, title = tr(R.string.chara_empty))
                     }
                 } else {
                     // 선호/그 외가 섞여 있을 때만 구역 제목을 단다.
@@ -449,7 +454,7 @@ fun CharacterScreen(
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        if (showSections) sectionHeader("선호 캐릭터", favoriteCharas.size)
+                        if (showSections) sectionHeader(tr(R.string.common_favorite_chara), favoriteCharas.size)
                         items(shownFavorites, key = { it.charaNm }) { item ->
                             val count = charaGoodsCountMap[item.charaNm] ?: Pair(0, 0)
                             val dragging = dragName == item.charaNm
@@ -500,7 +505,7 @@ fun CharacterScreen(
                                 )
                             }
                         }
-                        if (showSections) sectionHeader("다른 캐릭터", otherCharas.size)
+                        if (showSections) sectionHeader(tr(R.string.chara_other), otherCharas.size)
                         items(otherCharas, key = { it.charaNm }) { item ->
                             val count = charaGoodsCountMap[item.charaNm] ?: Pair(0, 0)
                             CharaCard(
@@ -518,19 +523,19 @@ fun CharacterScreen(
             val count = charaGoodsCountMap[chara.charaNm] ?: Pair(0, 0)
 
             TopBar(
-                title = chara.charaNm,
-                subtitle = "공식 굿즈 ${count.first} / ${count.second} 보유",
+                title = DataTr.chara(chara.charaNm),
+                subtitle = tr(R.string.chara_official_owned, count.first, count.second),
                 onBack = closeChara,
                 actions = {
                     TopBarAction(
                         icon = Icons.Default.FilterList,
-                        contentDescription = "필터",
+                        contentDescription = tr(R.string.common_filter),
                         onClick = { showCategoryFilterDialog = true },
                         active = selectedCategoryFilter != null || selectedSeriesFilter != null
                     )
                     TopBarAction(
                         icon = if (isGridMode) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
-                        contentDescription = "보기 방식 전환",
+                        contentDescription = tr(R.string.common_toggle_view),
                         onClick = { listModeViewModel.toggleGridMode() }
                     )
                 }
@@ -577,7 +582,7 @@ fun CharacterScreen(
                 tabs = {
                     // 다중 선택 중에는 탭을 못 바꾸게 막는다.
                     SubTabStrip(
-                        tabs = listOf("공식 (${AllFilteredOfficialGoods.size})", "2차창작 (${AllFilteredFanGoods.size})"),
+                        tabs = listOf(tr(R.string.common_official_n, AllFilteredOfficialGoods.size), tr(R.string.common_fan_n, AllFilteredFanGoods.size)),
                         selectedIndex = selectedTab,
                         onSelect = { viewModel.setSelectedTab(it) },
                         vertical = isLandscape,
@@ -671,7 +676,7 @@ private fun ReorderHandle(orderNumber: Int, charaNm: String, modifier: Modifier)
     Row(
         modifier = modifier
             .height(48.dp)
-            .semantics { contentDescription = "$charaNm 순서 ${orderNumber}번, 끌어서 바꾸기" },
+            .semantics { contentDescription = tr(R.string.chara_reorder_desc, DataTr.chara(charaNm), orderNumber) },
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -680,14 +685,8 @@ private fun ReorderHandle(orderNumber: Int, charaNm: String, modifier: Modifier)
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(22.dp)
         )
-        Text(
-            text = "$orderNumber",
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(min = 22.dp)
-        )
+        // 1·2·3등은 숫자 위에 금·은·동 왕관
+        com.example.wowagoodsproject.component.RankNumber(rank = orderNumber)
     }
 }
 
@@ -740,7 +739,7 @@ private fun CharaCard(
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = chara.charaNm,
+                    text = DataTr.chara(chara.charaNm),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -793,7 +792,7 @@ private fun CharaCard(
             ) {
                 Icon(
                     imageVector = if (chara.charaIsFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                    contentDescription = if (chara.charaIsFavorite) "선호 해제" else "선호 캐릭터로 등록",
+                    contentDescription = if (chara.charaIsFavorite) tr(R.string.chara_unfav) else tr(R.string.chara_fav),
                     tint = if (chara.charaIsFavorite) AppStyles.colorFavorite
                     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     modifier = Modifier.size(20.dp)

@@ -1,5 +1,10 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.i18n.DataTr
+
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -194,7 +199,7 @@ private fun NameCell(name: String, avatar: String, modifier: Modifier) {
     Row(modifier = modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         CharaAvatar(avatar, 28)
         Spacer(modifier = Modifier.width(8.dp))
-        Text(name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(DataTr.chara(name), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -232,14 +237,14 @@ internal fun DiffRowItem(r: DiffRow) {
 @Composable
 internal fun SummaryBeforeAfter(now: String, file: String) {
     Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-        SummaryCell("Before · 지금", now, before = true, modifier = Modifier.weight(1f))
+        SummaryCell(tr(R.string.diff_before_now), now, before = true, modifier = Modifier.weight(1f))
         Icon(
             Icons.AutoMirrored.Filled.ArrowForward,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 6.dp).size(18.dp)
         )
-        SummaryCell("After · 파일", file, before = false, modifier = Modifier.weight(1f))
+        SummaryCell(tr(R.string.diff_after_file), file, before = false, modifier = Modifier.weight(1f))
     }
 }
 
@@ -297,7 +302,7 @@ internal fun FavRowItem(r: FavRow) {
 private fun Heart(on: Boolean) {
     Icon(
         if (on) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-        contentDescription = if (on) "선호" else "비선호",
+        contentDescription = if (on) tr(R.string.diff_fav) else tr(R.string.diff_not_fav),
         tint = if (on) AppStyles.colorFavorite else MaterialTheme.colorScheme.outline,
         modifier = Modifier.size(20.dp)
     )
@@ -311,8 +316,8 @@ internal fun GenreDiffBlock(g: GenreDiff) {
             Text(g.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text(g.note, style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        DiffTable("굿즈", g.rows)
-        FavTable("선호 캐릭터", g.favRows)
+        DiffTable(tr(R.string.common_goods), g.rows)
+        FavTable(tr(R.string.common_favorite_chara), g.favRows)
     }
 }
 
@@ -342,7 +347,7 @@ internal fun FileGraphCard(graph: FileGraph) {
             val favs = graph.favorites.map { n -> graph.charas.find { it.charaNm == n } ?: CharaEntity(charaId = 0, charaNm = n) }
             val gauge: @Composable () -> Unit = {
                 if (shares.total == 0) {
-                    Text("보유 굿즈가 없습니다", style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr(R.string.diff_no_owned), style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 CharaShareGauge(shares = shares, colors = colors, avatars = avatars, breakdown = graph.breakdown)
             }

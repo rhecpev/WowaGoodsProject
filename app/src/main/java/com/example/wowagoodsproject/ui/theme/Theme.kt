@@ -1,5 +1,7 @@
 package com.example.wowagoodsproject.ui.theme
 
+import com.example.wowagoodsproject.R
+
 import androidx.compose.foundation.isSystemInDarkTheme
 import android.app.Activity
 import androidx.compose.material3.ColorScheme
@@ -256,7 +258,7 @@ private val SlateColorScheme = lightSchemeOf(
  */
 enum class AppTheme(
     val id: Int,
-    val label: String,
+    val labelRes: Int,
     val swatch: Color,
     val swatchBackground: Color,
     val isDark: Boolean,
@@ -264,21 +266,24 @@ enum class AppTheme(
 ) {
     SYSTEM(
         id = 0,
-        label = "시스템",
+        labelRes = com.example.wowagoodsproject.R.string.theme_system,
         swatch = Color(0xFFD9B23C),
         swatchBackground = Color(0xFFFFFAF0),
         isDark = false,
         swatchBackgroundAlt = Color(0xFF0A0A0A)
     ),
-    LIGHT(1, "라이트", Color(0xFFB8860B), Color(0xFFFFFAF0), false),
-    DARK(2, "다크", Color(0xFFF3E85A), Color(0xFF0A0A0A), true),
-    MIDNIGHT(3, "미드나잇", Color(0xFF7CA9FF), Color(0xFF0B1120), true),
-    SEPIA(4, "세피아", Color(0xFF8B5E34), Color(0xFFF5ECD9), false),
-    OCEAN(5, "오션", Color(0xFF0E7490), Color(0xFFF1F8FB), false),
-    FOREST(6, "포레스트", Color(0xFF5FD39B), Color(0xFF0C1710), true),
-    ROSE(7, "로즈", Color(0xFFC2185B), Color(0xFFFFF5F7), false),
-    LAVENDER(8, "라벤더", Color(0xFFB69CFF), Color(0xFF141021), true),
-    SLATE(9, "슬레이트", Color(0xFF475569), Color(0xFFF6F8FA), false);
+    LIGHT(1, com.example.wowagoodsproject.R.string.theme_light, Color(0xFFB8860B), Color(0xFFFFFAF0), false),
+    DARK(2, com.example.wowagoodsproject.R.string.theme_dark, Color(0xFFF3E85A), Color(0xFF0A0A0A), true),
+    MIDNIGHT(3, com.example.wowagoodsproject.R.string.theme_midnight, Color(0xFF7CA9FF), Color(0xFF0B1120), true),
+    SEPIA(4, com.example.wowagoodsproject.R.string.theme_sepia, Color(0xFF8B5E34), Color(0xFFF5ECD9), false),
+    OCEAN(5, com.example.wowagoodsproject.R.string.theme_ocean, Color(0xFF0E7490), Color(0xFFF1F8FB), false),
+    FOREST(6, com.example.wowagoodsproject.R.string.theme_forest, Color(0xFF5FD39B), Color(0xFF0C1710), true),
+    ROSE(7, com.example.wowagoodsproject.R.string.theme_rose, Color(0xFFC2185B), Color(0xFFFFF5F7), false),
+    LAVENDER(8, com.example.wowagoodsproject.R.string.theme_lavender, Color(0xFFB69CFF), Color(0xFF141021), true),
+    SLATE(9, com.example.wowagoodsproject.R.string.theme_slate, Color(0xFF475569), Color(0xFFF6F8FA), false);
+
+    /** 화면에 보일 이름(지금 언어) */
+    val label: String get() = com.example.wowagoodsproject.i18n.tr(labelRes)
 
     /** 시스템 테마일 때는 기기 설정을 따른다. */
     fun resolveDark(systemDark: Boolean): Boolean = if (this == SYSTEM) systemDark else isDark
@@ -299,6 +304,13 @@ enum class AppTheme(
     companion object {
         /** 저장된 값이 깨졌거나 예전 값이면 시스템으로 되돌린다. */
         fun fromId(id: Int): AppTheme = entries.firstOrNull { it.id == id } ?: SYSTEM
+
+        /** 마이페이지에서 고를 수 있는 테마. '시스템'은 고를 수 없다([resolveSaved]로 라이트·다크 중 하나로 바뀐다). */
+        val choices: List<AppTheme> get() = entries.filter { it != SYSTEM }
+
+        /** 처음이거나 예전에 '시스템'을 골랐으면(저장값 0) 지금 기기 설정에 맞춰 라이트나 다크로 정한다. */
+        fun resolveSaved(id: Int, systemDark: Boolean): AppTheme =
+            fromId(id).takeIf { it != SYSTEM } ?: if (systemDark) DARK else LIGHT
     }
 }
 

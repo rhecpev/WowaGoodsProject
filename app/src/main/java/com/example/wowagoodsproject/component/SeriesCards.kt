@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+import com.example.wowagoodsproject.i18n.DataTr
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -68,6 +72,13 @@ data class SeriesCard(
 )
 
 /** 사진 경로나 주소를 Coil 에 넘길 값으로 */
+/**
+ * 시리즈 카드 이름. 이 카드들은 2차창작·배신 굿즈 시리즈라 사용자가 직접 적은 이름을 그대로 보여 주고,
+ * 앱이 붙이는 "미분류" 만 번역한다.
+ */
+private fun seriesCardLabel(name: String): String =
+    if (name == com.example.wowagoodsproject.screen.fan.UNCATEGORIZED) DataTr.series(name) else name
+
 private fun model(path: String): Any? = when {
     path.isEmpty() -> null
     path.startsWith("http") -> path
@@ -172,14 +183,14 @@ fun SeriesListPage(
 
     if (showCharaFilter) {
         FilterDialogFrame(
-            title = "캐릭터로 시리즈 찾기",
+            title = tr(R.string.series_find_by_chara),
             onDismiss = { showCharaFilter = false },
             onClear = if (charaFilter != null) ({ charaFilter = null; showCharaFilter = false }) else null
         ) {
-            SearchField(query = charaQuery, onQueryChange = { charaQuery = it }, placeholder = "캐릭터 이름 검색")
+            SearchField(query = charaQuery, onQueryChange = { charaQuery = it }, placeholder = tr(R.string.filter_chara_search))
             Spacer(modifier = Modifier.height(12.dp))
             CharaChoiceGrid(
-                charas = charaChoices.filter { it.charaNm.contains(charaQuery, ignoreCase = true) },
+                charas = charaChoices.filter { DataTr.matches(it.charaNm, DataTr.chara(it.charaNm), charaQuery) },
                 selectedName = charaFilter,
                 onSelect = { c ->
                     charaFilter = if (charaFilter == c.charaNm) null else c.charaNm
@@ -191,7 +202,7 @@ fun SeriesListPage(
     }
 
     val shown = cards.filter { c ->
-        c.name.contains(query.trim(), ignoreCase = true) && (charaFilter == null || c.charas.any { it.name == charaFilter })
+        DataTr.matches(c.name, seriesCardLabel(c.name), query) && (charaFilter == null || c.charas.any { it.name == charaFilter })
     }
     Column(modifier = Modifier.fillMaxSize()) {
         TopBar(
@@ -201,7 +212,7 @@ fun SeriesListPage(
             actions = {
                 TopBarAction(
                     icon = Icons.Default.Search,
-                    contentDescription = "시리즈 제목 검색",
+                    contentDescription = tr(R.string.series_title_search),
                     onClick = {
                         // 닫을 때는 검색어도 지워서 보이지 않는 조건이 남지 않게 한다.
                         if (showSearch) query = ""
@@ -211,7 +222,7 @@ fun SeriesListPage(
                 )
                 TopBarAction(
                     icon = Icons.Default.FilterList,
-                    contentDescription = "캐릭터 필터",
+                    contentDescription = tr(R.string.series_chara_filter),
                     onClick = { showCharaFilter = true },
                     active = charaFilter != null
                 )
@@ -222,7 +233,7 @@ fun SeriesListPage(
             SearchField(
                 query = query,
                 onQueryChange = { query = it },
-                placeholder = "시리즈 제목 검색",
+                placeholder = tr(R.string.series_title_search),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).focusRequester(searchFocus)
             )
             LaunchedEffect(Unit) { if (query.isEmpty()) runCatching { searchFocus.requestFocus() } }
@@ -234,7 +245,7 @@ fun SeriesListPage(
             if (filtering) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        if (query.isNotBlank()) "'${query.trim()}' 검색 결과가 없습니다" else "'$charaFilter' 캐릭터가 나온 시리즈가 없습니다",
+                        if (query.isNotBlank()) tr(R.string.series_no_results_query, query.trim()) else tr(R.string.series_no_results_chara, DataTr.chara(charaFilter.orEmpty())),
                         color = MaterialTheme.colorScheme.onBackground
                     )
                 }
@@ -262,7 +273,7 @@ fun SeriesListPage(
 fun SeriesListCard(card: SeriesCard, isLandscape: Boolean, onClick: () -> Unit) {
     val info = buildString {
         if (card.latest.isNotEmpty()) append(card.latest).append(" / ")
-        append("보유 ${card.gotten}/${card.total}")
+        append(tr(R.string.series_owned_n, card.gotten, card.total))
     }
     val image: @Composable (Modifier) -> Unit = { m ->
         Box(modifier = m.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
@@ -276,7 +287,7 @@ fun SeriesListCard(card: SeriesCard, isLandscape: Boolean, onClick: () -> Unit) 
     }
     val body: @Composable (Boolean) -> Unit = { horizontalChips ->
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(card.name, style = AppStyles.textCardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(seriesCardLabel(card.name), style = AppStyles.textCardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             Spacer(modifier = Modifier.width(8.dp))
             Text(info, style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -284,7 +295,7 @@ fun SeriesListCard(card: SeriesCard, isLandscape: Boolean, onClick: () -> Unit) 
         HorizontalDivider()
         Spacer(modifier = Modifier.height(AppStyles.paddingSmall))
         if (card.charas.isEmpty()) {
-            Text("등록된 캐릭터가 없습니다", style = AppStyles.textCardSmall)
+            Text(tr(R.string.series_no_charas), style = AppStyles.textCardSmall)
         } else if (horizontalChips) {
             LazyRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppStyles.paddingMedium)) {
                 items((card.charas.size + 1) / 2) { i ->
@@ -344,7 +355,7 @@ private fun SeriesCharaChip(chara: SeriesCharaInfo, horizontal: Boolean) {
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Default.Favorite, contentDescription = "선호 캐릭터", tint = AppStyles.colorFavorite, modifier = Modifier.size(11.dp))
+                    Icon(Icons.Default.Favorite, contentDescription = tr(R.string.common_favorite_chara), tint = AppStyles.colorFavorite, modifier = Modifier.size(11.dp))
                 }
             }
         }
@@ -352,7 +363,7 @@ private fun SeriesCharaChip(chara: SeriesCharaInfo, horizontal: Boolean) {
     val texts: @Composable (Alignment.Horizontal) -> Unit = { align ->
         Column(horizontalAlignment = align) {
             Text(
-                text = chara.name,
+                text = DataTr.chara(chara.name),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = AppStyles.textCardSubtitle,

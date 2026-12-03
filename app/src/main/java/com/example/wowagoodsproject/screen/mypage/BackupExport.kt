@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import com.example.wowagoodsproject.component.withoutEmoji
 
 import android.content.Context
@@ -131,7 +134,7 @@ object BackupExport {
             if (first.isEmpty()) first else ExportPreview.load(selection).differencesFrom(written)
         }
         if (diffs.isNotEmpty()) {
-            throw IllegalStateException("만든 파일이 기기 데이터와 다릅니다(${diffs.joinToString()}). 다시 추출해 주세요")
+            throw IllegalStateException(tr(R.string.backup_file_mismatch, diffs.joinToString()))
         }
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
             val contentValues = android.content.ContentValues().apply {
@@ -140,14 +143,14 @@ object BackupExport {
             }
             val resolver = context.contentResolver
             val downloadUri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
-                ?: throw IllegalStateException("다운로드 폴더에 파일을 만들지 못했습니다")
+                ?: throw IllegalStateException(tr(R.string.backup_download_create_failed))
             try {
-                val output = resolver.openOutputStream(downloadUri) ?: throw IllegalStateException("다운로드 폴더에 쓰지 못했습니다")
+                val output = resolver.openOutputStream(downloadUri) ?: throw IllegalStateException(tr(R.string.backup_download_write_failed))
                 output.use { FileInputStream(zipFile).use { input -> input.copyTo(it) } }
                 // 오류 없이 덜 복사되는 경우도 잡도록, 다운로드 폴더에 생긴 파일 크기를 원본과 맞춰 본다.
                 val copied = copiedSize(resolver, downloadUri)
                 if (copied != zipFile.length()) {
-                    throw IllegalStateException("다운로드 폴더에 저장한 파일 크기가 다릅니다(${copied} / ${zipFile.length()}바이트). 다시 추출해 주세요")
+                    throw IllegalStateException(tr(R.string.backup_download_size, copied.toString(), zipFile.length().toString()))
                 }
             } catch (e: Exception) {
                 // 반쯤 쓴 파일이 다운로드 폴더에 남으면 나중에 백업으로 착각해 불러올 수 있다.
@@ -166,7 +169,7 @@ object BackupExport {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            context.startActivity(Intent.createChooser(intent, "백업 파일 내보내기").apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+            context.startActivity(Intent.createChooser(intent, tr(R.string.backup_share)).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
         }
         return written
     }

@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.fan
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.platform.LocalContext
 import android.widget.Toast
@@ -162,6 +165,7 @@ fun FanArtScreen(
 
     displayedGoods?.let { fanGoods ->
         GoodsDetailDialog(
+            official = false,
             itemKey = com.example.wowagoodsproject.component.goodsIdentity(fanGoods),
             imgPath = fanGoods.imgPath,
             series = fanGoods.series,
@@ -221,7 +225,7 @@ fun FanArtScreen(
             imgPath = reg?.seriesImgPath.orEmpty(),
             iconPath = reg?.seriesIconPath.orEmpty(),
             date = reg?.seriesDate.orEmpty(),
-            subtitle = "비공식",
+            subtitle = tr(R.string.common_unofficial),
             photoPrefix = "fan_series_",
             viewModel = seriesVm,
             persist = { n, b, i, d -> App.fanDatabase.fanGoodsDao().saveSeries(target, n, b, i, d) },
@@ -251,14 +255,14 @@ fun FanArtScreen(
     if (openSeries == null) {
         val inGoods = remember(goodsList) { goodsList.flatMap { it.chara.split(",").map { c -> c.trim() } }.filter { it.isNotEmpty() }.toSet() }
         SeriesListPage(
-            title = "비공식",
+            title = tr(R.string.common_unofficial),
             cards = seriesCardList,
             charaChoices = allCharasForSeries.filter { it.charaNm in inGoods }
                 .sortedWith(compareByDescending<com.example.wowagoodsproject.db.character.CharaEntity> { it.charaIsFavorite }.thenBy { it.charaNm }),
             isLandscape = isLandscape,
             onOpen = { viewModel.setOpenSeries(it) },
-            emptyTitle = "비공식 굿즈가 없습니다",
-            emptyMessage = "오른쪽 위 '+'로 굿즈나 시리즈를 추가하세요",
+            emptyTitle = tr(R.string.fan_empty),
+            emptyMessage = tr(R.string.fan_empty_msg),
             actions = { addButton() }
         )
         return
@@ -269,23 +273,23 @@ fun FanArtScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             TopBar(
                 title = openSeries.orEmpty(),
-                subtitle = "비공식",
+                subtitle = tr(R.string.common_unofficial),
                 onBack = { viewModel.setOpenSeries(null); filterViewModel.clearGoodsFilter() },
                 actions = {
                     TopBarAction(
                         icon = Icons.Default.FilterList,
-                        contentDescription = "필터",
+                        contentDescription = tr(R.string.common_filter),
                         onClick = { showGoodsFilterDialog = true },
                         active = selectedGoodsCharaFilter != null || selectedGoodsCategoryFilter != null ||
                                 selectedGoodsSeriesFilter != null
                     )
                     TopBarAction(
                         icon = if (isGridMode) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
-                        contentDescription = "보기 방식 전환",
+                        contentDescription = tr(R.string.common_toggle_view),
                         onClick = { listModeViewModel.toggleGridMode() }
                     )
                     if (openCard != null && openCard.name != NO_FAN_SERIES) {
-                        TopBarAction(icon = Icons.Default.Edit, contentDescription = "시리즈 편집", onClick = { seriesEdit = openCard.name })
+                        TopBarAction(icon = Icons.Default.Edit, contentDescription = tr(R.string.series_edit), onClick = { seriesEdit = openCard.name })
                     }
                     addButton()
                 }

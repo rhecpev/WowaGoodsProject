@@ -1,0 +1,25 @@
+# ===== 웹 소식·변경된 굿즈·레이아웃·앱 틀 =====
+web_news_meta | 선호 캐릭터의 신규 굿즈와, 보유·구매예정 굿즈의 변경 사항이 쌓입니다. | New goods for favorite characters and changes to owned/planned goods collect here. | お気に入りキャラの新着グッズや、所持・購入予定グッズの変更がたまります。 | 收藏角色的新周边和已拥有/待购周边的变更会汇集在这里。
+web_news_count | <b>%1$d</b>개 소식 | <b>%1$d</b> news | <b>%1$d</b>件のお知らせ | <b>%1$d</b>条资讯
+web_patch_meta | 굿즈 데이터가 바뀔 때마다 무엇이 추가·변경·삭제됐는지 기록합니다. | Records what was added, changed or removed whenever goods data changes. | グッズデータが変わるたびに、何が追加・変更・削除されたかを記録します。 | 每次周边数据变化时，记录新增、变更或删除的内容。
+web_patch_clear_q | 업데이트 이력 %1$d개를 모두 지울까요? 지운 이력은 되돌릴 수 없어요. 굿즈 데이터는 그대로예요. | Delete all %1$d update records? This can't be undone. Goods data stays. | アップデート履歴%1$d件をすべて削除しますか？削除した履歴は戻せません。グッズデータはそのままです。 | 要删除全部%1$d条更新记录吗？删除后无法恢复，周边数据保持不变。
+web_series_of_goods_not_found | 이 굿즈의 시리즈를 찾지 못했습니다 | Couldn't find this item's series | このグッズのシリーズが見つかりませんでした | 找不到此周边的系列
+web_changed_count | <b>%1$d</b>개 기록 · 처리 %2$d개 | <b>%1$d</b> records · %2$d handled | <b>%1$d</b>件の記録 · 処理済み%2$d件 | <b>%1$d</b>条记录 · 已处理%2$d条
+web_changed_empty_filter_msg | 카드를 눌러 상세 창에서 보유 상태나 수량 등을 고치면 처리로 넘어갑니다 | Tap a card and fix its status or quantity in the details to mark it handled | カードを押して詳細画面で所持状態や数量などを直すと処理済みになります | 点击卡片并在详情中修改拥有状态或数量后即视为已处理
+web_changed_clear_all_q | 변경 기록 %1$d개를 모두 삭제할까요? 삭제하면 초기화된 상태를 되돌릴 수 없습니다. | Delete all %1$d change records? Reset statuses can't be restored after deleting. | 変更記録%1$d件をすべて削除しますか？削除するとリセットされた状態を戻せません。 | 要删除全部%1$d条变更记录吗？删除后无法恢复被重置的状态。
+web_breadcrumb | 경로 | Breadcrumb | パンくず | 路径
+web_filter_n | 필터 %1$d | Filter %1$d | フィルター %1$d | 筛选 %1$d
+web_find_chara | 캐릭터 찾기 | Find character | キャラを探す | 查找角色
+web_more_people | %1$d명 더 보기 | %1$d more | あと%1$d人を見る | 再看%1$d个
+web_more_items | %1$d개 더 보기 | %1$d more | あと%1$d個を見る | 再看%1$d个
+web_find_series | 시리즈 찾기 | Find series | シリーズを探す | 查找系列
+web_series_not_found | 찾는 시리즈가 없습니다 | No matching series | 該当するシリーズがありません | 没有找到系列
+web_sort | 정렬 | Sort | 並べ替え | 排序
+web_first_data_failed | 데이터를 받지 못했습니다. 설정 · 데이터에서 수동 업데이트를 눌러 주세요 | Couldn't download data. Tap Manual update in Settings · Data. | データを取得できませんでした。設定・データで手動アップデートを押してください | 未能获取数据，请在设置 · 数据中点击手动更新
+web_site_name | 명조 굿즈 도감 | WuWa Goods Catalog | 鳴潮グッズ図鑑 | 鸣潮周边图鉴
+web_loading_save_file | 저장 파일 불러오는 중 | Loading save file | 保存ファイルを読み込み中 | 正在加载保存文件
+web_file_disconnected | 저장 파일 연결이 끊겼습니다. 오른쪽 위 연결 아이콘을 눌러 주세요 | The save file was disconnected. Tap the connect icon at the top right | 保存ファイルの接続が切れました。右上の接続アイコンを押してください | 保存文件连接已断开，请点击右上角的连接图标
+web_main_menu | 주 메뉴 | Main menu | メインメニュー | 主菜单
+web_global_search_placeholder | 굿즈 검색 (캐릭터, 카테고리, 시리즈) | Search goods (character, category, series) | グッズ検索（キャラ・カテゴリー・シリーズ） | 搜索周边（角色、分类、系列）
+web_footer_note | 명조 굿즈 도감 · 팬이 만든 비영리 비공식 사이트입니다. 게임 이름·캐릭터·이미지 등 게임 관련 권리는 Kuro Games에 있습니다. | WuWa Goods Catalog · An unofficial, non-commercial fan-made site. All game-related rights, including the game name, characters and images, belong to Kuro Games. | 鳴潮グッズ図鑑 · ファンが作った非営利の非公式サイトです。ゲーム名・キャラ・画像などゲーム関連の権利はKuro Gamesに帰属します。 | 鸣潮周边图鉴 · 粉丝制作的非营利非官方网站。游戏名称、角色、图片等游戏相关权利归库洛游戏所有。
+web_goods_data | 굿즈 데이터: | Goods data: | グッズデータ: | 周边数据：

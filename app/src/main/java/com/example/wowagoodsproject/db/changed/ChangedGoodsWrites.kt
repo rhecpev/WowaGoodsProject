@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.db.changed
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import com.example.wowagoodsproject.App
 import com.example.wowagoodsproject.component.GoodsStatus
 import com.example.wowagoodsproject.db.official.GoodsEntity
@@ -39,8 +42,8 @@ suspend fun ChangedGoodsEntity.findCurrentGoods(): GoodsEntity? {
 /** 보관해 둔 원래 상태를 대체된 굿즈에 다시 적용하고, 사용자에게 보여 줄 결과 문구를 돌려준다. */
 suspend fun restoreChangedGoods(changedId: Int): String {
     val record = App.changedGoodsDatabase.changedGoodsDao().getById(changedId)
-    if (record == null || !record.canRestore) return "되돌릴 기록을 찾을 수 없습니다"
-    val target = record.findCurrentGoods() ?: return "대상 굿즈를 찾을 수 없습니다"
+    if (record == null || !record.canRestore) return tr(R.string.restore_no_record)
+    val target = record.findCurrentGoods() ?: return tr(R.string.restore_no_target)
     // 상태와 함께 사용자가 적어 둔 수량/구매 정보/배송 시작일도 되돌린다.
     App.database.goodsDao().modify(target.goodsId) {
         it.withStatus(record.oldStatus).copy(
@@ -52,5 +55,5 @@ suspend fun restoreChangedGoods(changedId: Int): String {
         )
     }
     App.changedGoodsDatabase.changedGoodsDao().markRestored(record.changedId)
-    return "상태를 되돌렸습니다"
+    return tr(R.string.restore_done)
 }

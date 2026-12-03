@@ -1,5 +1,7 @@
 package com.example.wowagoodsproject
 
+import com.example.wowagoodsproject.i18n.tr
+
 import com.example.wowagoodsproject.db.official.GoodsEntity
 
 /*
@@ -41,9 +43,9 @@ internal data class GoodsSyncPlan(
 /** 원본 굿즈마다 0 이 아닌 번호가 하나씩 있는지. 없으면 번호로 짝지을 수 없어 업데이트를 멈춘다. */
 internal fun requireGoodsUids(remote: List<GoodsEntity>) {
     val missing = remote.count { it.goodsUid <= 0 }
-    if (missing > 0) throw IllegalStateException("goods.json 에 번호가 없는 굿즈가 ${missing}개 있어 동기화를 건너뜁니다")
+    if (missing > 0) throw IllegalStateException(tr(R.string.update_missing_ids, missing))
     val duplicated = remote.groupBy { it.goodsUid }.filterValues { it.size > 1 }.keys
-    if (duplicated.isNotEmpty()) throw IllegalStateException("goods.json 에 번호가 겹치는 굿즈가 있어 동기화를 건너뜁니다: ${duplicated.take(5)}")
+    if (duplicated.isNotEmpty()) throw IllegalStateException(tr(R.string.update_dup_ids, duplicated.take(5).toString()))
 }
 
 internal fun planGoodsSync(local: List<GoodsEntity>, remote: List<GoodsEntity>): GoodsSyncPlan {

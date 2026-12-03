@@ -1,0 +1,7 @@
+# ===== 웹 굿즈 상세 (Detail) · 백업 (backup.ts) =====
+web_set_tap_right | 오른쪽 구성품을 누르면 여기서 보유 상태를 바꿀 수 있어요 | Tap an item on the right to change its status here | 右のアイテムを押すとここで所持状態を変えられます | 点击右侧的周边即可在此修改拥有状态
+web_zoom | 크게 보기 | Enlarge | 拡大 | 放大
+web_zoom_set_photo | 세트 사진 크게 보기 | Enlarge set photo | セット写真を拡大 | 放大套装图片
+web_no_goods_data | 굿즈 데이터가 아직 없습니다. 설정 · 데이터에서 수동 업데이트를 한 뒤 다시 불러오세요 | No goods data yet. Run a manual update in Settings · Data and import again | グッズデータがまだありません。設定・データで手動アップデートしてから再度読み込んでください | 还没有周边数据。请在设置 · 数据中手动更新后再导入
+web_backup_empty | 백업에 보유·구매예정 굿즈, 2차창작, 선호 캐릭터가 하나도 없어 불러오지 않았습니다. 지금 기록은 그대로입니다 | The backup has no owned/planned goods, fan-made goods or favorites, so nothing was imported. Your data is unchanged | バックアップに所持・購入予定グッズ、二次創作、お気に入りキャラが一つもないため読み込みませんでした。現在の記録はそのままです | 备份中没有任何已拥有/待购周边、同人周边或收藏角色，未导入。当前记录保持不变
+web_unofficial_count | 비공식 %1$d개 | Unofficial %1$d | 非公式%1$d個 | 非官方%1$d个

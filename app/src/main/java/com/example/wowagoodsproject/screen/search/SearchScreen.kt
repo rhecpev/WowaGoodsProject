@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.screen.search
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+import com.example.wowagoodsproject.i18n.DataTr
+
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -127,6 +131,9 @@ fun SearchScreen(
         allCharaList.filter { it.charaNm in names }
             .sortedWith(compareByDescending<CharaEntity> { it.charaIsFavorite }.thenBy { it.charaNm })
     }
+    // 공식 굿즈의 종류만 번역한다. 2차창작 굿즈의 종류는 직접 적은 글이라 그대로 둔다.
+    val officialCategories = remember(textMatched) { textMatched.first.mapTo(HashSet()) { it.category } }
+    val searchCategoryLabel: (String) -> String = { DataTr.category(it, it in officialCategories) }
     val categoryChoices = remember(textMatched, charaFilter) {
         (textMatched.first + textMatched.second)
             .filter { it.hasChara(charaFilter) }
@@ -139,7 +146,7 @@ fun SearchScreen(
     if (showCharaDialog) {
         var search by remember { mutableStateOf("") }
         FilterDialogFrame(
-            title = "캐릭터",
+            title = tr(R.string.common_character),
             onDismiss = { showCharaDialog = false },
             onClear = if (charaFilter != null) {
                 { viewModel.setCharaFilter(null); showCharaDialog = false }
@@ -148,11 +155,11 @@ fun SearchScreen(
             SearchField(
                 query = search,
                 onQueryChange = { search = it },
-                placeholder = "캐릭터 이름 검색"
+                placeholder = tr(R.string.filter_chara_search)
             )
             Spacer(modifier = Modifier.height(12.dp))
             CharaChoiceGrid(
-                charas = charaChoices.filter { it.charaNm.contains(search, ignoreCase = true) },
+                charas = charaChoices.filter { DataTr.matches(it.charaNm, DataTr.chara(it.charaNm), search) },
                 selectedName = charaFilter,
                 onSelect = { chara ->
                     viewModel.setCharaFilter(if (charaFilter == chara.charaNm) null else chara.charaNm)
@@ -166,7 +173,7 @@ fun SearchScreen(
     if (showCategoryDialog) {
         var search by remember { mutableStateOf("") }
         FilterDialogFrame(
-            title = "카테고리",
+            title = tr(R.string.common_category),
             onDismiss = { showCategoryDialog = false },
             onClear = if (categoryFilter != null) {
                 { viewModel.setCategoryFilter(null); showCategoryDialog = false }
@@ -175,11 +182,11 @@ fun SearchScreen(
             SearchField(
                 query = search,
                 onQueryChange = { search = it },
-                placeholder = "카테고리 검색"
+                placeholder = tr(R.string.filter_category_search)
             )
             Spacer(modifier = Modifier.height(12.dp))
             CategoryChoiceGrid(
-                categories = categoryChoices.filter { it.contains(search, ignoreCase = true) },
+                categories = categoryChoices.filter { DataTr.matches(it, searchCategoryLabel(it), search) },
                 // 검색어·캐릭터에 맞는 굿즈에서만 대표 사진을 고른다.
                 scopeGoods = (textMatched.first + textMatched.second).filter { it.hasChara(charaFilter) },
                 selected = categoryFilter,
@@ -187,7 +194,8 @@ fun SearchScreen(
                     viewModel.setCategoryFilter(if (categoryFilter == cat) null else cat)
                     showCategoryDialog = false
                 },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                label = searchCategoryLabel
             )
         }
     }
@@ -207,6 +215,7 @@ fun SearchScreen(
         val parentSet = official?.let { findSetGoods(it, officialGoods) }
         val setComponents = parentSet?.let { getSetComponents(it, officialGoods) } ?: emptyList()
         GoodsDetailDialog(
+            official = goods !is FanGoodsEntity,
             itemKey = com.example.wowagoodsproject.component.goodsIdentity(goods),
             imgPath = goods.imgPath,
             series = goods.series,
@@ -278,11 +287,11 @@ fun SearchScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopBar(
-            title = "굿즈 검색",
+            title = tr(R.string.goods_search),
             actions = {
                 TopBarAction(
                     icon = if (isGridMode) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
-                    contentDescription = "보기 방식 전환",
+                    contentDescription = tr(R.string.common_toggle_view),
                     onClick = { listModeViewModel.toggleGridMode() }
                 )
             }
@@ -310,7 +319,7 @@ fun SearchScreen(
         SearchField(
             query = query,
             onQueryChange = { viewModel.setQuery(it) },
-            placeholder = "시리즈, 캐릭터, 카테고리, 메모로 검색",
+            placeholder = tr(R.string.goods_search_placeholder),
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)
         )
 
@@ -322,7 +331,7 @@ fun SearchScreen(
             tabs = {
                 val charaPicker: @Composable (Modifier) -> Unit = { modifier ->
                     FilterPicker(
-                        label = "캐릭터",
+                        label = tr(R.string.common_character),
                         value = charaFilter,
                         onClick = { showCharaDialog = true },
                         onClear = { viewModel.setCharaFilter(null) },
@@ -331,7 +340,7 @@ fun SearchScreen(
                 }
                 val categoryPicker: @Composable (Modifier) -> Unit = { modifier ->
                     FilterPicker(
-                        label = "카테고리",
+                        label = tr(R.string.common_category),
                         value = categoryFilter,
                         onClick = { showCategoryDialog = true },
                         onClear = { viewModel.setCategoryFilter(null) },
@@ -381,13 +390,13 @@ fun SearchScreen(
                 when {
                     !hasFilter -> EmptyState(
                         icon = Icons.Default.Search,
-                        title = "굿즈를 검색해 보세요",
-                        message = "검색어를 넣거나 캐릭터·카테고리를 고르면\n공식 굿즈와 2차창작 굿즈를 한꺼번에 찾습니다.\n여러 낱말을 띄어 쓰면 모두 들어간 굿즈만 나옵니다."
+                        title = tr(R.string.search_start),
+                        message = tr(R.string.search_start_msg)
                     )
                     shownOfficial.isEmpty() && shownFan.isEmpty() -> EmptyState(
                         icon = Icons.Outlined.SearchOff,
-                        title = "검색 결과가 없습니다",
-                        message = "다른 검색어를 넣거나 조건을 바꿔 보세요"
+                        title = tr(R.string.common_no_results),
+                        message = tr(R.string.search_try_other)
                     )
                     // 보기 방식을 바꾸면 줌 애니메이션으로 넘긴다(ViewSwitchAnimation.kt)
                     else -> com.example.wowagoodsproject.component.ProvideGoodsCardImageSize(gridColumns) {
@@ -400,11 +409,11 @@ fun SearchScreen(
                                 if (selection.mode) item.selectionKey() in selection.ids else null
                             }
                             resultSection(
-                                "공식", shownOfficial, grid, gridColumns,
+                                tr(R.string.common_official), shownOfficial, grid, gridColumns,
                                 { "official_${it.goodsId}" }, selectedOf, onClick
                             )
                             resultSection(
-                                "2차창작", shownFan, grid, gridColumns,
+                                tr(R.string.common_fan), shownFan, grid, gridColumns,
                                 { "fan_${it.fanGoodsId}" }, selectedOf, onClick
                             )
                         }
@@ -447,12 +456,13 @@ private fun GoodsItem.hasCategory(name: String?): Boolean = name == null || cate
 
 /** 검색창 글자를 띄어쓰기로 나눈 낱말들(소문자). 비어 있으면 검색어로 거르지 않는다. */
 internal fun searchWords(query: String): List<String> =
-    query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    DataTr.kanaFold(query.trim().lowercase()).split(Regex("\\s+")).filter { it.isNotEmpty() }
 
 /** 낱말이 모두 시리즈·캐릭터·카테고리·메모·가격 어딘가에 들어 있는지. 대소문자는 가리지 않는다. */
 internal fun GoodsItem.hasWords(words: List<String>): Boolean {
     if (words.isEmpty()) return true
-    val text = listOf(series, chara, category, memo, price).joinToString(" ").lowercase()
+    // 한글 원래 값과 세 언어 번역을 함께 본다(어느 화면 언어에서든 Camellya·カメリア·감심 모두로 찾아진다).
+    val text = DataTr.searchKey(chara, series, category, memo, price)
     return words.all { it in text }
 }
 
@@ -486,7 +496,7 @@ internal fun FilterPicker(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = value ?: "전체",
+                text = value?.let { DataTr.any(it) } ?: tr(R.string.common_all),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                 color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
@@ -498,7 +508,7 @@ internal fun FilterPicker(
                 IconButton(onClick = onClear, modifier = Modifier.size(40.dp)) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "$label 필터 해제",
+                        contentDescription = tr(R.string.filter_remove_label, label),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
@@ -559,6 +569,7 @@ internal fun <T : GoodsItem> LazyListScope.resultSection(
                 rowItems.forEach { item ->
                     Box(modifier = Modifier.weight(1f)) {
                         GoodsGridItem(
+                            official = item !is FanGoodsEntity,
                             imgPath = item.imgPath,
                             series = item.series,
                             chara = item.chara,
@@ -583,6 +594,7 @@ internal fun <T : GoodsItem> LazyListScope.resultSection(
     }
     items(goods, key = key) { item ->
         GoodsListItem(
+            official = item !is FanGoodsEntity,
             imgPath = item.imgPath,
             series = item.series,
             chara = item.chara,

@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.navigation
 
+import com.example.wowagoodsproject.R
+import com.example.wowagoodsproject.i18n.tr
+
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CollectionsBookmark
@@ -15,15 +18,18 @@ import androidx.compose.ui.graphics.vector.ImageVector
 
 sealed class BottomNavItem(
     val route: String,
-    val label: String,
+    val labelRes: Int,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
     /** 머티리얼 아이콘 대신 쓸 그림(있으면 이것을 쓴다) */
-    val iconRes: Int? = null
+    val iconRes: Int? = null,
 ) {
-    object Series : BottomNavItem("series", "공식", Icons.Filled.CollectionsBookmark, Icons.Outlined.CollectionsBookmark)
-    object Character : BottomNavItem("character", "캐릭터별", Icons.Filled.Groups, Icons.Outlined.Groups, iconRes = CHARA_ICON_RES)
-    object FanArt : BottomNavItem("fanart", "비공식", Icons.Filled.Palette, Icons.Outlined.Palette)
-    object Search : BottomNavItem("search", "굿즈 검색", Icons.Filled.Search, Icons.Outlined.Search)
-    object MyPage : BottomNavItem("mypage", "마이페이지", Icons.Filled.AccountCircle, Icons.Outlined.AccountCircle)
+    /** 탭 이름(지금 언어) */
+    val label: String get() = tr(labelRes)
+
+    object Series : BottomNavItem("series", R.string.nav_official, Icons.Filled.CollectionsBookmark, Icons.Outlined.CollectionsBookmark)
+    object Character : BottomNavItem("character", R.string.nav_chara, Icons.Filled.Groups, Icons.Outlined.Groups, iconRes = CHARA_ICON_RES)
+    object FanArt : BottomNavItem("fanart", R.string.nav_unofficial, Icons.Filled.Palette, Icons.Outlined.Palette)
+    object Search : BottomNavItem("search", R.string.nav_search, Icons.Filled.Search, Icons.Outlined.Search)
+    object MyPage : BottomNavItem("mypage", R.string.nav_mypage, Icons.Filled.AccountCircle, Icons.Outlined.AccountCircle)
 }

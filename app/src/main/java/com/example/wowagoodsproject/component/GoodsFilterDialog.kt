@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+import com.example.wowagoodsproject.i18n.DataTr
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,12 +40,16 @@ import com.example.wowagoodsproject.App
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.example.wowagoodsproject.db.character.CharaEntity
+import com.example.wowagoodsproject.db.official.GoodsEntity
 import com.example.wowagoodsproject.ui.theme.AppStyles
 
-private enum class FilterTab(val label: String, val placeholder: String) {
-    CHARA("캐릭터", "캐릭터 이름 검색"),
-    SERIES("시리즈", "시리즈 검색"),
-    CATEGORY("카테고리", "카테고리 검색")
+private enum class FilterTab(val labelRes: Int, val placeholderRes: Int) {
+    CHARA(R.string.common_character, R.string.filter_chara_search),
+    SERIES(R.string.common_series, R.string.filter_series_search),
+    CATEGORY(R.string.common_category, R.string.filter_category_search);
+
+    val label: String get() = tr(labelRes)
+    val placeholder: String get() = tr(placeholderRes)
 }
 
 /**
@@ -100,9 +108,19 @@ fun GoodsFilterDialog(
                 .thenBy { if (it.charaIsFavorite) it.charaFavoriteOrder else 0 }
                 .thenBy { it.charaNm }
         )
-        .filter { it.charaNm.contains(filterSearch, ignoreCase = true) }
-    val filteredSeriesList = seriesList.filter { it.contains(filterSearch, ignoreCase = true) }
-    val filteredCategoryList = categoryList.filter { it.contains(filterSearch, ignoreCase = true) }
+        .filter { DataTr.matches(it.charaNm, DataTr.chara(it.charaNm), filterSearch) }
+    // 공식 굿즈의 종류·시리즈만 번역한다. 비공식·배신 굿즈는 사용자가 직접 적은 글이라 그대로 둔다.
+    // scopeGoods 가 없으면(소식 등) 공식 굿즈만 보는 화면이다.
+    val officialCategories = remember(scopeGoods) {
+        scopeGoods?.filterIsInstance<GoodsEntity>()?.mapTo(HashSet()) { it.category }
+    }
+    val officialSeries = remember(scopeGoods) {
+        scopeGoods?.filterIsInstance<GoodsEntity>()?.mapTo(HashSet()) { it.series.trim() }
+    }
+    val categoryLabel: (String) -> String = { DataTr.category(it, officialCategories == null || it in officialCategories) }
+    val seriesLabel: (String) -> String = { DataTr.series(it, officialSeries == null || it in officialSeries) }
+    val filteredSeriesList = seriesList.filter { DataTr.matches(it, seriesLabel(it), filterSearch) }
+    val filteredCategoryList = categoryList.filter { DataTr.matches(it, categoryLabel(it), filterSearch) }
 
     val isActive: (FilterTab) -> Boolean = { tab ->
         when (tab) {
@@ -113,7 +131,7 @@ fun GoodsFilterDialog(
     }
 
     FilterDialogFrame(
-        title = "필터",
+        title = tr(R.string.common_filter),
         onDismiss = onDismiss,
         onClear = if (tabs.any(isActive)) {
             { onClearFilter(); onDismiss() }
@@ -160,6 +178,7 @@ fun GoodsFilterDialog(
                     seriesNames = filteredSeriesList,
                     scopeGoods = seriesScope,
                     useSeriesDb = useSeriesDb,
+                    label = seriesLabel,
                     selected = selectedSeriesFilter,
                     onSelect = { s ->
                         onSeriesSelect?.invoke(if (selectedSeriesFilter == s) null else s)
@@ -170,6 +189,7 @@ fun GoodsFilterDialog(
                 FilterTab.CATEGORY -> CategoryChoiceGrid(
                     categories = filteredCategoryList,
                     scopeGoods = categoryScope,
+                    label = categoryLabel,
                     selected = selectedCategoryFilter,
                     onSelect = { cat ->
                         onCategorySelect(if (selectedCategoryFilter == cat) null else cat)
@@ -228,7 +248,7 @@ fun FilterDialogFrame(
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "닫기")
+                        Icon(Icons.Default.Close, contentDescription = tr(R.string.common_close))
                     }
                 }
                 Spacer(modifier = Modifier.height(4.dp))
@@ -241,7 +261,7 @@ fun FilterDialogFrame(
                 OutlinedButton(
                     onClick = onClear,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("필터 해제") }
+                ) { Text(tr(R.string.filter_clear)) }
             }
         }
     }
@@ -261,7 +281,7 @@ fun CharaChoiceGrid(
 ) {
     if (charas.isEmpty()) {
         Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text("검색 결과가 없습니다", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr(R.string.common_no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         return
     }
@@ -320,7 +340,7 @@ private fun CharaChoiceItem(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Check,
-                        contentDescription = "선택됨",
+                        contentDescription = tr(R.string.common_selected),
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(14.dp)
                     )
@@ -335,7 +355,7 @@ private fun CharaChoiceItem(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Favorite,
-                        contentDescription = "선호 캐릭터",
+                        contentDescription = tr(R.string.common_favorite_chara),
                         tint = AppStyles.colorFavorite,
                         modifier = Modifier.size(12.dp)
                     )
@@ -344,7 +364,7 @@ private fun CharaChoiceItem(
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = chara.charaNm,
+            text = DataTr.chara(chara.charaNm),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
@@ -368,7 +388,9 @@ private fun SeriesChoiceGrid(
     modifier: Modifier = Modifier,
     /** 대표 사진 후보 굿즈. null 이면 DB 전체. */
     scopeGoods: List<GoodsItem>? = null,
-    useSeriesDb: Boolean = true
+    useSeriesDb: Boolean = true,
+    /** 칸에 보일 이름. 기본은 공식 시리즈 번역. */
+    label: (String) -> String = { DataTr.series(it) }
 ) {
     // 시리즈 DB 를 다 읽기 전(null)에는 그리지 않는다. 읽기 전 순서(가나다)로 한 번 그렸다가 DB 순서(최신순)로 바뀌면
     // 목록이 처음 보이던 칸을 따라가 스크롤이 중간쯤에 가 있게 된다.
@@ -393,7 +415,7 @@ private fun SeriesChoiceGrid(
 
     if (ordered.isEmpty()) {
         Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text("검색 결과가 없습니다", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr(R.string.common_no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         return
     }
@@ -450,7 +472,7 @@ private fun SeriesChoiceGrid(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Check,
-                                contentDescription = "선택됨",
+                                contentDescription = tr(R.string.common_selected),
                                 tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(14.dp)
                             )
@@ -460,7 +482,7 @@ private fun SeriesChoiceGrid(
                 Spacer(modifier = Modifier.height(6.dp))
                 // 이름이 한 줄이든 두 줄이든 칸 높이가 같게 두 줄 높이를 잡는다.
                 Text(
-                    text = name,
+                    text = label(name),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
@@ -520,13 +542,15 @@ fun CategoryChoiceGrid(
      * 대표 사진 후보 굿즈: 이 화면에서 그 카테고리를 고르면 나올 굿즈(다른 필터까지 적용한 것).
      * null 이면 DB 전체에서 고른다.
      */
-    scopeGoods: List<GoodsItem>? = null
+    scopeGoods: List<GoodsItem>? = null,
+    /** 칸에 보일 이름. 기본은 공식 종류 번역. 비공식·배신 굿즈만 다루면 { DataTr.category(it, false) } 를 넘긴다. */
+    label: (String) -> String = { DataTr.category(it) }
 ) {
     val covers by rememberCoverImages(categories, scopeGoods, ::categoryCoverImages)
 
     if (categories.isEmpty()) {
         Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text("검색 결과가 없습니다", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr(R.string.common_no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         return
     }
@@ -576,7 +600,7 @@ fun CategoryChoiceGrid(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Check,
-                                contentDescription = "선택됨",
+                                contentDescription = tr(R.string.common_selected),
                                 tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(14.dp)
                             )
@@ -585,7 +609,7 @@ fun CategoryChoiceGrid(
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = cat,
+                    text = label(cat),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
@@ -610,7 +634,7 @@ fun CategoryChoiceList(
 ) {
     if (categories.isEmpty()) {
         Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text("검색 결과가 없습니다", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr(R.string.common_no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         return
     }
@@ -632,7 +656,7 @@ fun CategoryChoiceList(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = cat,
+                    text = DataTr.category(cat),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer
@@ -642,7 +666,7 @@ fun CategoryChoiceList(
                 if (isSelected) {
                     Icon(
                         imageVector = Icons.Default.Check,
-                        contentDescription = "선택됨",
+                        contentDescription = tr(R.string.common_selected),
                         tint = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                 }

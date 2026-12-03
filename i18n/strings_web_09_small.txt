@@ -1,0 +1,14 @@
+# ===== 웹 검색·구매 정보·등록 화면 =====
+web_search_meta | 공식 굿즈와 비공식을 한꺼번에 찾습니다. 여러 낱말을 띄어 쓰면 모두 들어간 굿즈만 나옵니다. | Search official and unofficial goods together. Separate words with spaces to match all of them. | 公式グッズと非公式をまとめて探します。スペースで区切ると、すべてを含むグッズだけ表示します。 | 同时搜索官方和非官方周边。用空格分隔多个词时，只显示包含全部词的周边。
+web_examples | 예: | e.g. | 例: | 例：
+web_search_start_msg | 위에 검색어를 넣거나 왼쪽에서 캐릭터·카테고리를 고르면\n공식 굿즈와 비공식 굿즈를 한꺼번에 찾습니다. | Enter a keyword above or pick a character/category on the left\nto search official and unofficial goods together. | 上に検索語を入れるか、左でキャラ・カテゴリーを選ぶと\n公式グッズと非公式グッズをまとめて探します。 | 在上方输入关键词或在左侧选择角色/分类，\n即可同时搜索官方和非官方周边。
+web_found_n | <b>%1$d</b>개 찾음 | <b>%1$d</b> found | <b>%1$d</b>件見つかりました | 找到<b>%1$d</b>个
+web_search_try_other | 다른 검색어를 넣거나 왼쪽 조건을 바꿔 보세요 | Try another keyword or change the filters on the left | 別の検索語を入れるか、左の条件を変えてみてください | 试试其他关键词或修改左侧条件
+web_store_placeholder | 예: 알리익스프레스, 홍대 팝업 | e.g. AliExpress, pop-up store | 例: AliExpress、ポップアップストア | 例：淘宝、快闪店
+web_store_suggest | 전에 적은 구입처 | Stores you entered before | 以前入れた購入先 | 之前填写的渠道
+web_back_to | 돌아가기 | Go back | 戻る | 返回
+web_fan_summary | 등록한 굿즈 <b>%1$d</b>개 · 보유 <b>%2$d</b>개 · 사진과 함께 직접 등록하는 팬 굿즈입니다 | <b>%1$d</b> goods added · <b>%2$d</b> owned · Fan goods you add yourself with photos | 登録したグッズ<b>%1$d</b>個 · 所持<b>%2$d</b>個 · 写真と一緒に自分で登録するファングッズです | 已添加周边<b>%1$d</b>个 · 已拥有<b>%2$d</b>个 · 附图自行添加的粉丝周边
+web_add_goods | 굿즈 등록 | Add goods | グッズを登録 | 添加周边
+web_dup_title | 이미 같은 굿즈가 있어요 | This item already exists | 同じグッズがすでにあります | 已有相同的周边
+web_photo_not_loaded | 사진을 받지 못했습니다 | Couldn't load the photo | 写真を取得できませんでした | 无法获取图片
+web_example_halloween | 할로윈 | Halloween | ハロウィン | 万圣节

@@ -170,7 +170,7 @@ class LandscapeAppShots {
         if (tap("장리")) {
             shot("${p}_05_chara"); tapDesc("필터"); shot("${p}_06_filter"); tapDesc("닫기", last = true)
             if (tap("아크릴", substring = true)) { detailOpen("chara"); shot("${p}_05b_chara_detail"); tapDesc("닫기", last = true) }
-            tap("2차창작", substring = true)
+            tap("비공식 (", substring = true)
             if (tap("키링", substring = true)) { detailOpen("chara_fan"); tapDesc("닫기", last = true) }
             tapDesc("뒤로")
         }

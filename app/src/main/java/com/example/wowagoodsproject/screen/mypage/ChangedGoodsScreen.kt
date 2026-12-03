@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.i18n.DataTr
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -84,16 +88,16 @@ fun ChangedGoodsScreen(
             // 앱 전체 기준: 팝업도 둥근 모서리 없이 각지게.
             shape = RectangleShape,
             onDismissRequest = { showClearCheckedDialog = false },
-            title = { Text("체크완료 삭제") },
-            text = { Text("처리한 기록 ${doneCount}개를 삭제할까요?") },
+            title = { Text(tr(R.string.changed_clear_checked)) },
+            text = { Text(tr(R.string.changed_clear_checked_q, doneCount)) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.deleteChecked()
                     showClearCheckedDialog = false
-                }) { Text("삭제") }
+                }) { Text(tr(R.string.common_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { showClearCheckedDialog = false }) { Text("취소") }
+                TextButton(onClick = { showClearCheckedDialog = false }) { Text(tr(R.string.common_cancel)) }
             }
         )
     }
@@ -103,30 +107,30 @@ fun ChangedGoodsScreen(
             // 앱 전체 기준: 팝업도 둥근 모서리 없이 각지게.
             shape = RectangleShape,
             onDismissRequest = { showClearDialog = false },
-            title = { Text("기록 전체 삭제") },
-            text = { Text("변경 기록 ${items.size}개를 모두 삭제할까요?\n삭제하면 초기화된 상태를 되돌릴 수 없습니다.") },
+            title = { Text(tr(R.string.changed_clear_all)) },
+            text = { Text(tr(R.string.changed_clear_all_q, items.size)) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.deleteAll()
                     showClearDialog = false
-                }) { Text("삭제") }
+                }) { Text(tr(R.string.common_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { showClearDialog = false }) { Text("취소") }
+                TextButton(onClick = { showClearDialog = false }) { Text(tr(R.string.common_cancel)) }
             }
         )
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopBar(
-            title = "변경된 굿즈",
+            title = tr(R.string.common_changed_goods),
             onBack = onNavigateBack,
             actions = {
                 if (doneCount > 0) {
-                    TextButton(onClick = { showClearCheckedDialog = true }) { Text("체크완료 삭제") }
+                    TextButton(onClick = { showClearCheckedDialog = true }) { Text(tr(R.string.changed_clear_checked)) }
                 }
                 if (items.isNotEmpty()) {
-                    TextButton(onClick = { showClearDialog = true }) { Text("전체 삭제") }
+                    TextButton(onClick = { showClearDialog = true }) { Text(tr(R.string.common_delete_all)) }
                 }
             }
         )
@@ -143,14 +147,14 @@ fun ChangedGoodsScreen(
         if (items.isEmpty()) {
             EmptyState(
                 icon = Icons.Default.ChangeCircle,
-                title = "변경된 굿즈가 없습니다",
-                message = "보유·구매예정 굿즈의 정보가 데이터 업데이트로 바뀌면 여기에 기록됩니다"
+                title = tr(R.string.changed_empty),
+                message = tr(R.string.changed_empty_msg)
             )
         } else if (filteredItems.isEmpty()) {
             EmptyState(
                 icon = Icons.Default.ChangeCircle,
-                title = if (processFilter == ProcessFilter.DONE) "처리한 굿즈가 없습니다" else "미처리 굿즈가 없습니다",
-                message = "카드를 눌러 다이얼로그에서 보유 상태나 수량 등을 고치면 처리로 넘어갑니다"
+                title = if (processFilter == ProcessFilter.DONE) tr(R.string.changed_empty_done) else tr(R.string.changed_empty_todo),
+                message = tr(R.string.changed_empty_filter_msg)
             )
         } else {
             LazyColumn(
@@ -186,16 +190,17 @@ private fun ChangedGoodsCard(
     val record = item.record
     val current = item.current
     val (kindText, kindColor) = when {
-        record.statusKept -> "정보 변경" to MaterialTheme.colorScheme.primary
-        record.isDeleted -> "원본에서 삭제" to MaterialTheme.colorScheme.error
-        record.isRestored -> "상태 되돌림" to AppStyles.colorGotten
-        else -> "상태 초기화" to MaterialTheme.colorScheme.error
+        record.statusKept -> tr(R.string.changed_kind_info) to MaterialTheme.colorScheme.primary
+        record.isDeleted -> tr(R.string.changed_kind_deleted) to MaterialTheme.colorScheme.error
+        record.isRestored -> tr(R.string.changed_kind_restored) to AppStyles.colorGotten
+        else -> tr(R.string.changed_kind_reset) to MaterialTheme.colorScheme.error
     }
     // 지금 굿즈가 있으면 그 값을, 원본에서 사라졌으면 사라지기 전 정보를 보여 준다.
-    val chara = current?.goodsChara ?: record.oldChara
-    val category = current?.goodsCategory ?: record.oldCategory
-    val series = current?.goodsSeries ?: record.oldSeries
-    val price = current?.goodsPrice ?: record.oldPrice
+    // 변경 기록은 늘 공식 굿즈라 공식 번역표로 지금 언어에 맞춘다(저장 값은 한국어 원본).
+    val chara = DataTr.chara(current?.goodsChara ?: record.oldChara)
+    val category = DataTr.category(current?.goodsCategory ?: record.oldCategory)
+    val series = DataTr.series(current?.goodsSeries ?: record.oldSeries)
+    val price = DataTr.price(current?.goodsPrice ?: record.oldPrice)
     val encodedPath = encodeGoodsImagePath(current?.goodsUrl ?: record.oldUrl)
 
     // 열 굿즈가 없으면 누를 수 없다. 버튼(바로가기·되돌리기·삭제)은 각자 눌림을 받는다.
@@ -238,7 +243,7 @@ private fun ChangedGoodsCard(
                 IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "기록 삭제",
+                        contentDescription = tr(R.string.changed_delete_record),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -250,7 +255,7 @@ private fun ChangedGoodsCard(
                 if (record.isChecked) {
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
-                        contentDescription = "확인함",
+                        contentDescription = tr(R.string.changed_checked),
                         tint = AppStyles.colorGotten,
                         modifier = Modifier.size(24.dp)
                     )
@@ -305,7 +310,7 @@ private fun ChangedGoodsCard(
                 }
 
                 if (current != null) {
-                    TextButton(onClick = onGoClick) { Text("바로가기") }
+                    TextButton(onClick = onGoClick) { Text(tr(R.string.changed_go)) }
                 }
             }
 
@@ -329,7 +334,7 @@ private fun ChangedGoodsCard(
                     onClick = onRestore,
                     shape = RectangleShape,
                     modifier = Modifier.align(Alignment.End)
-                ) { Text("이전 상태로 되돌리기", fontWeight = FontWeight.Bold) }
+                ) { Text(tr(R.string.changed_restore), fontWeight = FontWeight.Bold) }
             }
         }
     }
@@ -434,26 +439,26 @@ private fun ChangedGoodsDialogs(
 private fun StatusLine(current: GoodsEntity?, oldStatus: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (current != null) {
-            val quantity = if (current.status != GoodsStatus.NOT_GOTTEN && current.goodsQuantity > 1) " · ${current.goodsQuantity}개" else ""
+            val quantity = if (current.status != GoodsStatus.NOT_GOTTEN && current.goodsQuantity > 1) " " + tr(R.string.changed_qty_suffix, current.goodsQuantity) else ""
             StatusPill(statusLabel(current.goodsStatus) + quantity, statusColor(current.goodsStatus))
             if (current.goodsStatus != oldStatus && oldStatus.isNotEmpty()) {
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "원래 ${statusLabel(oldStatus)}",
+                    text = tr(R.string.changed_was, statusLabel(oldStatus)),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         } else if (oldStatus.isNotEmpty()) {
-            StatusPill("${statusLabel(oldStatus)}이던 굿즈", statusColor(oldStatus))
+            StatusPill(tr(R.string.changed_was_goods, statusLabel(oldStatus)), statusColor(oldStatus))
         }
     }
 }
 
 private fun statusLabel(status: String) = when (status) {
-    GoodsStatus.PENDING.name -> "구매 예정"
-    GoodsStatus.GOTTEN.name -> "보유 중"
-    else -> "미보유"
+    GoodsStatus.PENDING.name -> tr(R.string.update_status_pending)
+    GoodsStatus.GOTTEN.name -> tr(R.string.update_status_gotten)
+    else -> tr(R.string.common_status_none_full)
 }
 
 @Composable

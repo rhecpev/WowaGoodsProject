@@ -454,7 +454,7 @@ class BackupZipTest {
             "fan_goods.json" to "[]".toByteArray(),
             "official_gotten.json" to """[{"goodsCategory":"인형","goodsChara":"감심","goodsIsGotten":false,"goodsSeries":"1.0버전"}]""".toByteArray()
         ))
-        assertEquals("입력 완료! 보유·구매예정 0개 중 0개, 2차창작 0개", report.message())
+        assertEquals("입력 완료! 보유·구매예정 0개 중 0개, 비공식 0개", report.message())
     }
 
     @Test
@@ -491,13 +491,13 @@ class BackupZipTest {
     @Test
     fun 결과_문구는_백업에_있던_것만_알린다() = runBlocking {
         seedOfficial(); seedCharas()
-        assertEquals("입력 완료! 2차창작 1개", restore(zipOf("fan_goods.json" to """[{"fanGoodsSeries":"c1"}]""".toByteArray())).message())
+        assertEquals("입력 완료! 비공식 1개", restore(zipOf("fan_goods.json" to """[{"fanGoodsSeries":"c1"}]""".toByteArray())).message())
         assertEquals("입력 완료! 선호 캐릭터 1명", restore(zipOf("favorite_charas.json" to """["감심"]""".toByteArray())).message())
         val both = restore(zipOf(
             "official_gotten.json" to """[{"goodsUid":2,"goodsStatus":"GOTTEN"},{"goodsUid":999,"goodsStatus":"GOTTEN"}]""".toByteArray(),
             "fan_goods.json" to "[]".toByteArray()
         ))
-        assertEquals("입력 완료! 보유·구매예정 2개 중 1개 (1개는 지금 데이터에서 찾지 못함), 2차창작 0개", both.message())
+        assertEquals("입력 완료! 보유·구매예정 2개 중 1개 (1개는 지금 데이터에서 찾지 못함), 비공식 0개", both.message())
     }
 
     @Test

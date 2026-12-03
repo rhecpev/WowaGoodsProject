@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+import com.example.wowagoodsproject.i18n.DataTr
+
 import com.example.wowagoodsproject.PendingGoodsNotifier
 import androidx.compose.material.icons.filled.MoveToInbox
 import java.util.Locale
@@ -163,7 +167,7 @@ fun PendingBulkSlot(bulk: PendingBulk, vertical: Boolean) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = if (bulk.selectedCount > 0) "${bulk.selectedCount}개 선택됨" else "굿즈를 눌러\n선택하세요",
+            text = if (bulk.selectedCount > 0) tr(R.string.multi_n_selected, bulk.selectedCount) else tr(R.string.multi_tap_to_select_nl),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
@@ -171,7 +175,7 @@ fun PendingBulkSlot(bulk: PendingBulk, vertical: Boolean) {
             else MaterialTheme.colorScheme.onSurfaceVariant
         )
         TextButton(onClick = if (bulk.allSelected) bulk.onClearSelection else bulk.onSelectAll) {
-            Text(if (bulk.allSelected) "선택 해제" else "전체 선택")
+            Text(if (bulk.allSelected) tr(R.string.multi_deselect_all) else tr(R.string.multi_select_all))
         }
         PendingBulkActionButtons(bulk, buttonModifier = Modifier.fillMaxWidth())
     }
@@ -209,7 +213,7 @@ private fun PendingBulkActionButtons(bulk: PendingBulk, buttonModifier: Modifier
             modifier = Modifier.size(18.dp)
         )
         Spacer(modifier = Modifier.width(6.dp))
-        Text("배송 시작", maxLines = 1)
+        Text(tr(R.string.pending_start_shipping), maxLines = 1)
     }
     TextButton(
         onClick = bulk.onEditPurchase,
@@ -224,7 +228,7 @@ private fun PendingBulkActionButtons(bulk: PendingBulk, buttonModifier: Modifier
             modifier = Modifier.size(18.dp)
         )
         Spacer(modifier = Modifier.width(6.dp))
-        Text("구매 정보", maxLines = 1)
+        Text(tr(R.string.detail_purchase_info), maxLines = 1)
     }
 }
 
@@ -318,14 +322,14 @@ fun PendingGoodsList(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = if (isFiltered) "조건에 맞는 굿즈가 없습니다"
-                    else "구매예정으로 표시한 굿즈가 없습니다",
+                    text = if (isFiltered) tr(R.string.review_no_match)
+                    else tr(R.string.pending_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = if (isFiltered) "위에서 필터를 바꾸거나 지워 보세요"
-                    else "굿즈 상세에서 '구매예정'을 고르면 여기에 모입니다",
+                    text = if (isFiltered) tr(R.string.pending_empty_filter_msg)
+                    else tr(R.string.pending_empty_msg),
                     style = AppStyles.textCardSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -472,7 +476,7 @@ private fun PendingGoodsCard(
                     if (shipping) {
                         Icon(
                             imageVector = Icons.Default.LocalShipping,
-                            contentDescription = if (shippingOverdue) "배송 시작 후 일주일 지남" else "배송 중",
+                            contentDescription = if (shippingOverdue) tr(R.string.pending_overdue_desc) else tr(R.string.pending_filter_shipping),
                             tint = Color.White,
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
@@ -492,7 +496,7 @@ private fun PendingGoodsCard(
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
-                        text = goods.series.ifEmpty { if (isFanGoods) "2차창작" else goods.category } +
+                        text = DataTr.series(goods.series, !isFanGoods).ifEmpty { if (isFanGoods) tr(R.string.common_fan) else DataTr.category(goods.category) } +
                                 if (goods.quantity > 1) " ×${goods.quantity}" else "",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
@@ -501,7 +505,7 @@ private fun PendingGoodsCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = listOf(goods.chara, goods.category, goods.memo)
+                        text = listOf(DataTr.chara(goods.chara), DataTr.category(goods.category, !isFanGoods), DataTr.memo(goods.memo, !isFanGoods))
                             .filter { it.isNotEmpty() }.joinToString(" - "),
                         style = AppStyles.textCardSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -510,14 +514,14 @@ private fun PendingGoodsCard(
                     )
                     PurchaseChip(
                         icon = Icons.Default.Storefront,
-                        text = goods.purchaseStore.ifEmpty { "구입처 미정" },
+                        text = goods.purchaseStore.ifEmpty { tr(R.string.pending_filter_no_store) },
                         filled = goods.purchaseStore.isNotEmpty()
                     )
                     PurchaseChip(
                         icon = Icons.Default.MoveToInbox,
                         text = when {
-                            goods.receiveDate.isEmpty() -> "수령일 미정"
-                            overdue -> "${goods.receiveDate} 지남"
+                            goods.receiveDate.isEmpty() -> tr(R.string.pending_filter_no_receive_date)
+                            overdue -> tr(R.string.pending_overdue_date, goods.receiveDate)
                             else -> goods.receiveDate
                         },
                         filled = goods.receiveDate.isNotEmpty(),
@@ -583,7 +587,7 @@ private fun PendingGoodsRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     // 2차창작은 시리즈를 안 적었을 수 있다.
-                    text = goods.series.ifEmpty { if (isFanGoods) "2차창작" else goods.category } +
+                    text = DataTr.series(goods.series, !isFanGoods).ifEmpty { if (isFanGoods) tr(R.string.common_fan) else DataTr.category(goods.category) } +
                             if (goods.quantity > 1) " ×${goods.quantity}" else "",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
@@ -592,7 +596,7 @@ private fun PendingGoodsRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = listOf(goods.chara, goods.category, goods.memo)
+                    text = listOf(DataTr.chara(goods.chara), DataTr.category(goods.category, !isFanGoods), DataTr.memo(goods.memo, !isFanGoods))
                         .filter { it.isNotEmpty() }.joinToString(" - "),
                     style = AppStyles.textCardSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -603,23 +607,24 @@ private fun PendingGoodsRow(
                 // 칩 세 개가 한 줄에 안 들어가는 좁은 화면에서는 다음 줄로 넘긴다.
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically
                 ) {
                     PurchaseChip(
                         icon = Icons.Default.Storefront,
-                        text = goods.purchaseStore.ifEmpty { "구입처 미정" },
+                        text = goods.purchaseStore.ifEmpty { tr(R.string.pending_filter_no_store) },
                         filled = goods.purchaseStore.isNotEmpty()
                     )
                     PurchaseChip(
                         icon = Icons.Default.CalendarMonth,
-                        text = goods.purchaseDate.ifEmpty { "구매일 미정" },
+                        text = goods.purchaseDate.ifEmpty { tr(R.string.pending_filter_no_purchase_date) },
                         filled = goods.purchaseDate.isNotEmpty()
                     )
                     PurchaseChip(
                         icon = Icons.Default.MoveToInbox,
                         text = when {
-                            goods.receiveDate.isEmpty() -> "수령일 미정"
-                            overdue -> "${goods.receiveDate} 지남"
+                            goods.receiveDate.isEmpty() -> tr(R.string.pending_filter_no_receive_date)
+                            overdue -> tr(R.string.pending_overdue_date, goods.receiveDate)
                             else -> goods.receiveDate
                         },
                         filled = goods.receiveDate.isNotEmpty(),
@@ -628,8 +633,8 @@ private fun PendingGoodsRow(
                     if (shipping) {
                         PurchaseChip(
                             icon = Icons.Default.LocalShipping,
-                            text = if (shippingOverdue) "배송 ${goods.shippingDate}~ 일주일 지남"
-                            else "배송 중 ${goods.shippingDate}~",
+                            text = if (shippingOverdue) tr(R.string.pending_shipping_overdue, goods.shippingDate)
+                            else tr(R.string.pending_shipping_since, goods.shippingDate),
                             filled = true,
                             warning = shippingOverdue
                         )
@@ -645,7 +650,7 @@ private fun PendingGoodsRow(
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
                         modifier = Modifier.height(30.dp)
                     ) {
-                        Text("배송 취소", style = AppStyles.textCardSmall.copy(fontWeight = FontWeight.SemiBold))
+                        Text(tr(R.string.detail_cancel_shipping), style = AppStyles.textCardSmall.copy(fontWeight = FontWeight.SemiBold))
                     }
                 } else {
                     TextButton(
@@ -660,7 +665,7 @@ private fun PendingGoodsRow(
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("배송 시작", style = AppStyles.textCardSmall.copy(fontWeight = FontWeight.SemiBold))
+                        Text(tr(R.string.pending_start_shipping), style = AppStyles.textCardSmall.copy(fontWeight = FontWeight.SemiBold))
                     }
                 }
             }
@@ -681,9 +686,10 @@ private fun PurchaseChip(
         filled -> AppStyles.colorPending
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    // 박스 없이 아이콘 + 색 글자만 둔다.
+    // 박스 없이 아이콘 + 색 글자만 둔다. 한글·숫자나 글자 크기가 달라도 칩 높이를 같게 둬
+    // 가로로 늘어놓았을 때 아이콘·글자 높이가 어긋나지 않게 한다.
     Row(
-        modifier = Modifier.padding(vertical = 2.dp),
+        modifier = Modifier.height(PURCHASE_CHIP_HEIGHT),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -713,3 +719,4 @@ private fun PurchaseChip(
 }
 
 private val PURCHASE_CHIP_MIN_FONT = 8.sp
+private val PURCHASE_CHIP_HEIGHT = 20.dp

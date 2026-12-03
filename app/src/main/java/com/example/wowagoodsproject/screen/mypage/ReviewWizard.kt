@@ -1,5 +1,10 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+import com.example.wowagoodsproject.i18n.DataTr
+import com.example.wowagoodsproject.screen.search.searchWords
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -145,7 +150,7 @@ internal fun WizardScreen(
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.weight(1f)
                         )
-                        IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = "닫기") }
+                        IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = tr(R.string.common_close)) }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                 }
@@ -164,7 +169,7 @@ internal fun WizardWideHeader() {
     val chrome = LocalWizardChrome.current ?: return
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(chrome.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        IconButton(onClick = chrome.onDismiss) { Icon(Icons.Default.Close, contentDescription = "닫기") }
+        IconButton(onClick = chrome.onDismiss) { Icon(Icons.Default.Close, contentDescription = tr(R.string.common_close)) }
     }
 }
 
@@ -196,7 +201,7 @@ internal fun ColumnScope.WizardFrame(
             Column(modifier = Modifier.width(railWidth).fillMaxHeight()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(chrome.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, modifier = Modifier.weight(1f))
-                    IconButton(onClick = chrome.onDismiss) { Icon(Icons.Default.Close, contentDescription = "닫기") }
+                    IconButton(onClick = chrome.onDismiss) { Icon(Icons.Default.Close, contentDescription = tr(R.string.common_close)) }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -204,7 +209,7 @@ internal fun ColumnScope.WizardFrame(
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 if (step > 0) {
-                    OutlinedButton(onClick = { onStep(step - 1) }, shape = RectangleShape, modifier = Modifier.fillMaxWidth().height(44.dp)) { Text("이전") }
+                    OutlinedButton(onClick = { onStep(step - 1) }, shape = RectangleShape, modifier = Modifier.fillMaxWidth().height(44.dp)) { Text(tr(R.string.common_prev)) }
                     Spacer(modifier = Modifier.height(8.dp))
                 }
                 Button(
@@ -214,7 +219,7 @@ internal fun ColumnScope.WizardFrame(
                     colors = if (last) finishColors else ButtonDefaults.buttonColors(),
                     contentPadding = PaddingValues(horizontal = 8.dp),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                ) { Text(if (last) finishLabel else "다음", fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                ) { Text(if (last) finishLabel else tr(R.string.common_next), fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
             }
             VerticalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
             Column(modifier = Modifier.weight(1f).fillMaxHeight()) { content() }
@@ -239,7 +244,7 @@ internal fun ColumnScope.WizardFrame(
     Spacer(modifier = Modifier.height(12.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (step > 0) {
-            OutlinedButton(onClick = { onStep(step - 1) }, shape = RectangleShape, modifier = Modifier.weight(1f).height(52.dp)) { Text("이전") }
+            OutlinedButton(onClick = { onStep(step - 1) }, shape = RectangleShape, modifier = Modifier.weight(1f).height(52.dp)) { Text(tr(R.string.common_prev)) }
         }
         Button(
             onClick = { if (last) onFinish() else onStep(step + 1) },
@@ -247,7 +252,7 @@ internal fun ColumnScope.WizardFrame(
             shape = RectangleShape,
             colors = if (last) finishColors else ButtonDefaults.buttonColors(),
             modifier = Modifier.weight(2f).height(52.dp)
-        ) { Text(if (last) finishLabel else "다음", fontWeight = FontWeight.Bold) }
+        ) { Text(if (last) finishLabel else tr(R.string.common_next), fontWeight = FontWeight.Bold) }
     }
 }
 
@@ -305,14 +310,14 @@ internal fun ColumnScope.FavoritesReviewStep(
     note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp)) }
     LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
         if (favorites.isEmpty()) item {
-            Text("선호 캐릭터가 없습니다", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
+            Text(tr(R.string.review_no_favs), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
         }
         itemsIndexed(favorites, key = { _, f -> f.first }) { i, (name, avatar) ->
             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("${i + 1}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.width(28.dp))
                 CharaAvatar(avatar, 40)
                 Spacer(modifier = Modifier.width(12.dp))
-                Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                Text(reviewCharaLabel(name), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
@@ -321,8 +326,8 @@ internal fun ColumnScope.FavoritesReviewStep(
     CheckConfirmRow(confirmText, checked, onCheck)
 }
 
-private enum class KindFilter(val label: String) { ALL("전체"), OFFICIAL("공식"), FAN("2차창작") }
-private enum class StateFilter(val label: String) { ALL("전체"), CHANGED("바뀌는 굿즈"), GOTTEN("보유"), PENDING("구매예정"), NOT_GOTTEN("미보유") }
+private enum class KindFilter(val labelRes: Int) { ALL(R.string.common_all), OFFICIAL(R.string.common_official), FAN(R.string.common_fan); val label: String get() = tr(labelRes) }
+private enum class StateFilter(val labelRes: Int) { ALL(R.string.common_all), CHANGED(R.string.review_changing), GOTTEN(R.string.common_status_gotten), PENDING(R.string.common_status_pending), NOT_GOTTEN(R.string.common_status_none); val label: String get() = tr(labelRes) }
 
 /**
  * 굿즈 단계: 첫 줄에 캐릭터 아이콘(확인하면 초록 체크), 누르면 아래에 그 캐릭터 굿즈 목록.
@@ -349,7 +354,7 @@ internal fun ColumnScope.GoodsReviewStep(
     var state by rememberSaveable { mutableStateOf(StateFilter.ALL) }
 
     if (charas.isEmpty()) {
-        Text("담긴 굿즈가 없습니다", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
+        Text(tr(R.string.review_no_goods), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
         return
     }
     val wide = isWideLayout()
@@ -370,21 +375,21 @@ internal fun ColumnScope.GoodsReviewStep(
                     GreenCheck(
                         true,
                         Modifier.align(Alignment.BottomEnd).size(20.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
-                        contentDescription = "$name 확인함"
+                        contentDescription = tr(R.string.review_checked_name, reviewCharaLabel(name))
                     )
                 }
             }
             Text(
-                name, style = AppStyles.textCardSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                reviewCharaLabel(name), style = AppStyles.textCardSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                 color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
             )
-            Text("${count}개", style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr(R.string.common_count, count), style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     val progress: @Composable () -> Unit = {
         Text(
-            "캐릭터 ${charas.size}명 중 ${charas.count { it.first in checked }}명 확인",
+            tr(R.string.review_progress, charas.size, charas.count { it.first in checked }),
             style = AppStyles.textCardSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -395,7 +400,7 @@ internal fun ColumnScope.GoodsReviewStep(
         Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
             Column(modifier = Modifier.width(96.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                 progress()
-                TextButton(onClick = onCheckAll, shape = RectangleShape, contentPadding = PaddingValues(horizontal = 4.dp)) { Text("모두 확인") }
+                TextButton(onClick = onCheckAll, shape = RectangleShape, contentPadding = PaddingValues(horizontal = 4.dp)) { Text(tr(R.string.review_check_all)) }
                 LazyColumn(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -408,7 +413,7 @@ internal fun ColumnScope.GoodsReviewStep(
             Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
                 current?.let { name -> GoodsReviewList(goods, name, query, { query = it }, kind, { kind = it }, state, { state = it }, wide = true, showChanged = importing) }
                 Spacer(modifier = Modifier.height(8.dp))
-                current?.let { name -> CheckConfirmRow("$name 굿즈 확인했어요", name in checked, { onCheck(name, it) }) }
+                current?.let { name -> CheckConfirmRow(tr(R.string.review_confirm_goods, reviewCharaLabel(name)), name in checked, { onCheck(name, it) }) }
             }
         }
         return
@@ -416,7 +421,7 @@ internal fun ColumnScope.GoodsReviewStep(
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(modifier = Modifier.weight(1f)) { progress() }
-        TextButton(onClick = onCheckAll, shape = RectangleShape) { Text("모두 확인") }
+        TextButton(onClick = onCheckAll, shape = RectangleShape) { Text(tr(R.string.review_check_all)) }
     }
     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
         items(charas, key = { it.first }) { (name, count) -> charaCell(name, count) }
@@ -426,7 +431,7 @@ internal fun ColumnScope.GoodsReviewStep(
     val name = current ?: return
     GoodsReviewList(goods, name, query, { query = it }, kind, { kind = it }, state, { state = it }, wide = false, showChanged = importing)
     Spacer(modifier = Modifier.height(8.dp))
-    CheckConfirmRow("$name 굿즈 확인했어요", name in checked, { onCheck(name, it) })
+    CheckConfirmRow(tr(R.string.review_confirm_goods, reviewCharaLabel(name)), name in checked, { onCheck(name, it) })
 }
 
 /**
@@ -446,7 +451,8 @@ private fun ColumnScope.GoodsReviewList(
     wide: Boolean,
     showChanged: Boolean
 ) {
-    val words = remember(query) { query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() } }
+    // 검색 화면과 같은 방식(히라가나·가타카나 구분 없음)으로 나눈다.
+    val words = remember(query) { searchWords(query) }
     val list = remember(goods, name, words, kind, state) {
         goods.filter { name in it.charaNames }
             .filter { kind == KindFilter.ALL || (kind == KindFilter.OFFICIAL) == it.official }
@@ -461,7 +467,7 @@ private fun ColumnScope.GoodsReviewList(
                 }
             }
             .filter { g ->
-                val text = listOf(g.series, g.chara, g.category, g.memo, g.price).joinToString(" ").lowercase()
+                val text = DataTr.searchKey(g.chara, g.series, g.category, g.memo, g.price)
                 words.all { it in text }
             }
             // 바뀌는 굿즈(특히 지금 보유인데 미보유가 되는 굿즈)가 위에 오게
@@ -476,7 +482,7 @@ private fun ColumnScope.GoodsReviewList(
     val stateEntries = if (showChanged) StateFilter.entries else StateFilter.entries - StateFilter.CHANGED
     val stateChips: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
         items(stateEntries, key = { "s" + it.name }) { st ->
-            FilterChip(selected = state == st, onClick = { onState(st) }, label = { Text(if (st == StateFilter.ALL) "모든 상태" else st.label) }, shape = RectangleShape)
+            FilterChip(selected = state == st, onClick = { onState(st) }, label = { Text(if (st == StateFilter.ALL) tr(R.string.review_all_status) else st.label) }, shape = RectangleShape)
         }
     }
     // 굿즈를 누르면 크게 본다(보기만). 사진이 작거나 글자가 잘려도 확인할 수 있게.
@@ -484,8 +490,9 @@ private fun ColumnScope.GoodsReviewList(
     detail?.let { g ->
         // 굿즈 목록과 같은 상세 창을 보기 전용으로(상태는 바꾸지 않고, 지금 → 불러온 뒤를 보여 준다)
         com.example.wowagoodsproject.component.GoodsDetailDialog(
+            official = g.official,
             imgPath = g.img,
-            series = (if (g.official) "공식 · " else "2차창작 · ") + g.series.trim().ifEmpty { "시리즈 없음" },
+            series = tr(if (g.official) R.string.review_official_prefix else R.string.review_fan_prefix, DataTr.series(g.series.trim()).ifEmpty { tr(R.string.review_no_series) }),
             chara = g.chara,
             category = g.category,
             price = g.price,
@@ -507,7 +514,7 @@ private fun ColumnScope.GoodsReviewList(
     // 검색·필터도 목록과 함께 스크롤해, 짧은 화면에서도 굿즈 목록이 넉넉히 보이게 한다.
     LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
         item(key = "__search") {
-            SearchField(query = query, onQueryChange = onQuery, placeholder = "$name 굿즈 검색")
+            SearchField(query = query, onQueryChange = onQuery, placeholder = tr(R.string.review_search_goods, reviewCharaLabel(name)))
             if (wide) {
                 // 가로: 종류와 상태를 한 줄에(사이에 세로 선)
                 LazyRow(
@@ -534,13 +541,14 @@ private fun ColumnScope.GoodsReviewList(
             }
         }
         if (list.isEmpty()) item {
-            Text("조건에 맞는 굿즈가 없습니다", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
+            Text(tr(R.string.review_no_match), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
         }
         items(list.size) { i ->
             val g = list[i]
             GoodsListItem(
+                official = g.official,
                 imgPath = g.img,
-                series = (if (g.official) "공식 · " else "2차창작 · ") + g.series,
+                series = tr(if (g.official) R.string.review_official_prefix else R.string.review_fan_prefix, DataTr.series(g.series.trim()).ifEmpty { tr(R.string.review_no_series) }),
                 chara = g.chara,
                 category = g.category,
                 price = g.price,
@@ -605,3 +613,7 @@ internal fun <T> withChanges(
 /** 캐릭터 이름 목록(굿즈 단계와 같은 기준) */
 internal fun reviewCharas(goods: List<ReviewGoods>): Set<String> = goods.flatMap { it.charaNames }.toSet()
 
+
+/** 확인 단계에 보일 캐릭터 이름. '캐릭터 없음' 묶음은 지금 언어로, 나머지는 데이터 번역표로. */
+internal fun reviewCharaLabel(name: String): String =
+    if (name == ReviewGoods.NO_CHARA) tr(R.string.review_no_chara) else DataTr.chara(name)

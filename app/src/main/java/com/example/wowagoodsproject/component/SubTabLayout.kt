@@ -7,6 +7,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
@@ -78,15 +81,26 @@ fun SubTabStrip(
             }
         }
     } else {
-        SecondaryTabRow(selectedTabIndex = selectedIndex) {
-            tabs.forEachIndexed { index, label ->
-                Tab(
-                    selected = selectedIndex == index,
-                    onClick = { onSelect(index) },
-                    enabled = enabled,
-                    text = { Text(label, style = tabTextStyle, maxLines = 1) }
-                )
+        // 칸을 똑같이 나눠 글자가 다 들어가면 고정 탭, 하나라도 잘리면(영어 "Version" 등) 옆으로 미는 탭
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val measurer = rememberTextMeasurer()
+            val density = LocalDensity.current
+            val fits = remember(tabs, tabTextStyle, maxWidth) {
+                val per = with(density) { (maxWidth / tabs.size.coerceAtLeast(1) - TAB_TEXT_PADDING * 2).toPx() }
+                tabs.all { measurer.measure(it, tabTextStyle, maxLines = 1).size.width <= per }
             }
+            val tabItems: @Composable () -> Unit = {
+                tabs.forEachIndexed { index, label ->
+                    Tab(
+                        selected = selectedIndex == index,
+                        onClick = { onSelect(index) },
+                        enabled = enabled,
+                        text = { Text(label, style = tabTextStyle, maxLines = 1) }
+                    )
+                }
+            }
+            if (fits) SecondaryTabRow(selectedTabIndex = selectedIndex) { tabItems() }
+            else SecondaryScrollableTabRow(selectedTabIndex = selectedIndex, edgePadding = 0.dp) { tabItems() }
         }
     }
 }
@@ -179,3 +193,6 @@ private fun VerticalTab(
         }
     }
 }
+
+/** Material 탭이 글자 양옆에 두는 여백 */
+private val TAB_TEXT_PADDING = 16.dp

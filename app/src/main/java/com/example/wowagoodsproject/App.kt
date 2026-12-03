@@ -27,6 +27,8 @@ import java.util.concurrent.TimeUnit
 class App : Application(), ImageLoaderFactory {
 
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
+        // 작게 그리는 굿즈 사진은 목록용 썸네일로 받는다
+        .components { add(com.example.wowagoodsproject.component.GoodsThumbnailInterceptor()) }
         .diskCache {
             DiskCache.Builder()
                 .directory(cacheDir.resolve("image_cache")) // Coil 기본 위치 그대로(이미 받은 캐시를 이어 쓴다)
@@ -53,10 +55,11 @@ class App : Application(), ImageLoaderFactory {
 
     companion object {
         /**
-         * 이미지 디스크 캐시 한도 400MB. 굿즈 사진 전체가 365MB 정도라, 한 번 본 사진이 밀려나 다시 받는 일이 거의 없게 한다.
-         * (예전 100MB 는 여기저기 보다 보면 본 사진을 다시 받았다.) 마이페이지 '용량 정리'로 비울 수 있다.
+         * 이미지 디스크 캐시 한도 300MB. 목록은 썸네일([com.example.wowagoodsproject.component.GoodsThumbnailInterceptor])로 받아
+         * 굿즈 전체 썸네일이 넉넉히 들어가고, 원본은 크게 본 것만 쌓인다. 넘치면 오래 안 본 사진부터 지운다(LRU).
+         * 마이페이지 '용량 정리'로 비울 수 있다.
          */
-        private const val IMAGE_DISK_CACHE_BYTES = 400L * 1024 * 1024
+        private const val IMAGE_DISK_CACHE_BYTES = 300L * 1024 * 1024
         /** 한 서버에서 동시에 받는 사진 수(OkHttp 기본 5) */
         private const val IMAGE_MAX_REQUESTS_PER_HOST = 16
 

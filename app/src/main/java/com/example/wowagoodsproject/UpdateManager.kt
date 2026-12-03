@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.i18n.DataTr
+import com.example.wowagoodsproject.i18n.ChangeText
+
 import com.example.wowagoodsproject.db.official.modify
 import androidx.room.withTransaction
 import android.content.Context
@@ -46,9 +50,9 @@ object UpdateManager {
 
     /** 파일별 진행률 가중치. goods.json 이 가장 크므로 비중을 높게 준다. */
     private val steps = listOf(
-        Triple("characters.json", "캐릭터", 0.15f),
-        Triple("series.json", "시리즈", 0.20f),
-        Triple("goods.json", "굿즈", 0.65f)
+        Triple("characters.json", R.string.update_step_chara, 0.15f),
+        Triple("series.json", R.string.update_step_series, 0.20f),
+        Triple("goods.json", R.string.update_step_goods, 0.65f)
     )
 
     fun resetProgress() {
@@ -69,6 +73,15 @@ object UpdateManager {
         resetProgress()
         try {
             val results = listOf(updateCharacters(), updateSeries(), updateGoods())
+            // 데이터 번역표(i18n/*.json)는 진행률에 넣지 않고 조용히 받는다. 못 받아도 앱 사본으로 보인다.
+            // 네트워크·파일 쓰기라 다른 단계처럼 IO 스레드에서 돈다(첫 설치 때는 메인 스레드에서 불린다).
+            try {
+                withContext(Dispatchers.IO) { updateTranslations() }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e // 작업이 멈추는 중이면 그대로 알린다
+            } catch (e: Exception) {
+                Log.d("UpdateManager", "번역표 받기 실패: ${e.message}")
+            }
             val total = results.sumOf { it.first + it.second + it.third }
             val timeStr = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
                 .format(java.util.Date())
@@ -89,7 +102,7 @@ object UpdateManager {
         if (index < 0) return
         val base = steps.take(index).fold(0f) { acc, step -> acc + step.third }
         val fraction = (base + steps[index].third * localFraction.coerceIn(0f, 1f)).coerceIn(0f, 1f)
-        val next = UpdateProgress("${steps[index].second} $stage", fraction)
+        val next = UpdateProgress(tr(R.string.update_progress_label, tr(steps[index].second), stage), fraction)
         if (next.label != _progress.value.label || next.percent != _progress.value.percent) {
             _progress.value = next
         }
@@ -153,25 +166,25 @@ object UpdateManager {
         sync: suspend () -> Triple<Int, Int, Int>
     ): Triple<Int, Int, Int> = withContext(Dispatchers.IO) {
         val prefs = App.appContext.getSharedPreferences("wowa_prefs", Context.MODE_PRIVATE)
-        report(fileName, "확인 중", 0f)
+        report(fileName, tr(R.string.update_stage_checking), 0f)
         val lastModified = getFileLastModified("rhecpev", "wuwa-goods-data", fileName)
 
         if (lastModified != null && lastModified == prefs.getString(prefsKey, "")) {
             Log.d("UpdateManager", "$fileName 변경 없음")
-            report(fileName, "최신 상태", 1f)
+            report(fileName, tr(R.string.update_stage_latest), 1f)
             return@withContext Triple(0, 0, 0)
         }
         if (lastModified == null) {
             Log.d("UpdateManager", "$fileName 수정 날짜 미확인 - 동기화 그대로 진행")
         }
 
-        report(fileName, "내려받는 중", 0.05f)
+        report(fileName, tr(R.string.update_stage_downloading), 0.05f)
         val result = sync()
 
         if (lastModified != null) {
             prefs.edit().putString(prefsKey, lastModified).apply()
         }
-        report(fileName, "완료", 1f)
+        report(fileName, tr(R.string.update_stage_done), 1f)
         result
     }
 
@@ -188,6 +201,8 @@ object UpdateManager {
     private var appUpdateResult: Pair<String, AppUpdater.Release?>? = null
 
     suspend fun checkAppUpdate(): AppUpdater.Release? = appUpdateLock.withLock {
+        // 플레이 빌드는 깃허브 릴리즈를 확인하지 않는다(플레이 스토어가 업데이트를 맡는다).
+        if (!AppUpdater.selfUpdate) return@withLock null
         val today = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.getDefault()).format(java.util.Date())
         appUpdateResult?.takeIf { it.first == today }?.let { return@withLock it.second }
         try {
@@ -233,7 +248,7 @@ object UpdateManager {
 
     suspend fun updateCharacters(): Triple<Int, Int, Int> = syncIfChanged("characters.json", "characters_last_modified_v2") {
         val json = fetchJson("https://raw.githubusercontent.com/rhecpev/wuwa-goods-data/refs/heads/main/characters.json")
-        report("characters.json", "비교 중", 0.4f)
+        report("characters.json", tr(R.string.update_stage_comparing), 0.4f)
         val remoteCharas: List<CharaEntity> = parseRemoteList(json, "characters.json")
         val update = UpdateData<CharaEntity>()
         // 한 트랜잭션으로 묶는다. 읽기부터 안에서 해야, 그사이 사용자가 바꾼 선호 표시를 옛 값으로 덮어쓰지 않는다.
@@ -242,23 +257,23 @@ object UpdateManager {
             val localMap = localCharas.associateBy { it.charaNm }
             val remoteNameSet = remoteCharas.map { it.charaNm }.toSet()
 
-            remoteCharas.forEachReporting("characters.json", "적용 중", 0.4f, 0.9f) { remoteChara ->
+            remoteCharas.forEachReporting("characters.json", tr(R.string.update_stage_applying), 0.4f, 0.9f) { remoteChara ->
                 val localChara = localMap[remoteChara.charaNm]
                 if (localChara == null) {
                     App.charaDatabase.charaDao().insert(remoteChara.copy(charaId = 0))
-                    update.added.add("[캐릭터 추가] ${remoteChara.charaNm}")
+                    update.added.add(ChangeText.logName(ChangeText.Log.CHARA_ADDED, ChangeText.Field.CHARA, remoteChara.charaNm))
                 } else if (localChara.charaUrl != remoteChara.charaUrl) {
                     App.charaDatabase.charaDao().update(
                         localChara.copy(charaUrl = remoteChara.charaUrl)
                     )
-                    update.updated.add("[캐릭터 URL 변경] ${remoteChara.charaNm}\n  ${localChara.charaUrl} → ${remoteChara.charaUrl}")
+                    update.updated.add(ChangeText.logName(ChangeText.Log.CHARA_URL, ChangeText.Field.CHARA, remoteChara.charaNm) + "\n  " + ChangeText.arrow(ChangeText.Field.RAW, localChara.charaUrl, remoteChara.charaUrl))
                 }
             }
 
-            localCharas.forEachReporting("characters.json", "정리 중", 0.9f, 1f) { localChara ->
+            localCharas.forEachReporting("characters.json", tr(R.string.update_stage_cleaning), 0.9f, 1f) { localChara ->
                 if (localChara.charaNm !in remoteNameSet) {
                     App.charaDatabase.charaDao().delete(localChara)
-                    update.deleted.add("[캐릭터 삭제] ${localChara.charaNm}")
+                    update.deleted.add(ChangeText.logName(ChangeText.Log.CHARA_DELETED, ChangeText.Field.CHARA, localChara.charaNm))
                 }
             }
         }
@@ -269,7 +284,7 @@ object UpdateManager {
 
     suspend fun updateSeries(): Triple<Int, Int, Int> = syncIfChanged("series.json", "series_last_modified_v2") {
         val json = fetchJson("https://raw.githubusercontent.com/rhecpev/wuwa-goods-data/refs/heads/main/series.json")
-        report("series.json", "비교 중", 0.4f)
+        report("series.json", tr(R.string.update_stage_comparing), 0.4f)
         val remoteSeries: List<SeriesEntity> = parseRemoteList(json, "series.json")
         val update = UpdateData<SeriesEntity>()
         // 한 트랜잭션으로 묶어 빠르게 쓰고, 도중에 앱이 꺼져도 반만 바뀐 채로 남지 않게 한다.
@@ -278,12 +293,12 @@ object UpdateManager {
             val localMap = localSeries.associateBy { "${it.seriesNm}|${it.seriesCountry}" }
             val remoteKeySet = remoteSeries.map { "${it.seriesNm}|${it.seriesCountry}" }.toSet()
 
-            remoteSeries.forEachReporting("series.json", "적용 중", 0.4f, 0.9f) { remote ->
+            remoteSeries.forEachReporting("series.json", tr(R.string.update_stage_applying), 0.4f, 0.9f) { remote ->
                 val key = "${remote.seriesNm}|${remote.seriesCountry}"
                 val local = localMap[key]
                 if (local == null) {
                     App.seriesDatabase.seriesDao().insert(remote.copy(seriesId = 0))
-                    update.added.add("[시리즈 추가] ${remote.seriesNm}")
+                    update.added.add(ChangeText.logName(ChangeText.Log.SERIES_ADDED, ChangeText.Field.SERIES, remote.seriesNm))
                 } else if (
                     local.seriesUrl != remote.seriesUrl ||
                     local.seriesCharas != remote.seriesCharas ||
@@ -297,17 +312,17 @@ object UpdateManager {
                         )
                     )
                     if (local.seriesUrl != remote.seriesUrl)
-                        update.updated.add("[시리즈 URL 변경] ${remote.seriesNm}\n  ${local.seriesUrl} → ${remote.seriesUrl}")
+                        update.updated.add(ChangeText.logName(ChangeText.Log.SERIES_URL, ChangeText.Field.SERIES, remote.seriesNm) + "\n  " + ChangeText.arrow(ChangeText.Field.RAW, local.seriesUrl, remote.seriesUrl))
                     if (local.seriesCharas != remote.seriesCharas)
-                        update.updated.add("[시리즈 캐릭터 변경] ${remote.seriesNm}\n  ${local.seriesCharas} → ${remote.seriesCharas}")
+                        update.updated.add(ChangeText.logName(ChangeText.Log.SERIES_CHARAS, ChangeText.Field.SERIES, remote.seriesNm) + "\n  " + ChangeText.arrow(ChangeText.Field.CHARA, local.seriesCharas, remote.seriesCharas))
                 }
             }
 
-            localSeries.forEachReporting("series.json", "정리 중", 0.9f, 1f) { local ->
+            localSeries.forEachReporting("series.json", tr(R.string.update_stage_cleaning), 0.9f, 1f) { local ->
                 val key = "${local.seriesNm}|${local.seriesCountry}"
                 if (key !in remoteKeySet) {
                     App.seriesDatabase.seriesDao().delete(local)
-                    update.deleted.add("[시리즈 삭제] ${local.seriesNm}")
+                    update.deleted.add(ChangeText.logName(ChangeText.Log.SERIES_DELETED, ChangeText.Field.SERIES, local.seriesNm))
                 }
             }
         }
@@ -319,7 +334,7 @@ object UpdateManager {
     // v3: 굿즈 번호(goodsUid)를 채우려고, 원본이 그대로여도 이 버전으로 올린 뒤 한 번은 받는다.
     suspend fun updateGoods(): Triple<Int, Int, Int> = syncIfChanged("goods.json", "goods_last_modified_v3") {
         val json = fetchJson("https://raw.githubusercontent.com/rhecpev/wuwa-goods-data/refs/heads/main/goods.json")
-        report("goods.json", "비교 중", 0.4f)
+        report("goods.json", tr(R.string.update_stage_comparing), 0.4f)
         applyGoodsSync(parseRemoteList(json, "goods.json"))
     }
 
@@ -349,7 +364,7 @@ object UpdateManager {
 
         // 한 트랜잭션으로 묶어 빠르게 쓰고, 도중에 앱이 꺼져도 반만 바뀐 채로 남지 않게 한다.
         App.database.withTransaction {
-            plan.updates.forEachReporting("goods.json", "적용 중", 0.4f, 0.6f) { (local, remote) ->
+            plan.updates.forEachReporting("goods.json", tr(R.string.update_stage_applying), 0.4f, 0.6f) { (local, remote) ->
                 // 업데이트는 새벽에 조용히 돌기도 해서 그사이 사용자가 바꾼 값이 있을 수 있다.
                 // 시작할 때 읽어 둔 값을 통째로 저장하지 않고 원본 칸만 고친다.
                 App.database.goodsDao().modify(local.goodsId) { it.withSourceOf(remote) }
@@ -357,12 +372,12 @@ object UpdateManager {
                 val details = sourceChanges(local, remote)
                 // 번호만 처음 받은 굿즈는 바뀐 것이 없으니 기록하지 않는다.
                 if (details.isEmpty()) return@forEachReporting
-                update.updated.add("[굿즈 정보 변경] ${local.goodsSeries} - ${local.goodsChara} - ${local.goodsCategory} - ${local.goodsPrice}\n  ${details.joinToString("\n  ")}")
+                update.updated.add(goodsLog(ChangeText.Log.GOODS_CHANGED, local) + "\n  ${details.joinToString("\n  ")}")
 
                 if (local.goodsStatus != GoodsStatus.NOT_GOTTEN.name && remote.goodsCategory != CATEGORY_SET) {
-                    val label = statusLabel(local.goodsStatus)
-                    val detail = if (details == listOf(IMAGE_CHANGED)) "$label 굿즈의 이미지가 변경되었습니다"
-                    else (details + "$label 상태는 그대로 유지됩니다").joinToString("\n")
+                    val status = local.goodsStatus
+                    val detail = if (details == listOf(IMAGE_CHANGED)) ChangeText.imageLabel(status)
+                    else (details + ChangeText.kept(status)).joinToString("\n")
                     // 마이페이지의 변경된 굿즈에 남긴다. 상태는 그대로라 되돌릴 것은 없다.
                     changedRecords.add(
                         changedRecord(local, remote, newsTime, detail).copy(statusKept = true) to
@@ -371,9 +386,9 @@ object UpdateManager {
                 }
             }
 
-            plan.inserts.forEachReporting("goods.json", "추가 중", 0.6f, 0.9f) { remote ->
+            plan.inserts.forEachReporting("goods.json", tr(R.string.update_stage_adding), 0.6f, 0.9f) { remote ->
                 App.database.goodsDao().insert(remote.copy(goodsId = 0, goodsStatus = GoodsStatus.NOT_GOTTEN.name))
-                update.added.add("[굿즈 추가] ${remote.goodsSeries} - ${remote.goodsChara} - ${remote.goodsCategory} - ${remote.goodsPrice}")
+                update.added.add(goodsLog(ChangeText.Log.GOODS_ADDED, remote))
 
                 if (!isFirstLoad &&
                     remote.goodsCategory != CATEGORY_SET &&
@@ -384,7 +399,7 @@ object UpdateManager {
                 }
             }
 
-            plan.deletes.forEachReporting("goods.json", "정리 중", 0.9f, 1f) { local ->
+            plan.deletes.forEachReporting("goods.json", tr(R.string.update_stage_cleaning), 0.9f, 1f) { local ->
                 if (!isFirstLoad &&
                     local.goodsStatus != GoodsStatus.NOT_GOTTEN.name &&
                     local.goodsCategory != CATEGORY_SET
@@ -394,7 +409,7 @@ object UpdateManager {
                     changedRecords.add(removedGoodsRecord(latest, localKeys, remoteByLooseKey, newsTime))
                 }
                 App.database.goodsDao().delete(local)
-                update.deleted.add("[굿즈 삭제] ${local.goodsSeries} - ${local.goodsChara} - ${local.goodsCategory} - ${local.goodsPrice}")
+                update.deleted.add(goodsLog(ChangeText.Log.GOODS_DELETED, local))
             }
         }
 
@@ -407,20 +422,22 @@ object UpdateManager {
         return update.toTriple()
     }
 
-    private const val IMAGE_CHANGED = "이미지가 변경되었습니다"
+    private val IMAGE_CHANGED get() = ChangeText.image
+
 
     /** 같은 번호의 굿즈에서 원본 칸이 무엇이 바뀌었는지. 번호만 채워진 경우는 빈 목록이다. */
     private fun sourceChanges(local: GoodsEntity, remote: GoodsEntity): List<String> {
         val changes = mutableListOf<String>()
-        fun compare(label: String, old: String, new: String) {
-            if (old != new) changes.add("$label: ${old.ifBlank { "없음" }} → ${new.ifBlank { "없음" }}")
+        // 문장이 아니라 항목·한글 원래 값으로 남기고, 보일 때 지금 언어로 만든다(ChangeText).
+        fun compare(field: ChangeText.Field, old: String, new: String) {
+            if (old != new) changes.add(ChangeText.change(field, old, new))
         }
-        compare("시리즈", local.goodsSeries, remote.goodsSeries)
-        compare("캐릭터", local.goodsChara, remote.goodsChara)
-        compare("카테고리", local.goodsCategory, remote.goodsCategory)
-        compare("가격", local.goodsPrice, remote.goodsPrice)
-        compare("메모", local.goodsMemo, remote.goodsMemo)
-        compare("발매일", local.goodsReleaseDate, remote.goodsReleaseDate)
+        compare(ChangeText.Field.SERIES, local.goodsSeries, remote.goodsSeries)
+        compare(ChangeText.Field.CHARA, local.goodsChara, remote.goodsChara)
+        compare(ChangeText.Field.CATEGORY, local.goodsCategory, remote.goodsCategory)
+        compare(ChangeText.Field.PRICE, local.goodsPrice, remote.goodsPrice)
+        compare(ChangeText.Field.MEMO, local.goodsMemo, remote.goodsMemo)
+        compare(ChangeText.Field.DATE, local.goodsReleaseDate, remote.goodsReleaseDate)
         // 같은 사진을 다른 형식으로 다시 올린 것(…/12.png → …/12.webp)은 바뀐 것으로 치지 않는다.
         // 주소는 위에서 이미 새 값으로 저장했으므로, 기록·소식만 만들지 않는다.
         if (local.goodsUrl != remote.goodsUrl && !isImageFormatOnlyChange(local.goodsUrl, remote.goodsUrl)) {
@@ -429,8 +446,9 @@ object UpdateManager {
         return changes
     }
 
-    private fun statusLabel(status: String) =
-        if (status == GoodsStatus.PENDING.name) "구매 예정" else "보유 중"
+    /** 업데이트 이력에 적는 굿즈 한 줄(시리즈 - 캐릭터 - 카테고리 - 가격). 보일 때 지금 언어로 바뀐다. */
+    private fun goodsLog(kind: ChangeText.Log, g: GoodsEntity) =
+        ChangeText.logGoods(kind, g.goodsSeries, g.goodsChara, g.goodsCategory, g.goodsPrice)
 
     /**
      * 보유/구매예정 굿즈가 사라질 때 호출한다.
@@ -447,20 +465,20 @@ object UpdateManager {
         val replacement = remoteByLooseKey[looseKey].orEmpty().firstOrNull { candidate ->
             "$looseKey|${candidate.goodsPrice}|${candidate.goodsMemo}" !in localKeys
         }
-        val label = statusLabel(local.goodsStatus)
+        val status = local.goodsStatus
 
         val details = mutableListOf<String>()
         if (replacement == null) {
-            details.add("$label 굿즈가 원본 데이터에서 삭제되었습니다")
+            details.add(ChangeText.removed(status))
         } else {
             if (local.goodsPrice != replacement.goodsPrice)
-                details.add("가격: ${local.goodsPrice} → ${replacement.goodsPrice}")
+                details.add(ChangeText.change(ChangeText.Field.PRICE, local.goodsPrice, replacement.goodsPrice))
             if (local.goodsMemo != replacement.goodsMemo)
-                details.add("메모: ${local.goodsMemo.ifBlank { "없음" }} → ${replacement.goodsMemo.ifBlank { "없음" }}")
+                details.add(ChangeText.change(ChangeText.Field.MEMO, local.goodsMemo, replacement.goodsMemo))
             if (local.goodsUrl != replacement.goodsUrl && !isImageFormatOnlyChange(local.goodsUrl, replacement.goodsUrl))
-                details.add("이미지가 변경되었습니다")
-            if (details.isEmpty()) details.add("굿즈 정보가 변경되었습니다")
-            details.add("$label 상태가 초기화되었습니다")
+                details.add(IMAGE_CHANGED)
+            if (details.isEmpty()) details.add(ChangeText.info)
+            details.add(ChangeText.reset(status))
         }
         val detail = details.joinToString("\n")
 
@@ -542,9 +560,34 @@ object UpdateManager {
     private inline fun <reified T> parseRemoteList(json: String, fileName: String): List<T> {
         val type = object : TypeToken<List<T>>() {}.type
         val list: List<T>? = Gson().fromJson(json, type)
-        if (list.isNullOrEmpty()) throw IllegalStateException("$fileName 이 비어 있어 동기화를 건너뜁니다")
+        if (list.isNullOrEmpty()) throw IllegalStateException(tr(R.string.update_empty_file, fileName))
         return list
     }
+
+    /**
+     * 굿즈 데이터 번역표(wuwa-goods-data/i18n/{en,ja,zh}.json)를 받아 filesDir/i18n 에 둔다.
+     * 저장소의 i18n 폴더가 바뀌었을 때만 받고, 받은 글이 번역표가 아니면 저장하지 않는다.
+     */
+    private fun updateTranslations() {
+        val prefs = App.appContext.getSharedPreferences("wowa_prefs", Context.MODE_PRIVATE)
+        // 바뀐 시각을 모르면(깃허브 호출 제한 등) 이번에는 받지 않는다. 그냥 받으면 그럴 때마다 세 언어 표를 다 다시 받는다.
+        val lastModified = getFileLastModified("rhecpev", "wuwa-goods-data", "i18n") ?: return
+        if (lastModified == prefs.getString(I18N_PREFS_KEY, "")) return
+        val dir = java.io.File(App.appContext.filesDir, com.example.wowagoodsproject.i18n.DataTr.DIR).apply { mkdirs() }
+        for (lang in com.example.wowagoodsproject.i18n.DataTr.LANGS) {
+            val text = fetchJson("https://raw.githubusercontent.com/rhecpev/wuwa-goods-data/refs/heads/main/i18n/$lang.json")
+            val ok = runCatching { com.google.gson.JsonParser.parseString(text).asJsonObject.has("version") }.getOrDefault(false)
+            if (!ok) throw IllegalStateException("i18n/$lang.json 형식이 아닙니다")
+            val tmp = java.io.File(dir, "$lang.json.tmp")
+            tmp.writeText(text)
+            val target = java.io.File(dir, "$lang.json")
+            if (!tmp.renameTo(target)) { target.writeText(text); tmp.delete() }
+        }
+        prefs.edit().putString(I18N_PREFS_KEY, lastModified).apply()
+        com.example.wowagoodsproject.i18n.DataTr.reload()
+    }
+
+    private const val I18N_PREFS_KEY = "i18n_last_modified"
 
     private fun fetchJson(urlStr: String): String {
         android.util.Log.d("UpdateManager", "fetchJson: $urlStr")

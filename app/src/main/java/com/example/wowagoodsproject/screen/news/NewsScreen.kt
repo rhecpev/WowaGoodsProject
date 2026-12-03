@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.screen.news
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+import com.example.wowagoodsproject.i18n.DataTr
+
 import com.example.wowagoodsproject.navigation.TopBarAction
 import com.example.wowagoodsproject.db.character.CharaEntity
 import com.example.wowagoodsproject.component.GoodsFilterDialog
@@ -109,33 +113,33 @@ fun NewsScreen(
             // 앱 전체 기준: 팝업도 둥근 모서리 없이 각지게.
             shape = RectangleShape,
             onDismissRequest = { showClearDialog = false },
-            title = { Text("소식 전체 삭제") },
-            text = { Text("소식 ${news.size}개를 모두 삭제할까요?") },
+            title = { Text(tr(R.string.news_clear_all)) },
+            text = { Text(tr(R.string.news_clear_q, news.size)) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.deleteAll()
                     showClearDialog = false
-                }) { Text("삭제") }
+                }) { Text(tr(R.string.common_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { showClearDialog = false }) { Text("취소") }
+                TextButton(onClick = { showClearDialog = false }) { Text(tr(R.string.common_cancel)) }
             }
         )
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopBar(
-            title = "소식",
+            title = tr(R.string.common_news),
             onBack = onNavigateBack,
             actions = {
                 if (news.isNotEmpty()) {
                     TopBarAction(
                         icon = Icons.Default.FilterList,
-                        contentDescription = "필터",
+                        contentDescription = tr(R.string.common_filter),
                         onClick = { showFilterDialog = true },
                         active = charaFilter != null || categoryFilter != null
                     )
-                    TextButton(onClick = { showClearDialog = true }) { Text("전체 삭제") }
+                    TextButton(onClick = { showClearDialog = true }) { Text(tr(R.string.common_delete_all)) }
                 }
             }
         )
@@ -154,12 +158,12 @@ fun NewsScreen(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = "새로운 소식이 없습니다",
+                        text = tr(R.string.news_empty),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(AppStyles.paddingSmall))
                     Text(
-                        text = "선호 캐릭터의 신규 굿즈와 보유·구매예정 굿즈의 변경 사항이 여기에 쌓입니다",
+                        text = tr(R.string.news_empty_msg),
                         style = AppStyles.textCardSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -171,7 +175,7 @@ fun NewsScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "조건에 맞는 소식이 없습니다",
+                    text = tr(R.string.news_no_match),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -230,7 +234,7 @@ private fun NewsCard(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = if (isChanged) "변경 확인 필요" else "신규 굿즈",
+                    text = if (isChanged) tr(R.string.news_needs_check) else tr(R.string.notif_new_goods),
                     style = AppStyles.textCardSmall,
                     fontWeight = FontWeight.Bold,
                     color = accent
@@ -245,7 +249,7 @@ private fun NewsCard(
                 IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "소식 삭제",
+                        contentDescription = tr(R.string.news_delete),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -274,18 +278,18 @@ private fun NewsCard(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = news.newsChara,
+                        text = DataTr.chara(news.newsChara),
                         style = AppStyles.textCardTitle,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = news.newsCategory,
+                        text = DataTr.category(news.newsCategory),
                         style = AppStyles.textCardSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = news.newsSeries,
+                        text = DataTr.series(news.newsSeries),
                         style = AppStyles.textCardSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
@@ -293,14 +297,14 @@ private fun NewsCard(
                     )
                     if (news.newsPrice.isNotBlank()) {
                         Text(
-                            text = news.newsPrice,
+                            text = DataTr.price(news.newsPrice),
                             style = AppStyles.textCardSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
-                TextButton(onClick = onGoClick) { Text("바로가기") }
+                TextButton(onClick = onGoClick) { Text(tr(R.string.changed_go)) }
             }
 
             // 변경 소식은 같은 카드 아랫줄에 무엇이 바뀌었는지 적는다.
@@ -323,7 +327,7 @@ private fun NewsCard(
                         onClick = onRestore,
                         shape = RectangleShape,
                         modifier = Modifier.align(Alignment.End)
-                    ) { Text("이전 상태로 되돌리기", fontWeight = FontWeight.Bold) }
+                    ) { Text(tr(R.string.changed_restore), fontWeight = FontWeight.Bold) }
                 }
             }
         }

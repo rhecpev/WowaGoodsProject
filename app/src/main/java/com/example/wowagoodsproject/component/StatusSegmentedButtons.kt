@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -36,9 +39,9 @@ fun StatusSegmentedButtons(
     showPending: Boolean = true
 ) {
     val options = listOfNotNull(
-        GoodsStatus.NOT_GOTTEN to "미보유",
-        if (showPending) GoodsStatus.PENDING to "구매예정" else null,
-        GoodsStatus.GOTTEN to "보유"
+        GoodsStatus.NOT_GOTTEN to tr(R.string.common_status_none),
+        if (showPending) GoodsStatus.PENDING to tr(R.string.common_status_pending) else null,
+        GoodsStatus.GOTTEN to tr(R.string.common_status_gotten)
     )
     Column(modifier = modifier.fillMaxWidth().selectableGroup()) {
         Row(modifier = Modifier.fillMaxWidth()) {

@@ -1,0 +1,70 @@
+# ===== 굿즈 상세 (GoodsDetailDialog · SetGoodsDetailDialog) =====
+detail_edit_purchase | 구매 정보 수정 | Edit purchase info | 購入情報を編集 | 编辑购买信息
+detail_mark_pending | 구매예정으로 표시 | Mark as planned | 購入予定にする | 标记为待购
+detail_to_pending | 구매예정으로 | Mark planned | 購入予定に | 设为待购
+detail_delete_title | 굿즈를 삭제할까요? | Delete this item? | このグッズを削除しますか？ | 要删除这个周边吗？
+detail_delete_text | 삭제한 굿즈는 되돌릴 수 없습니다. | Deleted items can't be restored. | 削除したグッズは元に戻せません。 | 删除后无法恢复。
+detail_status_title | 보유 상태 | Status | 所持状態 | 拥有状态
+detail_change_added | 파일에만 있어 새로 추가돼요 | Only in the file, will be added | ファイルにのみあるため追加されます | 仅在文件中，将被添加
+detail_change_removed | 파일에 없어 삭제돼요 | Not in the file, will be removed | ファイルにないため削除されます | 文件中没有，将被删除
+detail_change_quantity | 수량이 %1$d개 → %2$d개로 바뀌어요 | Quantity changes %1$d → %2$d | 数量が%1$d個 → %2$d個に変わります | 数量从%1$d个变为%2$d个
+detail_change_status_ro | %1$s → %2$s로 바뀌어요 | Changes %1$s → %2$s | %1$s → %2$sに変わります | 从%1$s变为%2$s
+detail_change_status_euro | %1$s → %2$s으로 바뀌어요 | Changes %1$s → %2$s | %1$s → %2$sに変わります | 从%1$s变为%2$s
+detail_go_series | 시리즈로 이동 | Go to series | シリーズへ移動 | 前往系列
+detail_goods_info | 굿즈 정보 | Goods info | グッズ情報 | 周边信息
+detail_quantity | 수량 | Quantity | 数量 | 数量
+detail_edit_this | 이 굿즈 수정 | Edit this item | このグッズを編集 | 编辑此周边
+detail_delete_this | 이 굿즈 삭제 | Delete this item | このグッズを削除 | 删除此周边
+detail_quantity_minus | 수량 줄이기 | Decrease quantity | 数量を減らす | 减少数量
+detail_quantity_plus | 수량 늘리기 | Increase quantity | 数量を増やす | 增加数量
+detail_quantity_input | 수량 입력 | Enter quantity | 数量を入力 | 输入数量
+detail_quantity_suffix | 개 | pcs | 個 | 个
+detail_quantity_range | 1~%1$d개 | 1–%1$d | 1〜%1$d個 | 1~%1$d个
+detail_purchase_info | 구매 정보 | Purchase info | 購入情報 | 购买信息
+detail_store | 구입처 | Store | 購入先 | 购买渠道
+detail_purchase_date | 구매일 | Purchase date | 購入日 | 购买日期
+detail_receive_date | 수령예정일 | Expected arrival | 受取予定日 | 预计收货日
+detail_undecided | 미정 | Not set | 未定 | 未定
+detail_shipping | 배송 | Shipping | 配送 | 配送
+detail_before_shipping | 배송 전 | Not shipped | 発送前 | 未发货
+detail_shipping_since | 배송 중 (%1$s~) | Shipping (since %1$s) | 配送中（%1$s〜） | 配送中（%1$s起）
+detail_start_shipping | 오늘 배송 시작 | Shipped today | 今日発送 | 今天已发货
+detail_cancel_shipping | 배송 취소 | Undo shipping | 発送を取り消す | 取消发货
+detail_set_goods | 세트 굿즈 | Set | セットグッズ | 套装周边
+detail_set_summary | 구성품 %1$d개 · %2$d/%1$d 보유 | %1$d items · %2$d/%1$d owned | セット内容%1$d点 · %2$d/%1$d所持 | 共%1$d件 · 已拥有%2$d/%1$d
+detail_set_view | 세트 구성품 보기 | View set items | セット内容を見る | 查看套装内容
+set_pending_n | 구성품 %1$d개 구매예정 | Plan all %1$d items | セット内容%1$d点を購入予定に | 将%1$d件设为待购
+set_bulk_change | 구성품 %1$d개 일괄 변경 | Change all %1$d items | セット内容%1$d点を一括変更 | 批量修改%1$d件
+set_tap_left | 왼쪽 구성품을 누르면 여기서 보유 상태를 바꿀 수 있어요 | Tap an item on the left to change its status here | 左のアイテムを押すとここで所持状態を変えられます | 点击左侧的周边即可在此修改拥有状态
+set_tap_below | 아래 구성품을 누르면 여기서 보유 상태를 바꿀 수 있어요 | Tap an item below to change its status here | 下のアイテムを押すとここで所持状態を変えられます | 点击下方的周边即可在此修改拥有状态
+set_items_n | 구성품 %1$d | Items %1$d | セット内容 %1$d | 套装内容 %1$d
+
+# ===== 필터 (GoodsFilterDialog) =====
+filter_chara_search | 캐릭터 이름 검색 | Search characters | キャラ名で検索 | 搜索角色
+filter_series_search | 시리즈 검색 | Search series | シリーズを検索 | 搜索系列
+filter_category_search | 카테고리 검색 | Search categories | カテゴリーを検索 | 搜索分类
+filter_clear | 필터 해제 | Clear filter | フィルター解除 | 清除筛选
+common_no_results | 검색 결과가 없습니다 | No results | 検索結果がありません | 没有搜索结果
+common_selected | 선택됨 | Selected | 選択中 | 已选
+common_not_selected | 선택 안 됨 | Not selected | 未選択 | 未选
+common_favorite_chara | 선호 캐릭터 | Favorite character | お気に入りキャラ | 收藏角色
+
+# ===== 다중 선택 (MultiSelect) =====
+multi_end | 다중 선택 끝내기 | Exit multi-select | 複数選択を終了 | 退出多选
+multi_start | 다중 선택 | Multi-select | 複数選択 | 多选
+multi_n_selected | %1$d개 선택됨 | %1$d selected | %1$d個選択中 | 已选%1$d个
+multi_tap_to_select_nl | 굿즈를 눌러\n선택하세요 | Tap goods\nto select | グッズを押して\n選択 | 点击周边\n进行选择
+multi_tap_to_select | 굿즈를 눌러 선택하세요 | Tap goods to select | グッズを押して選択してください | 点击周边进行选择
+multi_deselect_all | 선택 해제 | Deselect all | 選択解除 | 取消全选
+multi_select_all | 전체 선택 | Select all | すべて選択 | 全选
+multi_done_gotten | %1$d개를 보유로 바꿨습니다 | Marked %1$d as owned | %1$d個を所持にしました | 已将%1$d个设为已拥有
+multi_done_not_gotten | %1$d개를 미보유로 바꿨습니다 | Marked %1$d as not owned | %1$d個を未所持にしました | 已将%1$d个设为未拥有
+multi_done_pending | %1$d개를 구매예정으로 바꿨습니다 | Marked %1$d as planned | %1$d個を購入予定にしました | 已将%1$d个设为待购
+
+# ===== 구매 정보 입력 (PurchaseInfoDialog) =====
+purchase_input_title | 구매 정보 입력 | Purchase info | 購入情報を入力 | 填写购买信息
+purchase_apply | 적용 | Apply | 適用 | 应用
+purchase_apply_to_n | 고른 %1$d개 굿즈에 적용됩니다 | Applies to %1$d selected items | 選んだ%1$d個のグッズに適用されます | 将应用到已选的%1$d个周边
+purchase_store_input | 구입처 입력 | Enter store | 購入先を入力 | 输入购买渠道
+purchase_pick_date | 날짜 선택 | Pick a date | 日付を選択 | 选择日期
+purchase_clear_label | %1$s 지우기 | Clear %1$s | %1$sをクリア | 清除%1$s

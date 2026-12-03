@@ -1,7 +1,11 @@
 package com.example.wowagoodsproject
 
+import com.example.wowagoodsproject.i18n.tr
+
 import androidx.compose.ui.graphics.RectangleShape
 import com.example.wowagoodsproject.component.WhatsNewDialog
+import com.example.wowagoodsproject.component.GuidePromptDialog
+import com.example.wowagoodsproject.component.UserGuide
 import com.example.wowagoodsproject.component.ReleaseNotes
 import kotlinx.coroutines.flow.MutableStateFlow
 import android.content.Intent
@@ -41,6 +45,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    // 앱 언어: 고른 언어 하나를 여기서 입힌다(모든 Android 버전).
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.example.wowagoodsproject.i18n.AppLocale.wrap(newBase))
+    }
+
     // 구매예정/소식 알림을 띄우려면 Android 13 이상에서 알림 권한이 필요하다.
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -72,6 +81,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 언어가 바뀌어 다시 만들어졌을 수 있으니 문구·데이터 번역 캐시를 비운다.
+        com.example.wowagoodsproject.i18n.AppLocale.invalidate()
         // 업데이트하고 나면 받아 둔 APK 는 필요 없다.
         AppUpdater.cleanup(this)
         // 설치를 기다리던 APK 가 있으면 먼저 그 '설치' 창을 띄운다(새 버전 알림으로 켠 경우에도 다시 받지 않게).
@@ -85,7 +96,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val context = LocalContext.current
-            var themeMode by remember { mutableIntStateOf(App.getThemeMode()) }
+            // '시스템' 테마는 없앴다. 처음이거나 예전에 시스템을 골랐으면 지금 기기 설정으로 라이트·다크를 정해 저장한다.
+            val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+            var themeMode by remember {
+                val resolved = AppTheme.resolveSaved(App.getThemeMode(), systemDark).id
+                if (resolved != App.getThemeMode()) App.setThemeMode(resolved)
+                mutableIntStateOf(resolved)
+            }
             val appTheme = AppTheme.fromId(themeMode)
 
             WowaGoodsProjectTheme(theme = appTheme) {
@@ -96,6 +113,8 @@ class MainActivity : ComponentActivity() {
                 val updateState by AppUpdater.state.collectAsState()
                 val showUpdateDialog = updateState !is AppUpdater.State.Idle
                 var showWhatsNew by remember { mutableStateOf(false) }
+                // 처음 설치했을 때 한 번 띄우는 사용 가이드 안내
+                var showGuidePrompt by remember { mutableStateOf(false) }
                 val updateProgress by UpdateManager.progress.collectAsState()
                 val isUpdating by UpdateManager.showProgress.collectAsState()
                 val scope = rememberCoroutineScope()
@@ -108,13 +127,15 @@ class MainActivity : ComponentActivity() {
                         // 첫 설치면 '달라진 점' 을 보여 줄 필요가 없으니 본 것으로 둔다.
                         if (isFirstInstall) ReleaseNotes.markSeen(context)
                         else showWhatsNew = ReleaseNotes.shouldShow(context)
+                        // 첫 설치면 사용 가이드를 안내한다(첫 데이터 받기에 실패해 다시 '첫 설치'가 돼도 한 번만).
+                        showGuidePrompt = isFirstInstall && UserGuide.shouldPrompt(context)
                         if (isFirstInstall) {
                             try {
                                 UpdateManager.runFullUpdate()
                             } catch (e: Exception) {
                                 android.util.Log.e("MainActivity", "첫 데이터 받기 실패: ${e.message}")
                                 withContext(Dispatchers.Main) {
-                                    Toast.makeText(context, "데이터를 받지 못했습니다. 마이페이지에서 수동 업데이트를 눌러 주세요", Toast.LENGTH_LONG).show()
+                                    Toast.makeText(context, tr(R.string.common_first_data_failed), Toast.LENGTH_LONG).show()
                                 }
                             }
                         }
@@ -143,6 +164,21 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                // 사용 가이드 안내: 첫 데이터 받기와 새 버전 안내가 끝난 뒤에 띄운다.
+                if (isReady && appUpdateChecked && showGuidePrompt && !showUpdateDialog && !isUpdating) {
+                    val closeGuidePrompt = {
+                        UserGuide.markPrompted(context)
+                        showGuidePrompt = false
+                    }
+                    GuidePromptDialog(
+                        onOpen = {
+                            closeGuidePrompt()
+                            UserGuide.open(context)
+                        },
+                        onDismiss = closeGuidePrompt
+                    )
+                }
+
                 if (isReady) {
                     val target by openTarget.collectAsState()
                     MainScreen(
@@ -156,7 +192,7 @@ class MainActivity : ComponentActivity() {
                     // 수동 업데이트(UpdateWorker)가 도는 동안에는 화면을 막고 진행률을 띄운다. 오전 5시 업데이트는 띄우지 않는다.
                     if (isUpdating) {
                         ProgressDialog(
-                            title = "데이터 업데이트 중",
+                            title = tr(R.string.common_data_updating),
                             fraction = updateProgress.fraction,
                             icon = Icons.Default.Sync,
                             label = updateProgress.label
@@ -205,7 +241,7 @@ private fun StartupScreen(
             Spacer(modifier = Modifier.height(40.dp))
             if (showProgress) {
                 ProgressPanel(
-                    title = "데이터 업데이트 중",
+                    title = tr(R.string.common_data_updating),
                     fraction = fraction,
                     label = label,
                     modifier = Modifier.fillMaxWidth()
@@ -224,7 +260,7 @@ private fun StartupScreen(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "준비 중...",
+                    text = tr(R.string.common_preparing),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

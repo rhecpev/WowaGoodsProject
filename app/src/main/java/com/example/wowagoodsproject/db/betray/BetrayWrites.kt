@@ -215,7 +215,8 @@ suspend fun BetrayDao.reorderFavorites(genreId: Int, names: List<String>) {
 suspend fun BetrayDao.saveSeries(genreId: Int, oldName: String?, newName: String, newImage: String?, newIcon: String?, newDate: String? = null): Boolean {
     val name = newName.trim()
     // '미분류'는 시리즈를 비운 굿즈를 묶는 이름이라 등록 시리즈로 쓰면 두 묶음이 섞인다.
-    if (name.isEmpty() || name.equals(com.example.wowagoodsproject.screen.betray.NO_SERIES, ignoreCase = true)) return false
+    if (name.isEmpty() || name.equals(com.example.wowagoodsproject.screen.betray.NO_SERIES, ignoreCase = true) ||
+        com.example.wowagoodsproject.screen.fan.isNoSeriesName(name)) return false
     val old = oldName?.trim()?.takeIf { it.isNotEmpty() }
     val oldImages = mutableListOf<String>()
     val ok = App.betrayDatabase.withTransaction {

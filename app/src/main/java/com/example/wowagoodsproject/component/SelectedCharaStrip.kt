@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+import com.example.wowagoodsproject.i18n.DataTr
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -78,14 +82,14 @@ fun SelectedCharaStrip(
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f)),
                 contentAlignment = Alignment.Center
             ) {
-                Text("고른 캐릭터가 여기에 모여요", style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr(R.string.strip_empty), style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(modifier = Modifier.height(BAR_SPACE))
             return@Column
         }
         LazyRow(
             state = state,
-            modifier = Modifier.fillMaxWidth().height(STRIP_HEIGHT).semantics { contentDescription = "고른 캐릭터" },
+            modifier = Modifier.fillMaxWidth().height(STRIP_HEIGHT).semantics { contentDescription = tr(R.string.strip_desc) },
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(vertical = 4.dp)
         ) {
@@ -104,11 +108,11 @@ fun SelectedCharaStrip(
                                 .background(MaterialTheme.colorScheme.inverseSurface),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Default.Close, contentDescription = "$name 빼기", tint = MaterialTheme.colorScheme.inverseOnSurface, modifier = Modifier.size(12.dp))
+                            Icon(Icons.Default.Close, contentDescription = tr(R.string.strip_remove, DataTr.chara(name)), tint = MaterialTheme.colorScheme.inverseOnSurface, modifier = Modifier.size(12.dp))
                         }
                     }
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(name, style = AppStyles.textCardSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(DataTr.chara(name), style = AppStyles.textCardSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

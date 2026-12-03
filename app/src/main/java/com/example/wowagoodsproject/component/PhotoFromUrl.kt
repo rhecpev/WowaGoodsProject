@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -57,8 +60,8 @@ suspend fun downloadImageToCache(context: Context, url: String): Uri = withConte
             setRequestProperty("User-Agent", "Mozilla/5.0 (Android) WuwaGoods")
         }
         val code = conn.responseCode
-        if (code !in 200..299) throw IllegalStateException("사진을 받지 못했습니다 (응답 $code)")
-        if (conn.contentLengthLong > MAX_IMAGE_BYTES) throw IllegalStateException("사진이 너무 큽니다 (20MB 까지)")
+        if (code !in 200..299) throw IllegalStateException(tr(R.string.photo_url_failed_code, code))
+        if (conn.contentLengthLong > MAX_IMAGE_BYTES) throw IllegalStateException(tr(R.string.photo_too_big))
         conn.inputStream.use { input ->
             target.outputStream().use { out ->
                 val buf = ByteArray(64 * 1024)
@@ -67,7 +70,7 @@ suspend fun downloadImageToCache(context: Context, url: String): Uri = withConte
                     val n = input.read(buf)
                     if (n < 0) break
                     total += n
-                    if (total > MAX_IMAGE_BYTES) throw IllegalStateException("사진이 너무 큽니다 (20MB 까지)")
+                    if (total > MAX_IMAGE_BYTES) throw IllegalStateException(tr(R.string.photo_too_big))
                     out.write(buf, 0, n)
                 }
             }
@@ -75,11 +78,11 @@ suspend fun downloadImageToCache(context: Context, url: String): Uri = withConte
         // 웹페이지 주소처럼 사진이 아닌 것을 받았으면 알린다.
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(target.absolutePath, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IllegalStateException("사진 주소가 아닙니다. 사진을 길게 눌러 '이미지 주소 복사'로 받은 주소를 넣어 주세요")
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IllegalStateException(tr(R.string.photo_not_image_url))
         Uri.fromFile(target)
     } catch (e: Exception) {
         target.delete()
-        throw if (e is IllegalStateException) e else IllegalStateException("사진을 받지 못했습니다 (${e.message ?: "인터넷 연결을 확인해 주세요"})")
+        throw if (e is IllegalStateException) e else IllegalStateException(tr(R.string.photo_url_failed, e.message ?: tr(R.string.appupd_check_internet)))
     } finally {
         // 성공·실패 모두 연결을 끊는다(실패 응답이면 열린 채로 남지 않게).
         conn?.disconnect()
@@ -117,7 +120,7 @@ fun PhotoUrlDialog(onPicked: (Uri) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         shape = RectangleShape,
         onDismissRequest = { if (!loading) onDismiss() },
-        title = { Text("URL 로 사진 넣기") },
+        title = { Text(tr(R.string.photo_url_title)) },
         text = {
             // 가로 화면처럼 낮으면 미리보기를 줄이고, 그래도 넘치면 창 안에서 스크롤(버튼이 밀려나지 않게)
             val previewHeight = minOf(180f, androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.3f).dp
@@ -128,7 +131,7 @@ fun PhotoUrlDialog(onPicked: (Uri) -> Unit, onDismiss: () -> Unit) {
                 com.example.wowagoodsproject.component.UnderlineTextField(
                     value = url,
                     onValueChange = { url = it; error = null; previewUrl = null },
-                    label = { Text("사진 주소") },
+                    label = { Text(tr(R.string.photo_url_label)) },
                     placeholder = { Text("https://…") },
                     leadingIcon = { Icon(Icons.Default.Link, contentDescription = null) },
                     singleLine = true,
@@ -136,7 +139,7 @@ fun PhotoUrlDialog(onPicked: (Uri) -> Unit, onDismiss: () -> Unit) {
                     supportingText = {
                         when {
                             error != null -> Text(error!!)
-                            url.isNotBlank() && !valid -> Text("https:// 로 시작하는 주소를 넣어 주세요")
+                            url.isNotBlank() && !valid -> Text(tr(R.string.photo_url_https))
                         }
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
@@ -150,7 +153,7 @@ fun PhotoUrlDialog(onPicked: (Uri) -> Unit, onDismiss: () -> Unit) {
                         enabled = !loading,
                         shape = RectangleShape,
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("미리보기") }
+                    ) { Text(tr(R.string.photo_preview)) }
                 }
                 if (valid && previewUrl != null) {
                     Box(
@@ -159,7 +162,7 @@ fun PhotoUrlDialog(onPicked: (Uri) -> Unit, onDismiss: () -> Unit) {
                     ) {
                         Image(
                             painter = rememberAsyncImagePainter(previewUrl),
-                            contentDescription = "사진 미리보기",
+                            contentDescription = tr(R.string.photo_preview_desc),
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxSize().padding(6.dp)
                         )
@@ -168,7 +171,7 @@ fun PhotoUrlDialog(onPicked: (Uri) -> Unit, onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { load() }, enabled = valid && !loading) { Text("불러오기") } },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !loading) { Text("취소") } }
+        confirmButton = { TextButton(onClick = { load() }, enabled = valid && !loading) { Text(tr(R.string.photo_load)) } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !loading) { Text(tr(R.string.common_cancel)) } }
     )
 }

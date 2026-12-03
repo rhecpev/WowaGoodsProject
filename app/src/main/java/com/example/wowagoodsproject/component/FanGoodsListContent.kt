@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -22,7 +25,7 @@ fun FanGoodsListContent(
     contentPadding: PaddingValues = PaddingValues(0.dp)
 ) {
     if (goods.isEmpty()) {
-        EmptyState(icon = Icons.Outlined.Palette, title = "2차창작 굿즈가 없습니다")
+        EmptyState(icon = Icons.Outlined.Palette, title = tr(R.string.empty_fan_goods))
         return
     }
 
@@ -39,6 +42,7 @@ fun FanGoodsListContent(
                         rowItems.forEach { item ->
                             Box(modifier = Modifier.weight(1f)) {
                                 GoodsGridItem(
+                                    official = false,
                                     imgPath = item.imgPath,
                                     series = item.series,
                                     chara = item.chara,
@@ -66,6 +70,7 @@ fun FanGoodsListContent(
             LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
                 itemsIndexed(goods) { index, item ->
                     GoodsListItem(
+                        official = false,
                         imgPath = item.imgPath,
                         series = item.series,
                         chara = item.chara,

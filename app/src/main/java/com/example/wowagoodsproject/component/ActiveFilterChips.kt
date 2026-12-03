@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+import com.example.wowagoodsproject.i18n.DataTr
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -36,18 +40,18 @@ fun ActiveFilterChips(
             InputChip(
                 selected = true,
                 onClick = filter.onRemove,
-                label = { Text(filter.label, maxLines = 1) },
+                label = { Text(DataTr.any(filter.label), maxLines = 1) },
                 trailingIcon = {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "${filter.label} 필터 해제",
+                        contentDescription = tr(R.string.filter_chip_clear, DataTr.any(filter.label)),
                         modifier = Modifier.size(InputChipDefaults.IconSize)
                     )
                 }
             )
         }
         if (onClearAll != null && filters.size > 1) {
-            TextButton(onClick = onClearAll) { Text("모두 해제") }
+            TextButton(onClick = onClearAll) { Text(tr(R.string.filter_clear_all)) }
         }
     }
 }

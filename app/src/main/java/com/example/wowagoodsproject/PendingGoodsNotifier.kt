@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.i18n.DataTr
+
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -34,7 +37,7 @@ import kotlin.math.roundToLong
  */
 object PendingGoodsNotifier {
 
-    private const val CHANNEL_ID = "receive_overdue"
+    internal const val CHANNEL_ID = "receive_overdue"
     private const val PREFS = "receive_overdue"
 
     /** "알림키|회차" 목록. 회차는 지금까지 알린 가장 늦은 3일 묶음 번호. */
@@ -175,13 +178,13 @@ object PendingGoodsNotifier {
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
                 PackageManager.PERMISSION_GRANTED
 
-    private fun ensureChannel(context: Context) {
+    internal fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "구매예정 굿즈 알림",
+            tr(R.string.notif_pending_channel),
             NotificationManager.IMPORTANCE_DEFAULT
-        ).apply { description = "수령예정일이 지났거나 배송 시작 후 일주일이 지났는데 아직 구매예정인 굿즈를 알려 줍니다" }
+        ).apply { description = tr(R.string.notif_pending_channel_desc) }
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
@@ -209,17 +212,17 @@ object PendingGoodsNotifier {
 
         val (title, detail) = when (alert.kind) {
             Kind.RECEIVE ->
-                "${goods.displayName()} 굿즈가 수령예정일을 지났습니다." to "수령예정일 ${goods.receiveDate}"
+                tr(R.string.notif_pending_overdue, goods.displayName()) to tr(R.string.notif_pending_receive, goods.receiveDate)
             Kind.SHIPPING ->
-                "${goods.displayName()} 굿즈가 배송 시작 후 일주일이 지났습니다." to "배송 시작 ${goods.shippingDate}"
+                tr(R.string.notif_pending_week, goods.displayName()) to tr(R.string.notif_pending_shipped, goods.shippingDate)
         }
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             // 배신 굿즈는 어느 장르인지 앞에 붙인다.
-            .setContentText(listOf(alert.genreName, goods.series, detail).filter { it.isNotBlank() }.joinToString(" · "))
+            .setContentText(listOf(alert.genreName, DataTr.series(goods.series, goods is GoodsEntity), detail).filter { it.isNotBlank() }.joinToString(" · "))
             .setContentIntent(openGoods)
-            .addAction(0, "이 굿즈 알림 받지 않기", muteIntent)
+            .addAction(0, tr(R.string.notif_pending_mute), muteIntent)
             .setAutoCancel(true)
             .build()
         return try {
@@ -230,8 +233,12 @@ object PendingGoodsNotifier {
         }
     }
 
-    private fun GoodsItem.displayName(): String =
-        listOf(chara, category).filter { it.isNotBlank() }.joinToString(" ").ifEmpty { series }
+    /** 공식 굿즈만 종류·시리즈를 번역한다. 비공식·배신 굿즈는 직접 적은 글이라 캐릭터 이름만 번역한다. */
+    private fun GoodsItem.displayName(): String {
+        val official = this is GoodsEntity
+        return listOf(DataTr.chara(chara), DataTr.category(category, official)).filter { it.isNotBlank() }.joinToString(" ")
+            .ifEmpty { DataTr.series(series, official) }
+    }
 
     private fun GoodsItem.target(): OpenTarget = when (this) {
         is BetrayGoodsEntity -> OpenTarget.BetrayGoods(goodsId)

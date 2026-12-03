@@ -1,0 +1,67 @@
+# ===== 웹 배신 굿즈 (BetrayScreens) · 편집 창 (EditDialogs) =====
+web_betray_summary | 장르 <b>%1$d</b>개 · 명조가 아닌 다른 장르의 굿즈를 장르별로 따로 모아 둡니다 | <b>%1$d</b> fandoms · Keep goods from fandoms other than WuWa, per fandom | ジャンル<b>%1$d</b>個 · 鳴潮以外のジャンルのグッズをジャンルごとに集めます | <b>%1$d</b>个圈子 · 按圈子分别收集鸣潮以外的周边
+web_betray_restore_title | 백업 파일에서 배신 굿즈만 합쳐 불러옵니다 | Merge only other fandom goods from a backup file | バックアップファイルからほかのジャンルのグッズだけ合わせて読み込みます | 仅从备份文件合并导入其他圈子的周边
+web_restore_from_file | 파일에서 복구 | Restore from file | ファイルから復元 | 从文件恢复
+web_genre_count | <b>%1$d</b>개 장르 | <b>%1$d</b> fandoms | <b>%1$d</b>ジャンル | <b>%1$d</b>个圈子
+web_reorder_done | 순서 바꾸기 끝 | Done reordering | 並べ替え終了 | 完成排序
+web_reorder | 순서 바꾸기 | Reorder | 並べ替え | 调整顺序
+web_view_mode | 보기 방식 | View | 表示方法 | 视图
+web_betray_empty | 배신 굿즈가 없습니다 | No other fandom goods | ほかのジャンルのグッズがありません | 没有其他圈子的周边
+web_betray_empty_msg | 오른쪽 위 '장르 추가'로 장르를 만들거나, 앱 백업을 '파일에서 복구'로 불러오세요 | Create a fandom with "Add fandom" at the top right, or load an app backup with "Restore from file" | 右上の「ジャンルを追加」でジャンルを作るか、アプリのバックアップを「ファイルから復元」で読み込んでください | 请点击右上角“添加圈子”创建圈子，或通过“从文件恢复”导入应用备份
+web_up | 위로 | Move up | 上へ | 上移
+web_down | 아래로 | Move down | 下へ | 下移
+web_unnamed_genre | 이름 없는 장르 | Unnamed fandom | 名前のないジャンル | 未命名圈子
+web_owned_ratio | %1$d/%2$d 보유 | %1$d/%2$d owned | %1$d/%2$d 所持 | 已拥有 %1$d/%2$d
+web_edit_name | %1$s 편집 | Edit %1$s | %1$sを編集 | 编辑%1$s
+web_genre_pending_suffix | · 구매예정 %1$d | · %1$d planned | · 購入予定 %1$d | · 待购 %1$d
+web_genre_header_summary | 굿즈 <b>%1$d</b>개 · 보유 <b>%2$d</b>개 · 구매예정 <b>%3$d</b>개 | <b>%1$d</b> goods · <b>%2$d</b> owned · <b>%3$d</b> planned | グッズ<b>%1$d</b>個 · 所持<b>%2$d</b>個 · 購入予定<b>%3$d</b>個 | 周边<b>%1$d</b>个 · 已拥有<b>%2$d</b>个 · 待购<b>%3$d</b>个
+web_genre_manage | 장르 관리 | Manage fandom | ジャンル管理 | 圈子管理
+web_series_manage | 시리즈 관리 | Manage series | シリーズ管理 | 系列管理
+web_export_genre_only | 이 장르만 추출 | Export this fandom only | このジャンルだけ書き出す | 仅导出此圈子
+web_import_to_genre | 이 장르로 데이터 입력 | Import into this fandom | このジャンルにデータを読み込む | 导入到此圈子
+web_genre_export_title | '%1$s' 장르만 추출 | Export fandom "%1$s" only | ジャンル「%1$s」だけ書き出す | 仅导出圈子“%1$s”
+web_search_in_genre | 이 장르에서 찾기 | Search this fandom | このジャンルで探す | 在此圈子中搜索
+web_goods_count | <b>%1$d</b>개 굿즈 | <b>%1$d</b> goods | <b>%1$d</b>個のグッズ | <b>%1$d</b>个周边
+web_change_filter_or_query | 왼쪽 필터나 검색어를 바꿔 보세요 | Try changing the filters or search on the left | 左のフィルターや検索語を変えてみてください | 试试修改左侧的筛选或搜索词
+web_betray_add_goods_hint | 오른쪽 위 '굿즈 등록'으로 사진과 함께 등록하세요 | Add goods with photos via "Add goods" at the top right | 右上の「グッズを登録」で写真と一緒に登録してください | 请点击右上角“添加周边”并附上图片
+web_clear | 해제 | Clear | 解除 | 清除
+web_chara_list | 캐릭터 목록 | Characters | キャラ一覧 | 角色列表
+web_official_fan_counts | 공식 %1$d · 비공식 %2$d | Official %1$d · Unofficial %2$d | 公式 %1$d · 非公式 %2$d | 官方 %1$d · 非官方 %2$d
+web_to_fav | 선호로 | Add to favorites | お気に入りに | 设为收藏
+web_chara_name | 캐릭터 이름 | Character name | キャラ名 | 角色名
+web_people_count | <b>%1$d</b>명 | <b>%1$d</b> | <b>%1$d</b>人 | <b>%1$d</b>人
+web_fav_order | 선호 순서 | Favorite order | お気に入りの順番 | 收藏顺序
+web_chara_not_found | 찾는 캐릭터가 없습니다 | No matching characters | 該当するキャラがいません | 没有找到角色
+web_betray_chara_empty_msg | 굿즈에 적은 캐릭터와 직접 추가한 캐릭터가 여기에 나와요 | Characters from your goods and ones you added appear here | グッズに入れたキャラと、自分で追加したキャラがここに表示されます | 周边中填写的角色和自己添加的角色会显示在这里
+web_chara_unfav_name | %1$s 선호 해제 | Remove %1$s from favorites | %1$sのお気に入り解除 | 取消收藏%1$s
+web_chara_fav_name | %1$s 선호로 | Add %1$s to favorites | %1$sをお気に入りに | 收藏%1$s
+web_fav_order_note | 위에 있을수록 먼저 보이고, 대표 사진도 앞 캐릭터 굿즈로 고릅니다. | Characters higher up show first, and cover photos are picked from their goods first. | 上にあるほど先に表示され、代表写真も前のキャラのグッズから選びます。 | 越靠前越先显示，封面图也优先选取靠前角色的周边。
+web_fav_order_saved | 선호 순서를 저장했습니다 | Favorite order saved | お気に入りの順番を保存しました | 已保存收藏顺序
+web_owned_chara_facet | 보유 굿즈 캐릭터 | Characters in owned goods | 所持グッズのキャラ | 已拥有周边的角色
+web_no_pending_goods | 구매예정 굿즈가 없습니다 | No planned goods | 購入予定グッズはありません | 没有待购周边
+web_no_owned_goods | 보유한 굿즈가 없습니다 | No owned goods | 所持しているグッズはありません | 没有已拥有的周边
+web_photo_open_failed | 사진을 열 수 없습니다 | Can't open the photo | 写真を開けません | 无法打开图片
+web_icon_make_failed | 아이콘을 만들지 못했습니다 | Couldn't create the icon | アイコンを作成できませんでした | 无法生成图标
+web_genre_saved | 장르를 고쳤습니다 | Fandom updated | ジャンルを編集しました | 已修改圈子
+web_genre_created | 장르를 만들었습니다 | Fandom created | ジャンルを作成しました | 已创建圈子
+web_bg_hint | 배경을 넣으면 가운데가 아이콘이 됩니다. 아이콘을 눌러 다른 사진이나 위치·크기를 고를 수 있어요. | With a background, its center becomes the icon. Tap the icon to pick another photo or adjust position and size. | 背景を入れると中央がアイコンになります。アイコンを押すと別の写真や位置・サイズを選べます。 | 添加背景后，其中心将作为图标。点击图标可选择其他图片或调整位置和大小。
+web_genre_delete_q | '%1$s' 장르를 지울까요? | Delete fandom "%1$s"? | ジャンル「%1$s」を削除しますか？ | 要删除圈子“%1$s”吗？
+web_genre_delete_text | 이 장르의 굿즈 %1$d개와 캐릭터·시리즈·사진이 모두 지워집니다. 되돌릴 수 없어요. | All %1$d goods, characters, series and photos in this fandom will be deleted. This can't be undone. | このジャンルのグッズ%1$d個とキャラ・シリーズ・写真がすべて削除されます。元に戻せません。 | 此圈子的%1$d个周边以及角色、系列、图片将全部删除，无法恢复。
+web_genre_deleted | 장르를 지웠습니다 | Fandom deleted | ジャンルを削除しました | 已删除圈子
+web_series_saved | 시리즈를 고쳤습니다 | Series updated | シリーズを編集しました | 已修改系列
+web_series_registered | 시리즈를 등록했습니다 | Series added | シリーズを登録しました | 已添加系列
+web_series_rename_note | 이름을 바꾸면 이 시리즈 굿즈의 시리즈 이름도 함께 바뀝니다 | Renaming also updates the series name in its goods | 名前を変えるとこのシリーズのグッズのシリーズ名も変わります | 改名后，该系列周边中的系列名也会一起更改
+web_date_clear | 날짜 지우기 | Clear date | 日付をクリア | 清除日期
+web_series_date_hint | 날짜를 비우면 이 시리즈 굿즈 중 가장 최근 등록일을 보입니다. | If empty, the most recent date among its goods is shown. | 日付を空にすると、このシリーズのグッズのうち最新の登録日を表示します。 | 日期留空时，显示该系列周边中最近的添加日期。
+web_series_deleted | 시리즈를 지웠습니다 | Series deleted | シリーズを削除しました | 已删除系列
+web_chara_added | 캐릭터를 추가했습니다 | Character added | キャラを追加しました | 已添加角色
+web_chara_saved | 캐릭터를 고쳤습니다 | Character updated | キャラを編集しました | 已修改角色
+web_photo_make_failed | 사진을 만들지 못했습니다 | Couldn't create the photo | 写真を作成できませんでした | 无法生成图片
+web_chara_delete_text | 이름과 사진만 지워집니다. 굿즈는 그대로이고, 굿즈에 이 이름이 있으면 캐릭터 탭에 계속 나옵니다. | Only the name and photo are deleted. Goods stay, and the name still appears in the Characters tab if goods use it. | 名前と写真だけ削除されます。グッズはそのままで、グッズにこの名前があればキャラタブに表示され続けます。 | 仅删除名称和图片。周边保持不变，若周边中有该名称，仍会显示在角色标签中。
+web_chara_deleted | 캐릭터를 지웠습니다 | Character deleted | キャラを削除しました | 已删除角色
+web_series_manage_note | 등록한 시리즈는 아이콘·배경·날짜가 보입니다. 굿즈에만 적힌 시리즈를 눌러 등록할 수도 있어요. | Added series show an icon, background and date. Tap a series that only appears in goods to add it. | 登録したシリーズはアイコン・背景・日付が表示されます。グッズにだけ書かれたシリーズを押して登録することもできます。 | 已添加的系列会显示图标、背景和日期。点击仅出现在周边中的系列即可添加。
+web_series_registered_date | 등록함 · %1$s | Added · %1$s | 登録済み · %1$s | 已添加 · %1$s
+web_series_registered_short | 등록함 | Added | 登録済み | 已添加
+web_series_goods_only | 굿즈에만 적힘 | Only in goods | グッズにのみ記載 | 仅在周边中
+web_series_goods_n | · 굿즈 %1$d개 | · %1$d goods | · グッズ%1$d個 | · %1$d个周边
+web_no_series | 시리즈가 없습니다 | No series | シリーズがありません | 没有系列

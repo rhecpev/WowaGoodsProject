@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.i18n.DataTr
+
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -31,7 +34,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 object NewsNotifier {
 
     // 채널 id 는 예전(신규 굿즈만 알리던) 것을 그대로 써서 사용자가 바꾼 채널 설정을 유지한다.
-    private const val CHANNEL_ID = "new_goods"
+    internal const val CHANNEL_ID = "new_goods"
     // 굿즈 알림(0~7,000,000 대)·업데이트 알림(Int.MAX_VALUE - 1)과 겹치지 않는 번호. PendingIntent 요청 코드로도 쓴다.
     private const val NOTIFICATION_ID = Int.MAX_VALUE - 2
     /** 3.0 까지 쓰던 번호 */
@@ -69,7 +72,7 @@ object NewsNotifier {
                 ?.filter { it.id == LEGACY_NOTIFICATION_ID && it.tag != null }
                 ?.forEach { manager.cancel(it.tag, it.id) }
         }
-        val me = Person.Builder().setName("나").build()
+        val me = Person.Builder().setName(tr(R.string.notif_me)).build()
         val shortcutIds = mutableListOf<String>()
         var shown = false
 
@@ -77,7 +80,7 @@ object NewsNotifier {
             val names = name.split(",").map { it.trim() }
             val imageUrl = charas.firstOrNull { it.charaNm in names && it.charaUrl.isNotEmpty() }?.charaUrl
             val icon = imageUrl?.let { loadIcon(context, it) }
-            val person = Person.Builder().setName(name).setIcon(icon).build()
+            val person = Person.Builder().setName(DataTr.chara(name)).setIcon(icon).build()
 
             // 알림 왼쪽 아이콘을 캐릭터 얼굴로 바꾸려면 대화 알림이어야 하고, 대화 알림에는 바로가기가 필요하다.
             val shortcutId = "news_chara_$name"
@@ -85,7 +88,7 @@ object NewsNotifier {
                 ShortcutManagerCompat.pushDynamicShortcut(
                     context,
                     ShortcutInfoCompat.Builder(context, shortcutId)
-                        .setShortLabel(name)
+                        .setShortLabel(DataTr.chara(name))
                         .setLongLived(true)
                         .setPerson(person)
                         .apply { if (icon != null) setIcon(icon) }
@@ -136,7 +139,7 @@ object NewsNotifier {
      */
     private fun ownersOf(chara: String, favorites: Set<String>): List<String> {
         val names = chara.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-        return names.filter { it in favorites }.ifEmpty { listOf(chara.ifBlank { "굿즈" }) }
+        return names.filter { it in favorites }.ifEmpty { listOf(chara.ifBlank { tr(R.string.common_goods) }) }
     }
 
     /**
@@ -145,17 +148,17 @@ object NewsNotifier {
      */
     private fun messageOf(items: List<NewsEntity>): String {
         items.singleOrNull()?.let { item ->
-            val label = if (item.type == NewsType.NEW_GOODS) "신규 굿즈" else "굿즈 변경"
-            return listOf(label, item.newsSeries, item.newsCategory).filter { it.isNotBlank() }.joinToString(" · ")
+            val label = if (item.type == NewsType.NEW_GOODS) tr(R.string.notif_new_goods) else tr(R.string.notif_changed_goods)
+            return listOf(label, DataTr.series(item.newsSeries), DataTr.category(item.newsCategory)).filter { it.isNotBlank() }.joinToString(" · ")
         }
         val newCount = items.count { it.type == NewsType.NEW_GOODS }
         val changedCount = items.size - newCount
         val countText = when {
-            changedCount == 0 -> "신규 굿즈 ${newCount}개"
-            newCount == 0 -> "굿즈 변경 ${changedCount}개"
-            else -> "신규 ${newCount}개 · 변경 ${changedCount}개"
+            changedCount == 0 -> tr(R.string.notif_new_n, newCount)
+            newCount == 0 -> tr(R.string.notif_changed_n, changedCount)
+            else -> tr(R.string.notif_new_changed_n, newCount, changedCount)
         }
-        val categories = items.map { it.newsCategory }.filter { it.isNotBlank() }.distinct()
+        val categories = items.map { DataTr.category(it.newsCategory) }.filter { it.isNotBlank() }.distinct()
         val summary = listOf(countText, categories.joinToString(", "))
             .filter { it.isNotEmpty() }.joinToString(" · ")
 
@@ -163,12 +166,12 @@ object NewsNotifier {
         val lines = items.take(MAX_LINES).map { item ->
             val tag = when {
                 !mixed -> ""
-                item.type == NewsType.NEW_GOODS -> "[신규] "
-                else -> "[변경] "
+                item.type == NewsType.NEW_GOODS -> tr(R.string.notif_tag_new) + " "
+                else -> tr(R.string.notif_tag_changed) + " "
             }
-            tag + listOf(item.newsSeries, item.newsCategory).filter { it.isNotBlank() }.joinToString(" · ")
+            tag + listOf(DataTr.series(item.newsSeries), DataTr.category(item.newsCategory)).filter { it.isNotBlank() }.joinToString(" · ")
         }.filter { it.isNotBlank() }
-        val more = if (items.size > MAX_LINES) listOf("외 ${items.size - MAX_LINES}개") else emptyList()
+        val more = if (items.size > MAX_LINES) listOf(tr(R.string.notif_more, items.size - MAX_LINES)) else emptyList()
         return (listOf(summary) + lines + more).joinToString("\n")
     }
 
@@ -191,13 +194,13 @@ object NewsNotifier {
         null
     }
 
-    private fun ensureChannel(context: Context) {
+    internal fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "소식 알림",
+            tr(R.string.notif_news_channel),
             NotificationManager.IMPORTANCE_DEFAULT
-        ).apply { description = "선호 캐릭터 신규 굿즈나 보유·구매예정 굿즈의 변경이 소식에 추가되면 알려 줍니다" }
+        ).apply { description = tr(R.string.notif_news_channel_desc) }
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 }

@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+import com.example.wowagoodsproject.i18n.DataTr
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
@@ -33,7 +37,7 @@ fun ExportPreviewSheet(
     selection: ExportSelection = ExportSelection.ALL,
     onSelectionChange: (ExportSelection) -> Unit = {}
 ) {
-    WizardScreen(title = "추출할 데이터 확인", onDismiss = onDismiss) {
+    WizardScreen(title = tr(R.string.export_confirm_title), onDismiss = onDismiss) {
         if (preview == null) {
             WizardWideHeader()
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -56,10 +60,10 @@ fun ExportPreviewSheet(
         }
         val steps = kinds.map {
             when (it) {
-                ExportStep.Summary -> "담기는 내용"
+                ExportStep.Summary -> tr(R.string.export_summary_step)
                 ExportStep.Favorites -> STEP_FAVORITES
-                ExportStep.Goods -> if (betray.isEmpty()) STEP_GOODS else "명조 굿즈"
-                is ExportStep.Genre -> "${it.review.genreName} 굿즈"
+                ExportStep.Goods -> STEP_GOODS
+                is ExportStep.Genre -> tr(R.string.import_genre_goods, it.review.genreName)
             }
         }
         var step by remember { mutableIntStateOf(0) }
@@ -82,23 +86,23 @@ fun ExportPreviewSheet(
                 ExportStep.Goods -> checked.containsAll(allCharas)
                 is ExportStep.Genre -> betrayChecked[k.review.genreId].orEmpty().containsAll(reviewCharas(k.review.goods))
             },
-            finishLabel = if (warn) "그래도 추출하기" else "이대로 추출하기",
+            finishLabel = if (warn) tr(R.string.export_anyway) else tr(R.string.export_go),
             finishColors = if (warn) ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error) else ButtonDefaults.buttonColors(),
             onFinish = onExport
         ) {
             when (val k = kinds[step]) {
                 ExportStep.Favorites -> {
-                    StepTitle("명조", "선호 캐릭터", betray = false)
+                    StepTitle(tr(R.string.common_wuwa), tr(R.string.common_favorite_chara), betray = false)
                     FavoritesReviewStep(
                         favorites = preview.favorites.map { it to preview.avatars[it].orEmpty() },
                         note = null,
-                        confirmText = "이 선호 캐릭터 목록이 맞아요",
+                        confirmText = tr(R.string.import_fav_ok),
                         checked = favoritesOk,
                         onCheck = { favoritesOk = it }
                     )
                 }
                 ExportStep.Goods -> {
-                    StepTitle("명조", "굿즈", betray = false)
+                    StepTitle(tr(R.string.common_wuwa), tr(R.string.common_goods), betray = false)
                     GoodsReviewStep(
                         goods = preview.reviewGoods,
                         avatars = preview.avatars,
@@ -110,7 +114,7 @@ fun ExportPreviewSheet(
                 is ExportStep.Genre -> {
                     val id = k.review.genreId
                     val mine = betrayChecked[id].orEmpty()
-                    StepTitle("배신 굿즈", "${k.review.genreName} 굿즈", betray = true)
+                    StepTitle(tr(R.string.common_betray_goods), tr(R.string.import_genre_goods, k.review.genreName), betray = true)
                     // 장르마다 다른 단계라 캐릭터 선택·검색이 섞이지 않게 장르 번호로 묶는다.
                     key(id) {
                         GoodsReviewStep(
@@ -147,49 +151,49 @@ private fun ColumnScope.SummaryStep(
             if (selection.includeWuwa && preview.goodsDataMissing) {
                 item {
                     Warning(
-                        "굿즈 데이터가 ${preview.officialTotal}개뿐입니다. 데이터를 다 받지 못한 것 같아요. " +
-                                "수동 업데이트를 한 뒤 보유 현황을 확인하고 추출하세요."
+                        tr(R.string.export_few_goods, preview.officialTotal)
+                                
                     )
                 }
             }
             if (preview.isEmpty) {
                 item {
-                    Warning("보유·구매예정 굿즈, 2차창작, 선호 캐릭터가 하나도 없어요. 이 백업을 불러와도 되살릴 기록이 없습니다.")
+                    Warning(tr(R.string.export_empty_warning))
                 }
             }
             if (!selection.includeWuwa) item {
-                SummaryRow("명조", "담지 않음", "")
+                SummaryRow(tr(R.string.common_wuwa), tr(R.string.export_not_included), "")
             }
             if (selection.includeWuwa) item {
                 SummaryRow(
-                    "공식 굿즈",
-                    "보유 ${preview.officialGotten} · 구매예정 ${preview.officialPending}",
+                    tr(R.string.export_official_goods),
+                    tr(R.string.import_owned_pending, preview.officialGotten, preview.officialPending),
                     ""
                 )
             }
             if (selection.includeWuwa) item {
                 SummaryRow(
-                    "비공식",
-                    "${preview.fanTotal}개",
+                    tr(R.string.common_unofficial),
+                    tr(R.string.common_count, preview.fanTotal),
                     buildString {
-                        append("보유 ${preview.fanGotten} · 구매예정 ${preview.fanPending}")
-                        if (preview.photoCount > 0) append(" · 사진 ${preview.photoCount}장 (${StorageCleaner.formatBytes(preview.photoBytes)})")
+                        append(tr(R.string.import_owned_pending, preview.fanGotten, preview.fanPending))
+                        if (preview.photoCount > 0) append(" " + tr(R.string.export_photos_size, preview.photoCount, StorageCleaner.formatBytes(preview.photoBytes)))
                     }
                 )
             }
             if (selection.includeWuwa) item {
                 SummaryRow(
-                    "선호 캐릭터",
-                    "${preview.favorites.size}명",
-                    preview.favorites.joinToString(", ").ifEmpty { "없음" }
+                    tr(R.string.common_favorite_chara),
+                    tr(R.string.common_n_people, preview.favorites.size),
+                    preview.favorites.joinToString(", ") { DataTr.chara(it) }.ifEmpty { tr(R.string.common_none) }
                 )
             }
             if (genres.isNotEmpty()) {
                 item {
                     SummaryRow(
-                        "배신 굿즈",
-                        "${preview.betrayGoods}개",
-                        if (preview.betrayGenres == 0) "담지 않음" else "장르 ${preview.betrayGenres}개 · 보유 ${preview.betrayGotten}"
+                        tr(R.string.common_betray_goods),
+                        tr(R.string.common_count, preview.betrayGoods),
+                        if (preview.betrayGenres == 0) tr(R.string.export_not_included) else tr(R.string.export_genres_owned, preview.betrayGenres, preview.betrayGotten)
                     )
                 }
                 item {
@@ -198,9 +202,9 @@ private fun ColumnScope.SummaryStep(
             } else if (preview.betrayGenres > 0) {
                 item {
                     SummaryRow(
-                        "배신 굿즈",
-                        "${preview.betrayGoods}개",
-                        "장르 ${preview.betrayGenres}개 · 보유 ${preview.betrayGotten}"
+                        tr(R.string.common_betray_goods),
+                        tr(R.string.common_count, preview.betrayGoods),
+                        tr(R.string.export_genres_owned, preview.betrayGenres, preview.betrayGotten)
                     )
                 }
             }
@@ -269,17 +273,17 @@ private fun GenreSelection(
                 selected = picked == null,
                 onClick = { onSelectionChange(ExportSelection.ALL) },
                 shape = SegmentedButtonDefaults.itemShape(0, 2, androidx.compose.foundation.shape.RoundedCornerShape(0.dp))
-            ) { Text("전체 추출") }
+            ) { Text(tr(R.string.export_all)) }
             SegmentedButton(
                 selected = picked != null,
                 // 처음 고를 때는 명조만 체크된 채로 시작한다.
                 onClick = { if (picked == null) onSelectionChange(ExportSelection(includeWuwa = true, genreIds = emptySet())) },
                 shape = SegmentedButtonDefaults.itemShape(1, 2, androidx.compose.foundation.shape.RoundedCornerShape(0.dp))
-            ) { Text("장르 선택") }
+            ) { Text(tr(R.string.export_pick_genres)) }
         }
         Text(
-            text = if (picked == null) "명조 데이터와 배신 굿즈 모든 장르를 담습니다. 불러오면 배신 굿즈 전체가 이 파일 것으로 바뀝니다."
-            else "체크한 것만 담습니다. 불러오면 같은 이름 장르는 바뀌고, 없는 장르는 더해지며, 다른 장르는 그대로입니다.",
+            text = if (picked == null) tr(R.string.export_all_desc)
+            else tr(R.string.export_pick_desc),
             style = AppStyles.textCardSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 6.dp)
@@ -299,8 +303,8 @@ private fun GenreSelection(
             ) {
                 Checkbox(checked = selection.includeWuwa, onCheckedChange = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("명조", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                Text("공식·비공식·선호 캐릭터", style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr(R.string.common_wuwa), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text(tr(R.string.export_wuwa_contents), style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             genres.forEach { g ->
                 val checked = g.genreId in picked
@@ -318,13 +322,13 @@ private fun GenreSelection(
                     Checkbox(checked = checked, onCheckedChange = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(g.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    Text("굿즈 ${g.goods}개", style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr(R.string.export_goods_n, g.goods), style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (picked.isEmpty()) {
                 Text(
-                    if (selection.includeWuwa) "장르를 하나도 고르지 않으면 배신 굿즈는 담지 않습니다(불러와도 배신 굿즈는 그대로)."
-                    else "담을 것을 하나 이상 체크하세요.",
+                    if (selection.includeWuwa) tr(R.string.export_no_genre_hint)
+                    else tr(R.string.export_check_one),
                     style = AppStyles.textCardSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

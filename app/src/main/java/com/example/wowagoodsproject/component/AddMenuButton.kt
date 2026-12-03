@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -26,17 +29,17 @@ fun AddMenuButton(onGoods: () -> Unit, onSeries: (() -> Unit)?) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { if (onSeries == null) onGoods() else open = true }) {
-            Icon(Icons.Default.Add, contentDescription = "추가", tint = MaterialTheme.colorScheme.primary)
+            Icon(Icons.Default.Add, contentDescription = tr(R.string.common_add), tint = MaterialTheme.colorScheme.primary)
         }
         if (onSeries != null) {
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 DropdownMenuItem(
-                    text = { Text("굿즈") },
+                    text = { Text(tr(R.string.common_goods)) },
                     leadingIcon = { Icon(Icons.Outlined.Redeem, contentDescription = null) },
                     onClick = { open = false; onGoods() }
                 )
                 DropdownMenuItem(
-                    text = { Text("시리즈") },
+                    text = { Text(tr(R.string.common_series)) },
                     leadingIcon = { Icon(Icons.Outlined.CollectionsBookmark, contentDescription = null) },
                     onClick = { open = false; onSeries() }
                 )

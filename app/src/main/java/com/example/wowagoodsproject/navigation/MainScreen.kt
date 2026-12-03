@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.navigation
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import com.example.wowagoodsproject.OpenTarget
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.first
@@ -90,12 +93,12 @@ fun MainScreen(
     val seriesSelectedSeries by seriesViewModel.selectedSeries.collectAsState()
     val myPageCurrentSection by myPageViewModel.currentSection.collectAsState()
     val unreadNewsCount by myPageViewModel.unreadNewsCount.collectAsState()
+    val myPageNeedsAttention by myPageViewModel.needsAttention.collectAsState()
     // 하단(가로 화면은 왼쪽) 메뉴를 숨기는 화면들. 캐릭터의 굿즈 화면에서는 공식 시리즈 화면처럼 메뉴를 남겨 둔다.
     val isInSubScreen = myPageCurrentSection != null ||
             currentRoute?.startsWith("fan_add") == true ||
             currentRoute?.startsWith("fan_edit") == true ||
             currentRoute == "patch_notes" ||
-            currentRoute == "release_notes" ||
             currentRoute == "news" ||
             currentRoute == "betray"
     val navBackground = MaterialTheme.colorScheme.surface
@@ -210,7 +213,7 @@ fun MainScreen(
     fun openGoodsFrom(route: String, focus: GoodsFocus) {
         if (seriesViewModel.seriesList.value.none { it.seriesNm == focus.series }) {
             // 원본 데이터에서 시리즈가 없어진 경우. 기록은 그대로 남는다.
-            Toast.makeText(context, "시리즈를 찾을 수 없습니다", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, tr(R.string.series_not_found), Toast.LENGTH_SHORT).show()
             return
         }
         // 화면을 띄운 채로 탭을 옮기면 마이페이지 탭 상태에 그 화면까지 저장돼,
@@ -319,7 +322,6 @@ fun MainScreen(
                         pendingListModeViewModel = pendingListModeViewModel,
                         onThemeChange = { currentOnThemeChange(it) },
                         onNavigateToPatchNotes = { navController.navigate("patch_notes") },
-                        onNavigateToReleaseNotes = { navController.navigate("release_notes") },
                         onNavigateToChangedGoods = {
                             // 새로 열 때마다 미처리만 보이는 처음 상태로 연다.
                             changedGoodsViewModel.setProcessFilter(ProcessFilter.TODO)
@@ -353,9 +355,6 @@ fun MainScreen(
                         onNavigateBack = { navController.popBackStack() },
                         initialSeries = entry.arguments?.getString("series").orEmpty()
                     )
-                }
-                composable("release_notes") {
-                    com.example.wowagoodsproject.screen.mypage.ReleaseNotesScreen(onNavigateBack = { navController.popBackStack() })
                 }
                 composable("patch_notes") {
                     PatchNotesScreen(onNavigateBack = { navController.popBackStack() })
@@ -436,11 +435,13 @@ fun MainScreen(
                             icon = {
                                 BadgedBox(
                                     badge = {
-                                        // 마이페이지 탭에만 안 읽은 소식 개수를 띄운다.
+                                        // 마이페이지 탭: 안 읽은 소식 개수, 없으면 확인할 것(미처리 변경·날짜 지난 구매예정)이 있을 때 빨간 점.
                                         if (item.route == BottomNavItem.MyPage.route && unreadNewsCount > 0) {
                                             Badge {
                                                 Text(if (unreadNewsCount > 99) "99+" else "$unreadNewsCount")
                                             }
+                                        } else if (item.route == BottomNavItem.MyPage.route && myPageNeedsAttention) {
+                                            Badge()
                                         }
                                     }
                                 ) {
@@ -520,11 +521,13 @@ fun MainScreen(
                                 icon = {
                                     BadgedBox(
                                         badge = {
-                                            // 마이페이지 탭에만 안 읽은 소식 개수를 띄운다.
+                                            // 마이페이지 탭: 안 읽은 소식 개수, 없으면 확인할 것(미처리 변경·날짜 지난 구매예정)이 있을 때 빨간 점.
                                             if (item.route == BottomNavItem.MyPage.route && unreadNewsCount > 0) {
                                                 Badge {
                                                     Text(if (unreadNewsCount > 99) "99+" else "$unreadNewsCount")
                                                 }
+                                            } else if (item.route == BottomNavItem.MyPage.route && myPageNeedsAttention) {
+                                                Badge()
                                             }
                                         }
                                     ) {

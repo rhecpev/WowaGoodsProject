@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import android.os.SystemClock
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -156,7 +159,7 @@ internal fun BetrayCharaList(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        TopBar(title = "캐릭터별", subtitle = subtitle, onBack = onExit, actions = {
+        TopBar(title = tr(R.string.tab_by_chara), subtitle = subtitle, onBack = onExit, actions = {
             TextButton(
                 onClick = onAdd,
                 shape = RectangleShape,
@@ -165,7 +168,7 @@ internal fun BetrayCharaList(
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("캐릭터 추가", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(tr(R.string.chara_add), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             }
         })
         SidePanelLayout(
@@ -174,7 +177,7 @@ internal fun BetrayCharaList(
             panel = {
                 val allChip: @Composable (Modifier) -> Unit = { modifier ->
                     LineTab(
-                        label = "전체",
+                        label = tr(R.string.common_all),
                         count = charas.size,
                         selected = !showFavoriteOnly,
                         onClick = { showFavoriteOnly = false },
@@ -184,7 +187,7 @@ internal fun BetrayCharaList(
                 }
                 val favoriteChip: @Composable (Modifier) -> Unit = { modifier ->
                     LineTab(
-                        label = "선호",
+                        label = tr(R.string.common_fav_short),
                         count = favoriteTotal,
                         selected = showFavoriteOnly,
                         onClick = { showFavoriteOnly = true },
@@ -204,7 +207,7 @@ internal fun BetrayCharaList(
                     SearchField(
                         query = searchQuery,
                         onQueryChange = { searchQuery = it },
-                        placeholder = if (isLandscape) "이름 검색" else "캐릭터 이름 검색"
+                        placeholder = if (isLandscape) tr(R.string.chara_name_search_short) else tr(R.string.filter_chara_search)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     if (isLandscape) {
@@ -222,16 +225,16 @@ internal fun BetrayCharaList(
         ) {
             if (filtered.isEmpty()) {
                 when {
-                    searchQuery.isNotEmpty() -> EmptyState(icon = Icons.Default.SearchOff, title = "'$searchQuery' 검색 결과가 없습니다")
+                    searchQuery.isNotEmpty() -> EmptyState(icon = Icons.Default.SearchOff, title = tr(R.string.search_no_results_query, searchQuery))
                     showFavoriteOnly -> EmptyState(
                         icon = Icons.Default.FavoriteBorder,
-                        title = "선호 캐릭터가 없습니다",
-                        message = "캐릭터 줄의 하트를 눌러 선호 캐릭터로 등록하세요"
+                        title = tr(R.string.review_no_favs),
+                        message = tr(R.string.chara_no_favs_msg)
                     )
                     else -> EmptyState(
                         icon = Icons.Default.SearchOff,
-                        title = "캐릭터가 없습니다",
-                        message = "오른쪽 위 '캐릭터 추가'로 만들거나, 굿즈를 등록할 때 적은 캐릭터가 여기에 모입니다"
+                        title = tr(R.string.chara_empty),
+                        message = tr(R.string.betray_chara_empty_msg)
                     )
                 }
             } else {
@@ -243,7 +246,7 @@ internal fun BetrayCharaList(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    if (showSections) sectionHeader("선호 캐릭터", favoriteCharas.size)
+                    if (showSections) sectionHeader(tr(R.string.common_favorite_chara), favoriteCharas.size)
                     items(shownFavorites, key = { it.name }) { item ->
                         val dragging = dragName == item.name
                         val canReorder = allFavoriteNames.size >= 2
@@ -285,7 +288,7 @@ internal fun BetrayCharaList(
                             )
                         }
                     }
-                    if (showSections) sectionHeader("다른 캐릭터", otherCharas.size)
+                    if (showSections) sectionHeader(tr(R.string.chara_other), otherCharas.size)
                     items(otherCharas, key = { it.name }) { item ->
                         BetrayCharaRow(
                             chara = item,
@@ -314,18 +317,12 @@ private fun ReorderHandle(orderNumber: Int, charaNm: String, modifier: Modifier)
     Row(
         modifier = modifier
             .height(48.dp)
-            .semantics { contentDescription = "$charaNm 순서 ${orderNumber}번, 끌어서 바꾸기" },
+            .semantics { contentDescription = tr(R.string.chara_reorder_desc, charaNm, orderNumber) },
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(Icons.Default.DragHandle, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
-        Text(
-            text = "$orderNumber",
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(min = 22.dp)
-        )
+        // 1·2·3등은 숫자 위에 금·은·동 왕관
+        com.example.wowagoodsproject.component.RankNumber(rank = orderNumber)
     }
 }
 
@@ -418,7 +415,7 @@ private fun BetrayCharaRow(
             IconButton(onClick = onToggleFavorite, modifier = Modifier.size(36.dp)) {
                 Icon(
                     imageVector = if (chara.favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                    contentDescription = if (chara.favorite) "선호 해제" else "선호 캐릭터로 등록",
+                    contentDescription = if (chara.favorite) tr(R.string.chara_unfav) else tr(R.string.chara_fav),
                     tint = if (chara.favorite) AppStyles.colorFavorite else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     modifier = Modifier.size(20.dp)
                 )
@@ -492,27 +489,27 @@ internal fun BetrayMyPage(
                 collection = remember(charas) { charas.associate { it.name to (it.gotten to it.total) } },
                 colors = charaColors,
                 // 배신 굿즈는 공식·2차창작을 함께 센다.
-                title = "선호 캐릭터 수집률"
+                title = tr(R.string.import_fav_collection_rate)
             )
         }
     }
     val pendingRow: @Composable () -> Unit = {
         SettingsRow(
             icon = Icons.Default.ShoppingCart,
-            title = "구매예정 굿즈",
+            title = tr(R.string.common_pending_goods),
             trailing = if (pending > 0) {
-                { StatusPill(text = "${pending}개", color = AppStyles.colorPending) }
+                { StatusPill(text = tr(R.string.common_count, pending), color = AppStyles.colorPending) }
             } else null,
             onClick = { onOpenSection("pending") }
         )
     }
     val editRow: @Composable () -> Unit = {
-        SettingsRow(icon = Icons.Default.Edit, title = "장르 편집", onClick = onEdit)
+        SettingsRow(icon = Icons.Default.Edit, title = tr(R.string.genre_edit), onClick = onEdit)
     }
     val exportRow: @Composable () -> Unit = {
         SettingsRow(
             icon = Icons.Default.FileDownload,
-            title = "데이터 추출",
+            title = tr(R.string.mypage_export),
             showChevron = false,
             onClick = { onLoadExportPreview(); showExport = true }
         )
@@ -520,17 +517,17 @@ internal fun BetrayMyPage(
     val importRow: @Composable () -> Unit = {
         SettingsRow(
             icon = Icons.Default.FileUpload,
-            title = "데이터 입력",
+            title = tr(R.string.mypage_import),
             showChevron = false,
             onClick = onImport
         )
     }
     val switchRow: @Composable () -> Unit = {
-        SettingsRow(icon = Icons.Default.SwapHoriz, title = "다른 장르로", onClick = onExit)
+        SettingsRow(icon = Icons.Default.SwapHoriz, title = tr(R.string.genre_switch), onClick = onExit)
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        TopBar(title = "마이페이지", subtitle = genreName, onBack = onExit)
+        TopBar(title = tr(R.string.mypage_title), subtitle = genreName, onBack = onExit)
         if (isLandscape) {
             // 가로 화면: 요약은 한 줄을 다 쓰고, 나머지는 두 칸씩 나란히(명조 마이페이지와 같다).
             Column(
@@ -560,8 +557,8 @@ internal fun BetrayMyPage(
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 summaryCard()
-                Group(title = "굿즈") { pendingRow() }
-                Group(title = "장르") {
+                Group(title = tr(R.string.common_goods)) { pendingRow() }
+                Group(title = tr(R.string.common_genre)) {
                     editRow()
                     IndentedDivider()
                     exportRow()
@@ -582,11 +579,11 @@ private fun BetraySummaryCard(count: Int, onClick: () -> Unit, gauge: @Composabl
         HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.primary)
         Column(modifier = Modifier.padding(horizontal = 4.dp, vertical = 16.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
-                Text("보유 굿즈", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                Text(tr(R.string.common_owned_goods), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text("$count", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 Spacer(modifier = Modifier.weight(1f))
-                Text("목록 보기", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text(tr(R.string.mypage_view_list), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,

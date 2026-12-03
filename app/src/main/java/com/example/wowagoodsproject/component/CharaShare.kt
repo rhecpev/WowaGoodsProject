@@ -1,5 +1,7 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.R
+
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -23,9 +25,9 @@ data class CharaShares(
     /** '기타' 칸 이름: "감심 외 12명"(가장 많은 캐릭터 외 나머지 수). 한 명뿐이면 그 이름. */
     val othersLabel: String
         get() = when (othersNames.size) {
-            0 -> "기타"
+            0 -> com.example.wowagoodsproject.i18n.tr(com.example.wowagoodsproject.R.string.share_others)
             1 -> othersNames.first()
-            else -> "${othersNames.first()} 외 ${othersNames.size - 1}명"
+            else -> "${othersNames.first()} ${com.example.wowagoodsproject.i18n.tr(com.example.wowagoodsproject.R.string.share_others_suffix, othersNames.size - 1)}"
         }
 }
 

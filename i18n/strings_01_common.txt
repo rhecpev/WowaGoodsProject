@@ -1,0 +1,95 @@
+# 키 | 한국어 | English | 日本語 | 简体中文
+# ===== 공통 =====
+language_title | 언어 | Language | 言語 | 语言
+language_system | 시스템 | System | システム | 跟随系统
+common_filter | 필터 | Filter | フィルター | 筛选
+common_toggle_view | 보기 방식 전환 | Switch view | 表示切替 | 切换视图
+common_news | 소식 | News | お知らせ | 资讯
+common_count | %1$d개 | %1$d | %1$d個 | %1$d个
+common_goods | 굿즈 | Goods | グッズ | 周边
+common_official | 공식 | Official | 公式 | 官方
+common_fan | 비공식 | Unofficial | 非公式 | 非官方
+common_official_n | 공식 (%1$d) | Official (%1$d) | 公式 (%1$d) | 官方 (%1$d)
+common_fan_n | 비공식 (%1$d) | Unofficial (%1$d) | 非公式 (%1$d) | 非官方 (%1$d)
+common_update | 업데이트 | Update | アップデート | 更新
+common_owned_goods | 보유 굿즈 | Owned goods | 所持グッズ | 已拥有周边
+common_pending_goods | 구매예정 굿즈 | Planned goods | 購入予定グッズ | 待购周边
+common_changed_goods | 변경된 굿즈 | Changed goods | 変更されたグッズ | 变更的周边
+common_betray_goods | 배신 굿즈 | Other fandom goods | ほかのジャンルのグッズ | 其他圈子的周边
+common_cancel | 취소 | Cancel | キャンセル | 取消
+common_ok | 확인 | OK | OK | 确定
+common_close | 닫기 | Close | 閉じる | 关闭
+common_save | 저장 | Save | 保存 | 保存
+common_delete | 삭제 | Delete | 削除 | 删除
+common_edit | 수정 | Edit | 編集 | 编辑
+common_add | 추가 | Add | 追加 | 添加
+common_back | 뒤로 | Back | 戻る | 返回
+common_clear | 지우기 | Clear | クリア | 清除
+common_all | 전체 | All | すべて | 全部
+common_none | 없음 | None | なし | 无
+common_character | 캐릭터 | Character | キャラ | 角色
+common_series | 시리즈 | Series | シリーズ | 系列
+common_category | 카테고리 | Category | カテゴリー | 分类
+common_price | 가격 | Price | 価格 | 价格
+common_memo | 메모 | Memo | メモ | 备注
+common_release_date | 발매일 | Release date | 発売日 | 发售日
+common_photo | 사진 | Photo | 写真 | 照片
+common_name | 이름 | Name | 名前 | 名称
+common_set | 세트 | Set | セット | 套装
+common_status_gotten | 보유 | Owned | 所持 | 已拥有
+common_status_pending | 구매예정 | Planned | 購入予定 | 待购
+common_status_none | 미보유 | Not owned | 未所持 | 未拥有
+common_preparing | 준비 중... | Preparing... | 準備中... | 准备中...
+common_data_updating | 데이터 업데이트 중 | Updating data | データ更新中 | 正在更新数据
+common_first_data_failed | 데이터를 받지 못했습니다. 마이페이지에서 수동 업데이트를 눌러 주세요 | Couldn\'t download data. Tap Manual update in My Page. | データを取得できませんでした。マイページの手動アップデートを押してください | 未能获取数据，请在我的页面点击手动更新
+
+# ===== 마이페이지 =====
+mypage_title | 마이페이지 | My Page | マイページ | 我的
+mypage_bypass_on | 수동 업데이트 횟수 제한이 10분간 해제되었습니다 | Manual update limit lifted for 10 minutes | 手動アップデートの回数制限を10分間解除しました | 手动更新次数限制已解除10分钟
+mypage_bypass_left | %1$d번 남았습니다 | %1$d more taps | あと%1$d回 | 还差%1$d次
+mypage_already_updating | 이미 업데이트 중입니다 | Already updating | すでにアップデート中です | 正在更新中
+mypage_manual_limit | 오늘 수동 업데이트 횟수를 초과했습니다 (%1$d회) | Today\'s manual update limit reached (%1$d) | 本日の手動アップデート回数を超えました（%1$d回） | 今日手动更新次数已用完（%1$d次）
+mypage_export | 데이터 추출 | Export data | データ書き出し | 导出数据
+mypage_import | 데이터 입력 | Import data | データ読み込み | 导入数据
+mypage_manual_update | 수동 업데이트 | Manual update | 手動アップデート | 手动更新
+mypage_bypass_running | 횟수 제한 해제 중 (%1$s) | Limit lifted (%1$s) | 回数制限解除中（%1$s） | 次数限制已解除（%1$s）
+mypage_manual_left | %1$d/%2$d | %1$d/%2$d | %1$d/%2$d | %1$d/%2$d
+mypage_history | 업데이트 이력 | Update history | アップデート履歴 | 更新记录
+mypage_last_update | 마지막 업데이트 | Last update | 最終アップデート | 上次更新
+mypage_no_history | 업데이트 이력 없음 | No updates yet | 履歴なし | 暂无更新记录
+mypage_n_changed | %1$d개 변경 | %1$d changed | %1$d件変更 | %1$d项变更
+mypage_up_to_date | 최신 상태 | Up to date | 最新 | 已是最新
+mypage_storage | 용량 정리 | Free up space | 容量の整理 | 清理空间
+mypage_storage_badge | 최대 %1$s 정리 가능 | Up to %1$s | 最大%1$sを整理可能 | 最多可清理%1$s
+mypage_version | 현재 버전 v%1$s | Current version v%1$s | 現在のバージョン v%1$s | 当前版本 v%1$s
+mypage_version_checking | 최신 버전 확인 중... | Checking for updates... | 最新バージョンを確認中... | 正在检查新版本...
+mypage_version_new | 새 버전 v%1$s 이 나왔습니다 | New version v%1$s is available | 新バージョン v%1$s が公開されました | 新版本 v%1$s 已发布
+mypage_version_play | Play 스토어에서 업데이트돼요 | Updates come from the Play Store | Play ストアでアップデートされます | 通过 Play 商店更新
+mypage_guide | 사용 가이드 | User guide | 使い方ガイド | 使用指南
+guide_prompt_title | 처음 오셨네요! | Welcome! | ようこそ! | 欢迎!
+guide_prompt_body | 화면 구성, 굿즈 정리, 구매예정·알림, 백업 방법을 사용 가이드에 모아 두었어요. 지금 볼까요?\n\n나중에 마이페이지 → 앱 정보 → 사용 가이드에서도 볼 수 있어요. | The user guide covers the screens, organizing goods, planned goods and reminders, and backups. Take a look now?\n\nYou can also open it later from My Page → App info → User guide. | 画面の見方、グッズの整理、購入予定と通知、バックアップの方法を使い方ガイドにまとめました。今見ますか?\n\nあとからマイページ → アプリ情報 → 使い方ガイドでも見られます。 | 使用指南介绍了界面、整理周边、待购与提醒以及备份方法。现在看看吗?\n\n之后也可以在 我的 → 应用信息 → 使用指南 中查看。
+guide_prompt_open | 가이드 보기 | Open guide | ガイドを見る | 查看指南
+guide_cannot_open | 브라우저를 열 수 없어요 | Couldn't open a browser | ブラウザを開けません | 无法打开浏览器
+mypage_version_latest | 최신 버전입니다 | You\'re on the latest version | 最新バージョンです | 已是最新版本
+mypage_release_notes | 변경점 | What\'s new | 変更点 | 更新内容
+mypage_theme | 테마 | Theme | テーマ | 主题
+mypage_group_user_data | 유저 데이터 | User data | ユーザーデータ | 用户数据
+mypage_group_app_info | 앱 정보 | App info | アプリ情報 | 应用信息
+mypage_app_notice | 팬이 만든 비영리 비공식 앱입니다. 게임 이름·캐릭터·이미지 등 게임 관련 권리는 Kuro Games에 있습니다. | An unofficial, non-commercial fan-made app. All game-related rights, including the game name, characters and images, belong to Kuro Games. | ファンが作った非営利の非公式アプリです。ゲーム名・キャラ・画像などゲーム関連の権利はKuro Gamesに帰属します。 | 粉丝制作的非营利非官方应用。游戏名称、角色、图片等游戏相关权利归库洛游戏所有。
+mypage_purchase_applied | 구매 정보를 적용했습니다 | Purchase info applied | 購入情報を適用しました | 已应用购买信息
+mypage_shipping_marked | 배송 시작으로 표시했습니다 | Marked as shipped | 発送済みにしました | 已标记为已发货
+mypage_view_list | 목록 보기 | View list | 一覧を見る | 查看列表
+
+# ===== 테마 =====
+theme_system | 시스템 | System | システム | 跟随系统
+theme_light | 라이트 | Light | ライト | 浅色
+theme_dark | 다크 | Dark | ダーク | 深色
+theme_midnight | 미드나잇 | Midnight | ミッドナイト | 午夜
+theme_sepia | 세피아 | Sepia | セピア | 复古
+theme_ocean | 오션 | Ocean | オーシャン | 海洋
+theme_forest | 포레스트 | Forest | フォレスト | 森林
+theme_rose | 로즈 | Rose | ローズ | 玫瑰
+theme_lavender | 라벤더 | Lavender | ラベンダー | 薰衣草
+theme_slate | 슬레이트 | Slate | スレート | 石板
+common_edit_menu | 편집 | Edit | 編集 | 编辑
+summary_receive_date | 수령 예정일 | Expected arrival | 受取予定日 | 预计收货日

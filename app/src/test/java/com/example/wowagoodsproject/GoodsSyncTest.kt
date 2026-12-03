@@ -1,5 +1,12 @@
 package com.example.wowagoodsproject
 
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Before
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
 import com.example.wowagoodsproject.component.GoodsStatus
 import com.example.wowagoodsproject.db.official.GoodsEntity
 import org.junit.Assert.assertEquals
@@ -7,7 +14,15 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+// 화면 문구(tr)·데이터 번역이 앱 컨텍스트를 쓰므로 Robolectric 위에서 돌린다.
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
 class GoodsSyncTest {
+    @Before
+    fun setUpContext() {
+        App.appContext = ApplicationProvider.getApplicationContext()
+    }
+
 
     private fun remote(uid: Int, price: String = "59위안", memo: String = "단품", url: String = "u$uid") = GoodsEntity(
         goodsUid = uid, goodsSeries = "1.0", goodsChara = "감심", goodsCategory = "인형$uid",

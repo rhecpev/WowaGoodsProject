@@ -21,17 +21,36 @@ android {
         minSdk = 24
         targetSdk = 36
         // 업데이트 테스트용 APK 는 명령줄로 버전을 올려 만든다: -PappVersionCode=19 -PappVersionName=3.0.1
-        versionCode = (project.findProperty("appVersionCode") as String?)?.toInt() ?: 19
-        versionName = (project.findProperty("appVersionName") as String?) ?: "3.1"
+        versionCode = (project.findProperty("appVersionCode") as String?)?.toInt() ?: 20
+        versionName = (project.findProperty("appVersionName") as String?) ?: "3.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // 배포 경로별 빌드(flavor).
+    //  - github: 깃허브 릴리즈 APK. 지금까지 깔린 앱과 같은 패키지 이름이라 그대로 덮어 업데이트된다. 앱 자체 업데이트를 쓴다.
+    //  - play: 구글 플레이(AAB). 플레이는 com.example 로 시작하는 이름을 받지 않아 패키지 이름이 다르다(한 번 올리면 못 바꿈).
+    //          업데이트는 플레이가 맡으므로 자체 업데이트·APK 설치 권한·정각 알람 권한이 없다(src/play/AndroidManifest.xml).
+    //  코드 패키지(namespace)는 둘 다 com.example.wowagoodsproject 그대로다.
+    //  테스트: :app:testGithubDebugUnitTest / :app:testPlayDebugUnitTest. 플레이 업로드: :app:bundlePlayRelease
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("github") {
+            dimension = "distribution"
+            buildConfigField("boolean", "SELF_UPDATE", "true")
+        }
+        create("play") {
+            dimension = "distribution"
+            applicationId = "com.wuwagoods.app"
+            buildConfigField("boolean", "SELF_UPDATE", "false")
+        }
+    }
+
     buildTypes {
         release {
-            optimization {
-                enable = false
-            }
+            // R8: 안 쓰는 라이브러리 코드(아이콘 묶음 등)를 지우고 다듬는다. 앱 코드는 keep-rules.pro 로 이름까지 그대로 둔다.
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "keep-rules.pro")
         }
     }
     compileOptions {
@@ -42,6 +61,8 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            // 테스트는 화면 문구를 한국어로 본다(기존 테스트가 한국어 문구를 확인한다). AppLocale 이 이 값을 따른다.
+            all { it.systemProperty("wuwa.test.lang", "ko") }
         }
     }
 }
@@ -52,6 +73,12 @@ kotlin {
 
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+// 베이스라인 프로필은 play 빌드로 만들지만(baselineprofile 모듈), 코드는 두 빌드가 같으므로 결과를 main 에 넣어
+// github 빌드(깃허브 APK)에도 들어가게 한다(src/main/generated/baselineProfiles).
+baselineProfile {
+    mergeIntoMain = true
 }
 
 dependencies {

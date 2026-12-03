@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.screen.fan
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+import com.example.wowagoodsproject.i18n.DataTr
+
 import com.example.wowagoodsproject.component.PickerSplitBody
 import com.example.wowagoodsproject.component.sameContentAs
 import kotlinx.coroutines.launch
@@ -84,7 +88,7 @@ fun FanAddScreen(
         val editMissing by viewModel.editMissing.collectAsState()
         LaunchedEffect(editMissing) {
             if (editMissing) {
-                android.widget.Toast.makeText(context, "지워진 굿즈라 고칠 수 없습니다", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(context, tr(R.string.fan_deleted_cannot_edit), android.widget.Toast.LENGTH_SHORT).show()
                 onNavigateBack()
             }
         }
@@ -128,7 +132,7 @@ fun FanAddScreen(
         com.example.wowagoodsproject.component.DuplicateGoodsDialog(
             duplicates = list,
             onAddAnyway = { duplicates = null; save() },
-            confirmText = if (editGoodsId != null) "그래도 저장" else "그래도 추가",
+            confirmText = if (editGoodsId != null) tr(R.string.dup_save_anyway) else tr(R.string.dup_add_anyway),
             onDismiss = { duplicates = null }
         )
     }
@@ -158,7 +162,7 @@ fun FanAddScreen(
                     key = "fanSeriesFromGoods:$prefill",
                     target = null,
                     prefill = prefill,
-                    subtitle = "비공식",
+                    subtitle = tr(R.string.common_unofficial),
                     photoPrefix = "fan_series_",
                     viewModel = seriesVm,
                     persist = { n, b, i, d -> App.fanDatabase.fanGoodsDao().saveSeries(null, n, b, i, d) },
@@ -170,7 +174,7 @@ fun FanAddScreen(
     }
 
     StepGoodsForm(
-        title = if (editGoodsId != null) "비공식 굿즈 수정" else "비공식 굿즈 등록",
+        title = if (editGoodsId != null) tr(R.string.fan_edit_title) else tr(R.string.fan_add_title),
         startAtSummary = editGoodsId != null,
         hasChanges = if (editGoodsId != null) viewModel.hasEditChanges() else null,
         onLeave = onNavigateBack,
@@ -256,7 +260,7 @@ internal fun PhotoPicker(
             Box {
                 Image(
                     painter = rememberAsyncImagePainter(imageUri),
-                    contentDescription = "선택한 사진",
+                    contentDescription = tr(R.string.fan_selected_photo),
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(8.dp)
@@ -269,10 +273,10 @@ internal fun PhotoPicker(
                         .padding(8.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    PhotoActionButton(Icons.Default.PhotoCamera, "카메라로 다시 찍기", onCamera)
-                    PhotoActionButton(Icons.Default.PhotoLibrary, "갤러리에서 다시 고르기", onGallery)
-                    PhotoActionButton(Icons.Default.Link, "URL 로 다시 넣기", onUrl)
-                    PhotoActionButton(Icons.Default.Close, "사진 지우기", onRemove)
+                    PhotoActionButton(Icons.Default.PhotoCamera, tr(R.string.fan_retake_camera), onCamera)
+                    PhotoActionButton(Icons.Default.PhotoLibrary, tr(R.string.fan_repick_gallery), onGallery)
+                    PhotoActionButton(Icons.Default.Link, tr(R.string.fan_reenter_url), onUrl)
+                    PhotoActionButton(Icons.Default.Close, tr(R.string.fan_remove_photo), onRemove)
                 }
             }
         } else {
@@ -298,27 +302,27 @@ internal fun PhotoPicker(
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "굿즈 사진을 추가하세요",
+                    text = tr(R.string.fan_add_photo),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(onClick = onCamera) {
+                    FilledTonalButton(onClick = onCamera, contentPadding = PHOTO_BUTTON_PADDING) {
                         Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("카메라")
+                        Text(tr(R.string.camera), maxLines = 1, softWrap = false)
                     }
-                    FilledTonalButton(onClick = onGallery) {
+                    FilledTonalButton(onClick = onGallery, contentPadding = PHOTO_BUTTON_PADDING) {
                         Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("갤러리")
+                        Text(tr(R.string.gallery), maxLines = 1, softWrap = false)
                     }
-                    FilledTonalButton(onClick = onUrl) {
+                    FilledTonalButton(onClick = onUrl, contentPadding = PHOTO_BUTTON_PADDING) {
                         Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("URL")
+                        Text("URL", maxLines = 1, softWrap = false)
                     }
                 }
             }
@@ -421,7 +425,7 @@ private fun SelectedCharaChips(
             InputChip(
                 selected = true,
                 onClick = { onRemove(name) },
-                label = { Text(name) },
+                label = { Text(DataTr.chara(name)) },
                 avatar = {
                     Image(
                         painter = rememberAsyncImagePainter(model = url.ifEmpty { null }),
@@ -436,7 +440,7 @@ private fun SelectedCharaChips(
                 trailingIcon = {
                     Icon(
                         Icons.Default.Close,
-                        contentDescription = "$name 빼기",
+                        contentDescription = tr(R.string.strip_remove, DataTr.chara(name)),
                         modifier = Modifier.size(InputChipDefaults.IconSize)
                     )
                 }
@@ -444,7 +448,7 @@ private fun SelectedCharaChips(
         }
         AssistChip(
             onClick = onAdd,
-            label = { Text(if (selected.isEmpty()) "캐릭터 선택" else "추가") },
+            label = { Text(if (selected.isEmpty()) tr(R.string.chara_pick) else tr(R.string.common_add)) },
             leadingIcon = {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize))
             }
@@ -467,24 +471,32 @@ internal fun CategoryPickerDialog(
 ) {
     var search by remember { mutableStateOf("") }
     val query = search.trim()
-    val filtered = categories.filter { it.contains(query, ignoreCase = true) }
-    val canAdd = query.isNotEmpty() && categories.none { it.equals(query, ignoreCase = true) }
+    // 공식 종류와 같은 이름만 번역하고, 직접 적은 종류는 그대로 둔다.
+    val filtered = categories.filter { DataTr.matches(it, DataTr.category(it, false), query) }
+    // 목록에는 공식 종류가 번역돼 보인다('세트' → 'Set'). 보이는 이름 그대로 쳐도 같은 종류로 다뤄야
+    // 영어 이름의 종류가 하나 더 생기거나 '세트' 금지를 피해 가지 않는다.
+    val officialKey = DataTr.categoryKey(query)
+    val canAdd = query.isNotEmpty() && categories.none {
+        it.equals(query, ignoreCase = true) || DataTr.category(it, false).equals(query, ignoreCase = true)
+    }
+    // 공식 종류의 번역이면 한글 이름으로 저장한다(DB 에는 늘 한글 값).
+    val toAdd = officialKey ?: query
 
-    FilterDialogFrame(title = "카테고리", onDismiss = onDismiss, onClear = null) {
+    FilterDialogFrame(title = tr(R.string.common_category), onDismiss = onDismiss, onClear = null) {
         SearchField(
             query = search,
             onQueryChange = { search = it },
-            placeholder = "검색하거나 새 카테고리 입력"
+            placeholder = tr(R.string.category_search_or_new)
         )
         Spacer(modifier = Modifier.height(12.dp))
         if (canAdd) {
-            val blocked = query == CATEGORY_SET
+            val blocked = toAdd == CATEGORY_SET
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.secondaryContainer)
-                    .clickable(enabled = !blocked) { onSelect(query) }
+                    .clickable(enabled = !blocked) { onSelect(toAdd) }
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -496,7 +508,7 @@ internal fun CategoryPickerDialog(
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = if (blocked) "'$query' 는 새로 추가할 수 없습니다" else "'$query' 새로 추가",
+                    text = if (blocked) tr(R.string.category_cannot_add, query) else tr(R.string.category_add_new, query),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = if (blocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSecondaryContainer
@@ -511,7 +523,8 @@ internal fun CategoryPickerDialog(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            scopeGoods = scopeGoods
+            scopeGoods = scopeGoods,
+            label = { DataTr.category(it, false) }
         )
     }
 }
@@ -527,10 +540,10 @@ private fun CharaPickerDialog(
     var search by remember { mutableStateOf("") }
     val filtered = charas
         .sortedWith(compareByDescending<CharaEntity> { it.charaIsFavorite }.thenBy { it.charaNm })
-        .filter { it.charaNm.contains(search.trim(), ignoreCase = true) }
+        .filter { DataTr.matches(it.charaNm, DataTr.chara(it.charaNm), search) }
 
     FilterDialogFrame(
-        title = if (selected.isEmpty()) "캐릭터 선택" else "캐릭터 선택 · ${selected.size}명",
+        title = if (selected.isEmpty()) tr(R.string.chara_pick) else tr(R.string.chara_pick_n, selected.size),
         onDismiss = onDismiss,
         onClear = null
     ) {
@@ -539,7 +552,7 @@ private fun CharaPickerDialog(
         SearchField(
             query = search,
             onQueryChange = { search = it },
-            placeholder = "캐릭터 이름 검색"
+            placeholder = tr(R.string.filter_chara_search)
         )
         // 고른 캐릭터를 검색창 아래 한 줄로(넘치면 옆으로 스크롤)
         com.example.wowagoodsproject.component.SelectedCharaStrip(
@@ -557,7 +570,10 @@ private fun CharaPickerDialog(
             modifier = m
         )
       }, bottom = {
-        Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text("완료") }
+        Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text(tr(R.string.common_done)) }
       })
     }
 }
+
+/** 사진 넣기 버튼 세 개가 좁은 화면·긴 글자(영어 Gallery 등)에서도 한 줄에 들어가게 양옆 여백을 줄인다 */
+private val PHOTO_BUTTON_PADDING = PaddingValues(horizontal = 14.dp, vertical = 8.dp)

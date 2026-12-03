@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.db.betray
 
+import com.example.wowagoodsproject.i18n.tr
+
+import com.example.wowagoodsproject.R
+
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -31,7 +35,7 @@ data class BetrayGenreEntity(
 )
 
 /** 굿즈 종류. 공식 탭과 2차창작 탭을 나눈다. */
-enum class BetrayKind(val label: String) { OFFICIAL("공식"), FAN("2차창작") }
+enum class BetrayKind(val labelRes: Int) { OFFICIAL(R.string.common_official), FAN(R.string.common_fan); val label: String get() = tr(labelRes) }
 
 fun betrayKindOf(name: String?): BetrayKind = BetrayKind.entries.firstOrNull { it.name == name } ?: BetrayKind.FAN
 

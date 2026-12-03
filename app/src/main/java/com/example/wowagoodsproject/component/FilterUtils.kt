@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.tr
+
+import com.example.wowagoodsproject.R
+
 import com.example.wowagoodsproject.db.fan.FanGoodsEntity
 import com.example.wowagoodsproject.db.official.GoodsEntity
 
@@ -7,12 +11,14 @@ import com.example.wowagoodsproject.db.official.GoodsEntity
  * 구매예정 굿즈를 구매 정보로 거르는 필터. 한 번에 하나만 고를 수 있다.
  * 이 순서대로 '전체' 뒤에 놓인다(배송 중 · 배송 전을 앞에).
  */
-enum class PendingInfoFilter(val label: String, val matches: (GoodsItem) -> Boolean) {
-    SHIPPING("배송 중", { it.shippingDate.isNotBlank() }),
-    NOT_SHIPPING("배송 전", { it.shippingDate.isBlank() }),
-    NO_STORE("구입처 미정", { it.purchaseStore.isBlank() }),
-    NO_PURCHASE_DATE("구매일 미정", { it.purchaseDate.isBlank() }),
-    NO_RECEIVE_DATE("수령일 미정", { it.receiveDate.isBlank() })
+enum class PendingInfoFilter(val labelRes: Int, val matches: (GoodsItem) -> Boolean) {
+    SHIPPING(R.string.pending_filter_shipping, { it.shippingDate.isNotBlank() }),
+    NOT_SHIPPING(R.string.pending_filter_not_shipping, { it.shippingDate.isBlank() }),
+    NO_STORE(R.string.pending_filter_no_store, { it.purchaseStore.isBlank() }),
+    NO_PURCHASE_DATE(R.string.pending_filter_no_purchase_date, { it.purchaseDate.isBlank() }),
+    NO_RECEIVE_DATE(R.string.pending_filter_no_receive_date, { it.receiveDate.isBlank() });
+
+    val label: String get() = tr(labelRes)
 }
 
 /** [filter] 가 null 이면 거르지 않는다(전체). */

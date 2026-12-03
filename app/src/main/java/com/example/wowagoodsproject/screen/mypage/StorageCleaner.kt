@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.i18n.tr
+
+import com.example.wowagoodsproject.R
+
 import com.example.wowagoodsproject.db.betray.usedImagePaths
 import android.content.Context
 import androidx.room.RoomDatabase
@@ -12,12 +16,15 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /** 용량 정리에서 고를 수 있는 항목 */
-enum class CleanTarget(val title: String, val description: String) {
-    PATCH_NOTES("업데이트 이력", "데이터 업데이트 기록. 굿즈 데이터는 그대로예요"),
-    READ_NEWS("읽은 소식", "이미 본 신규·변경 소식. 안 읽은 소식은 남아요"),
-    CHECKED_CHANGES("처리한 변경 기록", "변경된 굿즈 중 처리한 기록. 미처리 기록은 남아요"),
-    IMAGE_CACHE("이미지 캐시", "받아 둔 굿즈·캐릭터 사진. 필요할 때 다시 받아요"),
-    TEMP_FILES("남은 임시 파일", "카메라 임시 사진, 앱 안에 남은 백업 임시 파일(다운로드 폴더의 백업은 그대로), 어느 굿즈도 쓰지 않는 사진")
+enum class CleanTarget(val titleRes: Int, val descriptionRes: Int) {
+    PATCH_NOTES(R.string.clean_patch, R.string.clean_patch_desc),
+    READ_NEWS(R.string.clean_news, R.string.clean_news_desc),
+    CHECKED_CHANGES(R.string.clean_changes, R.string.clean_changes_desc),
+    IMAGE_CACHE(R.string.clean_cache, R.string.clean_cache_desc),
+    TEMP_FILES(R.string.clean_temp, R.string.clean_temp_desc);
+
+    val title: String get() = tr(titleRes)
+    val description: String get() = tr(descriptionRes)
 }
 
 /**

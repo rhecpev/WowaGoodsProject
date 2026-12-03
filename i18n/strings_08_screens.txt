@@ -1,0 +1,62 @@
+# ===== 2차창작 등록 (screen/fan) =====
+fan_deleted_cannot_edit | 지워진 굿즈라 고칠 수 없습니다 | This item was deleted and can't be edited | 削除されたグッズのため編集できません | 该周边已删除，无法编辑
+dup_save_anyway | 그래도 저장 | Save anyway | それでも保存 | 仍然保存
+fan_edit_title | 비공식 굿즈 수정 | Edit unofficial goods | 非公式グッズを編集 | 编辑非官方周边
+fan_add_title | 비공식 굿즈 등록 | Add unofficial goods | 非公式グッズを登録 | 添加非官方周边
+fan_selected_photo | 선택한 사진 | Selected photo | 選んだ写真 | 已选图片
+fan_retake_camera | 카메라로 다시 찍기 | Retake with camera | カメラで撮り直す | 用相机重拍
+fan_repick_gallery | 갤러리에서 다시 고르기 | Choose again from gallery | ギャラリーから選び直す | 从相册重新选择
+fan_reenter_url | URL 로 다시 넣기 | Enter URL again | URLで入れ直す | 重新输入URL
+fan_remove_photo | 사진 지우기 | Remove photo | 写真を削除 | 删除图片
+fan_add_photo | 굿즈 사진을 추가하세요 | Add a photo of the goods | グッズの写真を追加してください | 请添加周边图片
+category_search_or_new | 검색하거나 새 카테고리 입력 | Search or enter a new category | 検索するか新しいカテゴリーを入力 | 搜索或输入新分类
+category_cannot_add | '%1$s' 는 새로 추가할 수 없습니다 | "%1$s" can't be added | 「%1$s」は新しく追加できません | 无法新增“%1$s”
+category_add_new | '%1$s' 새로 추가 | Add "%1$s" | 「%1$s」を新しく追加 | 新增“%1$s”
+fan_empty | 비공식 굿즈가 없습니다 | No unofficial goods | 非公式グッズがありません | 没有非官方周边
+fan_empty_msg | 오른쪽 위 '+'로 굿즈나 시리즈를 추가하세요 | Add goods or series with "+" at the top right | 右上の「+」でグッズやシリーズを追加してください | 请点击右上角“+”添加周边或系列
+step_kind | 종류 | Kind | 種別 | 类别
+step_status | 보유 여부 | Status | 所持状況 | 拥有状态
+leave_without_saving_q | 저장하지 않고 나갈까요? | Leave without saving? | 保存せずに戻りますか？ | 不保存就离开吗？
+leave_edit_lost | 고친 내용이 저장되지 않습니다. | Your edits won't be saved. | 編集した内容は保存されません。 | 修改的内容将不会保存。
+leave_input_lost | 입력한 내용이 모두 사라집니다. | Everything you entered will be lost. | 入力した内容はすべて消えます。 | 输入的内容将全部丢失。
+leave | 나가기 | Leave | 戻る | 离开
+keep_editing | 계속 입력 | Keep editing | 入力を続ける | 继续填写
+tap_pick_chara | 눌러서 캐릭터 고르기 | Tap to choose characters | タップしてキャラを選ぶ | 点击选择角色
+receive_date_short | 수령일 | Arrival date | 受取日 | 收货日
+required_input | 필수 입력 | Required | 必須 | 必填
+need_category_price | 카테고리와 가격을 입력해야 저장할 수 있어요 | Enter a category and price to save | カテゴリーと価格を入力すると保存できます | 填写分类和价格后才能保存
+need_category | 카테고리를 골라야 저장할 수 있어요 | Choose a category to save | カテゴリーを選ぶと保存できます | 选择分类后才能保存
+need_price | 가격을 입력해야 저장할 수 있어요 | Enter a price to save | 価格を入力すると保存できます | 填写价格后才能保存
+series_pick | 시리즈 선택 | Choose series | シリーズを選択 | 选择系列
+series_search | 시리즈 검색 | Search series | シリーズを検索 | 搜索系列
+series_add_prefill | 시리즈 추가 · '%1$s' | Add series · "%1$s" | シリーズを追加 · 「%1$s」 | 添加系列 · “%1$s”
+
+# ===== 검색 (screen/search) =====
+filter_remove_label | %1$s 필터 해제 | Clear %1$s filter | %1$sのフィルターを解除 | 清除%1$s筛选
+
+# ===== 캐릭터별 (screen/character) =====
+chara_no_favs_card_msg | 캐릭터 카드의 하트를 눌러 선호 캐릭터로 등록하세요 | Tap the heart on a character card to add it to favorites | キャラカードのハートを押してお気に入りに登録してください | 点击角色卡片上的爱心即可设为收藏角色
+chara_official_owned | 공식 굿즈 %1$d / %2$d 보유 | Official goods %1$d / %2$d owned | 公式グッズ %1$d / %2$d 所持 | 官方周边 已拥有 %1$d / %2$d
+
+# ===== 소식 (screen/news) =====
+news_clear_all | 소식 전체 삭제 | Delete all news | お知らせをすべて削除 | 删除全部资讯
+news_clear_q | 소식 %1$d개를 모두 삭제할까요? | Delete all %1$d news items? | お知らせ%1$d件をすべて削除しますか？ | 要删除全部%1$d条资讯吗？
+news_empty | 새로운 소식이 없습니다 | No news | 新しいお知らせはありません | 没有新资讯
+news_empty_msg | 선호 캐릭터의 신규 굿즈와 보유·구매예정 굿즈의 변경 사항이 여기에 쌓입니다 | New goods for favorite characters and changes to owned/planned goods appear here | お気に入りキャラの新着グッズや、所持・購入予定グッズの変更がここにたまります | 收藏角色的新周边和已拥有/待购周边的变更会显示在这里
+news_no_match | 조건에 맞는 소식이 없습니다 | No news match | 条件に合うお知らせはありません | 没有符合条件的资讯
+news_needs_check | 변경 확인 필요 | Check changes | 変更の確認が必要 | 需要确认变更
+news_delete | 소식 삭제 | Delete news | お知らせを削除 | 删除资讯
+
+# ===== 공식 시리즈 (screen/series) =====
+series_none | 등록된 시리즈가 없습니다 | No series | 登録されたシリーズはありません | 没有系列
+
+# ===== 하단 탭 · 기타 =====
+nav_official | 공식 | Official | 公式 | 官方
+nav_chara | 캐릭터별 | Characters | キャラ別 | 按角色
+nav_unofficial | 비공식 | Unofficial | 非公式 | 非官方
+nav_search | 굿즈 검색 | Search | グッズ検索 | 搜索
+nav_mypage | 마이페이지 | My Page | マイページ | 我的
+series_not_found | 시리즈를 찾을 수 없습니다 | Series not found | シリーズが見つかりません | 找不到系列
+restore_no_record | 되돌릴 기록을 찾을 수 없습니다 | No record to restore | 戻す記録が見つかりません | 找不到可恢复的记录
+restore_no_target | 대상 굿즈를 찾을 수 없습니다 | Goods not found | 対象のグッズが見つかりません | 找不到目标周边
+restore_done | 상태를 되돌렸습니다 | Status restored | 状態を戻しました | 已恢复状态

@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+import com.example.wowagoodsproject.i18n.DataTr
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,6 +28,8 @@ fun GoodsListItem(
     isGotten: Boolean,
     gottenStatus: GottenStatus? = null,
     memo: String,
+    /** false 면 사용자가 직접 적은 굿즈(비공식·배신): 메모는 그대로, 종류·시리즈는 번역표와 글자가 똑같을 때만 번역 */
+    official: Boolean = true,
     quantity: Int = 1,
     selected: Boolean? = null,
     /**
@@ -82,21 +88,21 @@ fun GoodsListItem(
             verticalArrangement = Arrangement.SpaceEvenly
         ) {
             Text(
-                text = series,
+                text = DataTr.series(series, official),
                 style = AppStyles.textCardTitle,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = chara,
+                text = DataTr.chara(chara),
                 style = AppStyles.textCardSubtitle,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = if (memo.isNotEmpty()) "${category} / ${memo}" else category,
+                text = if (memo.isNotEmpty()) "${DataTr.category(category, official)} / ${DataTr.memo(memo, official)}" else DataTr.category(category, official),
                 style = AppStyles.textCardSubtitle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -104,7 +110,7 @@ fun GoodsListItem(
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = price,
+                    text = DataTr.price(price, official),
                     style = AppStyles.textPrice,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -123,9 +129,9 @@ fun GoodsListItem(
 fun StatusChangeBadges(before: GottenStatus?, after: GottenStatus?, quantity: Int = 1, beforeQuantity: Int = 1) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (before != null) GottenStatusBadge(status = before, quantity = beforeQuantity)
-        else Text("없음", style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.outline)
+        else Text(tr(R.string.common_none), style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.outline)
         Text(" → ", style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.primary)
         if (after != null) GottenStatusBadge(status = after, quantity = quantity)
-        else Text("없음", style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.outline)
+        else Text(tr(R.string.common_none), style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.outline)
     }
 }

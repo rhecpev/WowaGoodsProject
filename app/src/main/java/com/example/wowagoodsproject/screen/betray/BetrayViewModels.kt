@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -102,16 +105,16 @@ class BetrayGenresViewModel : ViewModel() {
             try {
                 val plan = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     val size = com.example.wowagoodsproject.screen.mypage.fileSizeOf(context, uri)
-                    val input = context.contentResolver.openInputStream(uri) ?: throw IllegalStateException("파일을 열 수 없습니다")
+                    val input = context.contentResolver.openInputStream(uri) ?: throw IllegalStateException(tr(R.string.mypage_cannot_open))
                     input.use {
                         com.example.wowagoodsproject.screen.mypage.ImportPreviewer.inspect(it, betrayMerge = true, totalBytes = size) { f -> _inspectProgress.value = f }
                     }
                 }
                 if (plan.section(com.example.wowagoodsproject.screen.mypage.ImportPart.BETRAY) == null) {
-                    android.widget.Toast.makeText(App.appContext, "이 파일에는 배신 굿즈 장르가 없어요", android.widget.Toast.LENGTH_LONG).show()
+                    android.widget.Toast.makeText(App.appContext, tr(R.string.betray_no_genre_in_file), android.widget.Toast.LENGTH_LONG).show()
                 } else _restorePlan.value = uri to plan
             } catch (e: Exception) {
-                android.widget.Toast.makeText(App.appContext, "복구 실패: ${e.message}", android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast.makeText(App.appContext, tr(R.string.betray_restore_failed, e.message.orEmpty()), android.widget.Toast.LENGTH_LONG).show()
             } finally {
                 _inspectProgress.value = null
             }
@@ -128,7 +131,7 @@ class BetrayGenresViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 val report = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    val input = context.contentResolver.openInputStream(uri) ?: throw IllegalStateException("파일을 열 수 없습니다")
+                    val input = context.contentResolver.openInputStream(uri) ?: throw IllegalStateException(tr(R.string.mypage_cannot_open))
                     input.use {
                         com.example.wowagoodsproject.screen.mypage.BackupZip.restore(
                             it, context.filesDir, com.example.wowagoodsproject.screen.mypage.RestoreParts.of(selected, betrayMerge = true)
@@ -138,7 +141,7 @@ class BetrayGenresViewModel : ViewModel() {
                 com.example.wowagoodsproject.screen.mypage.ImportResultBus.show(report)
                 refresh()
             } catch (e: Exception) {
-                android.widget.Toast.makeText(App.appContext, "복구 실패: ${e.message}", android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast.makeText(App.appContext, tr(R.string.betray_restore_failed, e.message.orEmpty()), android.widget.Toast.LENGTH_LONG).show()
             } finally {
                 _isRestoring.value = false
             }
@@ -223,7 +226,7 @@ class BetrayViewModel(val genreId: Int) : ViewModel() {
                 val written = BackupExport.export(context, ExportSelection.genreOnly(genreId)) { _exportProgress.value = it }
                 Toast.makeText(App.appContext, com.example.wowagoodsproject.screen.mypage.exportDoneMessage(written), Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
-                Toast.makeText(App.appContext, "추출 실패: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(App.appContext, tr(R.string.mypage_export_failed, e.message.orEmpty()), Toast.LENGTH_SHORT).show()
             } finally {
                 _isExporting.value = false
             }
@@ -251,14 +254,14 @@ class BetrayViewModel(val genreId: Int) : ViewModel() {
             try {
                 val plan = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     val size = com.example.wowagoodsproject.screen.mypage.fileSizeOf(context, uri)
-                    val input = context.contentResolver.openInputStream(uri) ?: throw IllegalStateException("파일을 열 수 없습니다")
+                    val input = context.contentResolver.openInputStream(uri) ?: throw IllegalStateException(tr(R.string.mypage_cannot_open))
                     input.use {
                         com.example.wowagoodsproject.screen.mypage.ImportPreviewer.inspect(it, betrayMerge = true, onlyGenre = name, totalBytes = size) { f -> _importInspect.value = f }
                     }
                 }
                 _importPlan.value = uri to plan
             } catch (e: Exception) {
-                Toast.makeText(App.appContext, "입력 실패: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(App.appContext, tr(R.string.mypage_import_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             } finally {
                 _importInspect.value = null
             }
@@ -275,7 +278,7 @@ class BetrayViewModel(val genreId: Int) : ViewModel() {
         viewModelScope.launch {
             try {
                 val report = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    val input = context.contentResolver.openInputStream(uri) ?: throw IllegalStateException("파일을 열 수 없습니다")
+                    val input = context.contentResolver.openInputStream(uri) ?: throw IllegalStateException(tr(R.string.mypage_cannot_open))
                     input.use {
                         com.example.wowagoodsproject.screen.mypage.BackupZip.restore(
                             it, context.filesDir, com.example.wowagoodsproject.screen.mypage.RestoreParts.BETRAY_MERGE.copy(onlyGenre = name)
@@ -284,7 +287,7 @@ class BetrayViewModel(val genreId: Int) : ViewModel() {
                 }
                 com.example.wowagoodsproject.screen.mypage.ImportResultBus.show(report)
             } catch (e: Exception) {
-                Toast.makeText(App.appContext, "입력 실패: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(App.appContext, tr(R.string.mypage_import_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             } finally {
                 _isImporting.value = false
             }

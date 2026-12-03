@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+import com.example.wowagoodsproject.i18n.DataTr
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -109,8 +113,8 @@ fun SetGoodsDetailDialog(
         if (onSavePendingInfo != null) {
             PurchaseInfoDialog(
                 initial = comp.purchaseInfo,
-                title = if (comp.status == GoodsStatus.PENDING) "구매 정보 수정" else "구매예정으로 표시",
-                confirmText = if (comp.status == GoodsStatus.PENDING) "저장" else "구매예정으로",
+                title = if (comp.status == GoodsStatus.PENDING) tr(R.string.detail_edit_purchase) else tr(R.string.detail_mark_pending),
+                confirmText = if (comp.status == GoodsStatus.PENDING) tr(R.string.common_save) else tr(R.string.detail_to_pending),
                 prefillToday = comp.status != GoodsStatus.PENDING,
                 onDismiss = { pendingTarget = null },
                 onConfirm = { edit ->
@@ -135,8 +139,8 @@ fun SetGoodsDetailDialog(
         )
         PurchaseInfoDialog(
             initial = common,
-            title = "구성품 ${components.size}개 구매예정",
-            confirmText = "구매예정으로",
+            title = tr(R.string.set_pending_n, components.size),
+            confirmText = tr(R.string.detail_to_pending),
             // 구성품마다 다른 구매일을 오늘로 덮지 않게, 모두 비었고 아직 구매예정이 아닐 때만 오늘을 넣는다.
             prefillToday = components.all { it.purchaseDate.isEmpty() && it.status != GoodsStatus.PENDING },
             onDismiss = { bulkPending = false },
@@ -178,7 +182,7 @@ fun SetGoodsDetailDialog(
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "구성품 ${components.size}개 일괄 변경",
+                                text = tr(R.string.set_bulk_change, components.size),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(bottom = 2.dp)
@@ -187,7 +191,7 @@ fun SetGoodsDetailDialog(
                         }
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "닫기")
+                        Icon(Icons.Default.Close, contentDescription = tr(R.string.common_close))
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -275,7 +279,7 @@ fun SetGoodsDetailDialog(
 
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "구성품 ${components.size}개 일괄 변경",
+                        text = tr(R.string.set_bulk_change, components.size),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 6.dp)
@@ -357,7 +361,7 @@ private fun SetInfoHeader(
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = setGoods.memo.ifEmpty { CATEGORY_SET },
+                text = DataTr.memo(setGoods.memo).ifEmpty { tr(R.string.common_set) },
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -365,14 +369,14 @@ private fun SetInfoHeader(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = listOf(setGoods.series, setGoods.price).filter { it.isNotEmpty() }.joinToString(" · "),
+                text = listOf(DataTr.series(setGoods.series), DataTr.price(setGoods.price)).filter { it.isNotEmpty() }.joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "구성품 ${componentTotal}개 · ${componentGotten}/${componentTotal} 보유",
+                text = tr(R.string.detail_set_summary, componentTotal, componentGotten),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
                 color = ownedColor,
@@ -387,8 +391,8 @@ private fun SetInfoHeader(
 @Composable
 private fun SelectHint(large: Boolean) {
     Text(
-        text = if (large) "왼쪽 구성품을 누르면 여기서 보유 상태를 바꿀 수 있어요"
-        else "아래 구성품을 누르면 여기서 보유 상태를 바꿀 수 있어요",
+        text = if (large) tr(R.string.set_tap_left)
+        else tr(R.string.set_tap_below),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(vertical = 8.dp)
@@ -410,7 +414,7 @@ private fun SelectedComponentDetail(
         if (large) {
             // 가로 화면: 보유 상태 버튼은 감싸는 칸 맨 아래에 따로 고정해 둔다(여기서는 그리지 않는다).
             Text(
-                text = comp.category,
+                text = DataTr.category(comp.category),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -428,9 +432,9 @@ private fun SelectedComponentDetail(
                 innerPadding = 8
             )
             Spacer(modifier = Modifier.height(4.dp))
-            DetailRow(label = "캐릭터", value = comp.chara)
-            DetailRow(label = "가격", value = comp.price)
-            if (comp.memo.isNotEmpty()) DetailRow(label = "메모", value = comp.memo)
+            DetailRow(label = tr(R.string.common_character), value = DataTr.chara(comp.chara))
+            DetailRow(label = tr(R.string.common_price), value = DataTr.price(comp.price))
+            if (comp.memo.isNotEmpty()) DetailRow(label = tr(R.string.common_memo), value = DataTr.memo(comp.memo))
             if (comp.status == GoodsStatus.PENDING) {
                 Spacer(modifier = Modifier.height(8.dp))
                 ComponentPurchaseInfo(comp = comp, onEdit = onEditPurchase)
@@ -447,7 +451,7 @@ private fun SelectedComponentDetail(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = comp.category,
+                        text = DataTr.category(comp.category),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -455,14 +459,14 @@ private fun SelectedComponentDetail(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = comp.chara,
+                        text = DataTr.chara(comp.chara),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = comp.price,
+                        text = DataTr.price(comp.price),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -489,7 +493,7 @@ private fun ComponentPurchaseInfo(comp: GoodsEntity, onEdit: (() -> Unit)?) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "구매 정보",
+                text = tr(R.string.detail_purchase_info),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
@@ -497,19 +501,19 @@ private fun ComponentPurchaseInfo(comp: GoodsEntity, onEdit: (() -> Unit)?) {
             )
             if (onEdit != null) {
                 TextButton(onClick = onEdit, shape = RectangleShape) {
-                    Text("수정")
+                    Text(tr(R.string.common_edit))
                     Spacer(modifier = Modifier.width(4.dp))
                     Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
                 }
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        DetailRow(label = "구입처", value = comp.purchaseStore.ifEmpty { "미정" })
-        DetailRow(label = "구매일", value = comp.purchaseDate.ifEmpty { "미정" })
-        DetailRow(label = "수령예정일", value = comp.receiveDate.ifEmpty { "미정" })
+        DetailRow(label = tr(R.string.detail_store), value = comp.purchaseStore.ifEmpty { tr(R.string.detail_undecided) })
+        DetailRow(label = tr(R.string.detail_purchase_date), value = comp.purchaseDate.ifEmpty { tr(R.string.detail_undecided) })
+        DetailRow(label = tr(R.string.detail_receive_date), value = comp.receiveDate.ifEmpty { tr(R.string.detail_undecided) })
         DetailRow(
-            label = "배송",
-            value = if (comp.shippingDate.isEmpty()) "배송 전" else "배송 중 (${comp.shippingDate}~)"
+            label = tr(R.string.detail_shipping),
+            value = if (comp.shippingDate.isEmpty()) tr(R.string.detail_before_shipping) else tr(R.string.detail_shipping_since, comp.shippingDate)
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
@@ -526,7 +530,7 @@ private fun ComponentList(
 ) {
     Column(modifier = modifier) {
         Text(
-            text = "구성품 ${components.size}",
+            text = tr(R.string.set_items_n, components.size),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -595,7 +599,7 @@ private fun ComponentList(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = component.category,
+                            text = DataTr.category(component.category),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -603,7 +607,7 @@ private fun ComponentList(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = component.price,
+                            text = DataTr.price(component.price),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,

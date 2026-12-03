@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+import com.example.wowagoodsproject.i18n.DataTr
+
 import androidx.compose.foundation.background
 import androidx.compose.material3.Icon
 import androidx.compose.material3.CheckboxDefaults
@@ -43,12 +47,14 @@ import java.util.zip.ZipInputStream
  */
 
 /** 불러오기를 고를 수 있는 큰 항목 */
-enum class ImportPart(val title: String) {
-    OFFICIAL("공식 굿즈 보유 현황"),
-    FAN("비공식 굿즈"),
-    FAN_SERIES("비공식 시리즈"),
-    FAVORITES("선호 캐릭터"),
-    BETRAY("배신 굿즈")
+enum class ImportPart(val titleRes: Int) {
+    OFFICIAL(R.string.import_part_official),
+    FAN(R.string.import_part_fan),
+    FAN_SERIES(R.string.import_part_fan_series),
+    FAVORITES(R.string.common_favorite_chara),
+    BETRAY(R.string.common_betray_goods);
+
+    val title: String get() = tr(titleRes)
 }
 
 /** 한 항목의 지금 → 파일 비교 */
@@ -226,16 +232,16 @@ object ImportPreviewer {
             }
         }
         val known = listOf("official_gotten.json", "fan_goods.json", "favorite_charas.json", "betray_goods.json", BackupZip.FAN_SERIES)
-        if (known.none { it in texts }) throw IllegalStateException("백업 파일이 아닙니다")
+        if (known.none { it in texts }) throw IllegalStateException(tr(R.string.import_not_backup))
         val gson = Gson()
         if (onlyGenre != null) {
             // 이 장르와 이름이 같은 장르만 남기고, 그 밖의 내용(명조·다른 장르)은 파일에 없는 것처럼 본다.
             val betray = texts["betray_goods.json"]?.let {
                 runCatching { gson.fromJson(it, BetrayBackup::class.java) }.getOrNull()
-                    ?: throw IllegalStateException("백업 파일이 손상되었습니다 (betray_goods.json)")
+                    ?: throw IllegalStateException(tr(R.string.import_corrupted, "betray_goods.json"))
             }
             val only = betray?.onlyGenre(onlyGenre)
-                ?: throw IllegalStateException("이 파일에는 '$onlyGenre' 장르가 없어 불러올 수 없어요")
+                ?: throw IllegalStateException(tr(R.string.import_no_genre, onlyGenre))
             texts.clear()
             texts["betray_goods.json"] = gson.toJson(only)
             // 사진 수도 이 장르가 쓰는 것만 센다(다른 장르·명조 사진은 불러오지 않는다).
@@ -247,7 +253,7 @@ object ImportPreviewer {
         }
         fun <T : Any> list(name: String, type: java.lang.reflect.Type): List<T>? = texts[name]?.let {
             runCatching { gson.fromJson<List<T?>?>(it, type)?.filterNotNull() }.getOrNull()
-                ?: throw IllegalStateException("백업 파일이 손상되었습니다 ($name)")
+                ?: throw IllegalStateException(tr(R.string.import_corrupted, name))
         }
 
         val sections = mutableListOf<ImportSection>()
@@ -262,7 +268,7 @@ object ImportPreviewer {
             pairs.forEach { (b, g) -> after[g.goodsId] = b.restoredStatus }
             fun summary(st: (Int) -> GoodsStatus): String {
                 val list = current.map { st(it.goodsId) }
-                return "보유 ${list.count { it == GoodsStatus.GOTTEN }} · 구매예정 ${list.count { it == GoodsStatus.PENDING }}"
+                return tr(R.string.import_owned_pending, list.count { it == GoodsStatus.GOTTEN }, list.count { it == GoodsStatus.PENDING })
             }
             val nowById = current.associate { it.goodsId to goodsStatusOf(it.goodsStatus) }
             val changedCount = current.count { nowById[it.goodsId] != after[it.goodsId] }
@@ -279,8 +285,8 @@ object ImportPreviewer {
                 file = summary { after[it] ?: GoodsStatus.NOT_GOTTEN },
                 changed = changedCount > 0,
                 details = listOfNotNull(
-                    if (changedCount > 0) "상태가 바뀌는 굿즈 ${changedCount}개" else "바뀌는 굿즈가 없습니다",
-                    if (missing > 0) "이 기기 공식 굿즈 목록에 없는 굿즈 ${missing}개는 건너뜀(굿즈 데이터를 업데이트한 뒤 다시 불러오면 들어가요)" else null
+                    if (changedCount > 0) tr(R.string.import_changed_n, changedCount) else tr(R.string.import_no_changes),
+                    if (missing > 0) tr(R.string.import_missing_skipped, missing) else null
                 )
             )
         }
@@ -298,12 +304,12 @@ object ImportPreviewer {
             // 굿즈 하나하나의 바뀜은 굿즈 확인 단계('바뀌는 굿즈')에서 보인다
             sections += ImportSection(
                 rows = diffRows(countByChara(current) { it.fanGoodsChara }, countByChara(fileEntities) { it.fanGoodsChara }, avatarOf),
-                part = ImportPart.FAN, now = "${current.size}개", file = "${backups.size}개", changed = added + removed > 0,
-                details = if (added + removed == 0) listOf("내용이 같습니다")
+                part = ImportPart.FAN, now = tr(R.string.common_count, current.size), file = tr(R.string.common_count, backups.size), changed = added + removed > 0,
+                details = if (added + removed == 0) listOf(tr(R.string.import_same))
                 else listOfNotNull(
-                    "지금 2차창작 굿즈는 모두 파일 것으로 바뀝니다",
-                    if (added > 0) "새로 생기거나 바뀌는 굿즈 ${added}개" else null,
-                    if (removed > 0) "없어지거나 바뀌는 굿즈 ${removed}개" else null
+                    tr(R.string.import_fan_replaced),
+                    if (added > 0) tr(R.string.import_fan_added_n, added) else null,
+                    if (removed > 0) tr(R.string.import_fan_removed_n, removed) else null
                 )
             )
         }
@@ -316,11 +322,11 @@ object ImportPreviewer {
             val nowNames = current.map { it.seriesNm }.toSet()
             val fileNames = backups.mapNotNull { it.seriesNm?.trim()?.takeIf { n -> n.isNotEmpty() } }.toSet()
             sections += ImportSection(
-                ImportPart.FAN_SERIES, now = "${nowNames.size}개", file = "${fileNames.size}개", changed = now != file,
-                details = if (now == file) listOf("내용이 같습니다") else listOfNotNull(
-                    (fileNames - nowNames).takeIf { it.isNotEmpty() }?.let { "추가: ${it.joinToString(", ")}" },
-                    (nowNames - fileNames).takeIf { it.isNotEmpty() }?.let { "없어짐: ${it.joinToString(", ")}" },
-                    if ((fileNames - nowNames).isEmpty() && (nowNames - fileNames).isEmpty()) "사진이 바뀌는 시리즈가 있습니다" else null
+                ImportPart.FAN_SERIES, now = tr(R.string.common_count, nowNames.size), file = tr(R.string.common_count, fileNames.size), changed = now != file,
+                details = if (now == file) listOf(tr(R.string.import_same)) else listOfNotNull(
+                    (fileNames - nowNames).takeIf { it.isNotEmpty() }?.let { tr(R.string.import_added_list, it.joinToString(", ")) },
+                    (nowNames - fileNames).takeIf { it.isNotEmpty() }?.let { tr(R.string.import_removed_list, it.joinToString(", ")) },
+                    if ((fileNames - nowNames).isEmpty() && (nowNames - fileNames).isEmpty()) tr(R.string.import_series_photo_changed) else null
                 )
             )
         }
@@ -332,16 +338,16 @@ object ImportPreviewer {
                 .sortedWith(compareBy<CharaEntity> { it.charaFavoriteOrder }.thenBy { it.charaId }).map { it.charaNm }
             sections += ImportSection(
                 favRows = favRows(now, file, App.charaDatabase.charaDao().getAll().map { it.charaNm }, avatarOf),
-                part = ImportPart.FAVORITES, now = "${now.size}명", file = "${file.size}명", changed = now != file,
-                details = if (now == file) listOf(now.joinToString(", ").ifEmpty { "없음" })
-                else listOf("지금: ${now.joinToString(", ").ifEmpty { "없음" }}", "파일: ${file.joinToString(", ").ifEmpty { "없음" }}")
+                part = ImportPart.FAVORITES, now = tr(R.string.common_n_people, now.size), file = tr(R.string.common_n_people, file.size), changed = now != file,
+                details = if (now == file) listOf(now.joinToString(", ") { DataTr.chara(it) }.ifEmpty { tr(R.string.common_none) })
+                else listOf(tr(R.string.import_now_list, now.joinToString(", ") { DataTr.chara(it) }.ifEmpty { tr(R.string.common_none) }), tr(R.string.import_file_list, file.joinToString(", ") { DataTr.chara(it) }.ifEmpty { tr(R.string.common_none) }))
             )
         }
 
         // ── 배신 굿즈 ──
         texts["betray_goods.json"]?.let { json ->
             val backup = runCatching { gson.fromJson(json, BetrayBackup::class.java) }.getOrNull()
-                ?: throw IllegalStateException("백업 파일이 손상되었습니다 (betray_goods.json)")
+                ?: throw IllegalStateException(tr(R.string.import_corrupted, "betray_goods.json"))
             sections += betraySection(backup, merge = betrayMerge)
         }
 
@@ -401,12 +407,12 @@ object ImportPreviewer {
         val gotten = after.filter { it.goodsCategory != com.example.wowagoodsproject.component.CATEGORY_SET && it.status == GoodsStatus.GOTTEN } +
             fan.map { it.toEntity("") }.filter { it.status == GoodsStatus.GOTTEN }
         return FileGraph(
-            title = "보유 굿즈",
+            title = tr(R.string.common_owned_goods),
             gotten = gotten,
             charas = App.charaDatabase.charaDao().getAll(),
             favorites = favorites,
             collection = com.example.wowagoodsproject.component.charaCollection(after),
-            collectionTitle = "선호 캐릭터 공식 수집현황"
+            collectionTitle = tr(R.string.share_fav_collection)
         )
     }
 
@@ -424,13 +430,13 @@ object ImportPreviewer {
             val bc = com.example.wowagoodsproject.screen.betray.betrayCharas(goods, favs, charas)
             val gotten = goods.filter { it.status == GoodsStatus.GOTTEN }
             FileGraph(
-                title = "보유 굿즈",
+                title = tr(R.string.common_owned_goods),
                 genreName = g.genreNm.orEmpty(),
                 gotten = gotten,
                 charas = bc.mapIndexed { i, c -> c.asCharaEntity(i + 1) },
                 favorites = bc.filter { it.favorite }.sortedWith(compareBy<com.example.wowagoodsproject.screen.betray.BetrayChara> { it.favoriteOrder }.thenBy { it.name }).map { it.name },
                 collection = bc.associate { it.name to (it.gotten to it.total) },
-                collectionTitle = "선호 캐릭터 수집률",
+                collectionTitle = tr(R.string.import_fav_collection_rate),
                 breakdown = com.example.wowagoodsproject.screen.betray.charaKindBreakdown(gotten),
                 betray = true
             )
@@ -589,41 +595,41 @@ object ImportPreviewer {
             val favOf = favRows(beforeFavs, afterFavs, (cover.keys + countByChara(incoming) { it.goodsChara.orEmpty() }.keys).toList()) { cover[it].orEmpty() }
             genreDiffs += GenreDiff(
                 name = name,
-                note = if (same == null) "새 장르 · 굿즈 ${incoming.size}개" else "굿즈 ${beforeGoods.size}개 → ${incoming.size}개",
+                note = if (same == null) tr(R.string.import_new_genre_n, incoming.size) else tr(R.string.import_goods_change_n, beforeGoods.size, incoming.size),
                 rows = rowsOf,
                 favRows = favOf
             )
             if (same == null) {
                 changed = true
-                details += "$name: 새 장르 (굿즈 ${incoming.size}개)"
+                details += tr(R.string.import_detail_new_genre, name, incoming.size)
             } else {
                 val now = localGoods[same.genreId].orEmpty().map { goodsKey(it.goodsSeries, it.goodsChara, it.goodsCategory, it.goodsKind, it.goodsStatus, it.goodsPrice, it.goodsMemo) }
                 val file = incoming.map { goodsKey(it.goodsSeries, it.goodsChara, it.goodsCategory, it.goodsKind, it.goodsStatus, it.goodsPrice, it.goodsMemo) }
                 val (a, r) = multisetDiff(now, file)
                 if (a + r > 0) changed = true
-                details += if (a + r == 0) "$name: 굿즈 ${now.size}개 그대로"
-                else "$name: 굿즈 ${now.size}개 → ${file.size}개 (바뀌는 굿즈 ${maxOf(a, r)}개)"
+                details += if (a + r == 0) tr(R.string.import_detail_same, name, now.size)
+                else tr(R.string.import_detail_changed, name, now.size, file.size, maxOf(a, r))
             }
         }
         if (!partial) {
             val fileNames = fileGenres.map { it.genreNm.orEmpty().trim().lowercase() }.toSet()
             localGenres.filter { it.genreNm.trim().lowercase() !in fileNames }.forEach {
                 changed = true
-                details += "${it.genreNm}: 파일에 없어 지워집니다 (굿즈 ${localGoods[it.genreId].orEmpty().size}개)"
+                details += tr(R.string.import_detail_removed, it.genreNm, localGoods[it.genreId].orEmpty().size)
                 val cover = covers(it.genreId)
                 genreDiffs += GenreDiff(
                     name = it.genreNm,
-                    note = "파일에 없어 지워집니다",
+                    note = tr(R.string.import_not_in_file),
                     rows = diffRows(countByChara(localGoods[it.genreId].orEmpty()) { g -> g.goodsChara }, emptyMap()) { n -> cover[n].orEmpty() },
                     favRows = favRows(favNames(localFavs[it.genreId].orEmpty()), emptyList()) { n -> cover[n].orEmpty() }
                 )
             }
         }
-        details.add(0, if (partial) "파일에 있는 장르만 바뀌거나 더해지고, 다른 장르는 그대로입니다" else "배신 굿즈 전체가 파일 것으로 바뀝니다")
+        details.add(0, if (partial) tr(R.string.import_betray_partial) else tr(R.string.import_betray_all))
         return ImportSection(
             ImportPart.BETRAY,
-            now = "장르 ${localGenres.size}개 · 굿즈 ${localGoods.values.sumOf { it.size }}개",
-            file = "장르 ${fileGenres.size}개 · 굿즈 ${fileGoods.filterKeys { k -> fileGenres.any { it.genreId == k } }.values.sumOf { it.size }}개",
+            now = tr(R.string.import_genres_goods, localGenres.size, localGoods.values.sumOf { it.size }),
+            file = tr(R.string.import_genres_goods, fileGenres.size, fileGoods.filterKeys { k -> fileGenres.any { it.genreId == k } }.values.sumOf { it.size }),
             changed = changed,
             details = details,
             genres = genreDiffs
@@ -667,9 +673,9 @@ fun ImportPreviewSheet(
     plan: ImportPlan,
     onImport: (Set<ImportPart>) -> Unit,
     onDismiss: () -> Unit,
-    title: String = "불러올 내용 확인",
+    title: String = tr(R.string.import_confirm_title),
     /** 배신 굿즈 줄의 이름 */
-    betrayTitle: String = "배신 굿즈도 함께 불러오기",
+    betrayTitle: String = tr(R.string.import_betray_too),
     /** 처음에 켜 둘 항목 */
     initialSelection: Set<ImportPart> = plan.defaultSelection
 ) {
@@ -692,7 +698,7 @@ fun ImportPreviewSheet(
             add(STEP_FILE)
             if (ImportPart.FAVORITES in parts) add(STEP_FAVORITES)
             if (goodsParts.isNotEmpty() && r.goods.isNotEmpty()) add(STEP_GOODS)
-            betraySteps.forEach { add("배신 · ${it.genreName} 굿즈") }
+            betraySteps.forEach { add(tr(R.string.import_betray_genre_step, it.genreName)) }
             add(STEP_CONFIRM)
         }
     }
@@ -724,8 +730,8 @@ fun ImportPreviewSheet(
             step = step,
             onStep = { step = it },
             nextEnabled = step != steps.lastIndex || selected.isNotEmpty(),
-            finishLabel = if (selected.isEmpty()) "불러올 항목을 고르세요"
-            else "선택한 항목 불러오기 (${selected.count { !(seriesFollowsFan && it == ImportPart.FAN_SERIES) }})",
+            finishLabel = if (selected.isEmpty()) tr(R.string.import_pick_items)
+            else tr(R.string.import_selected_n, selected.count { !(seriesFollowsFan && it == ImportPart.FAN_SERIES) }),
             onFinish = { onImport(selected) }
         ) {
             when (steps[step]) {
@@ -733,18 +739,18 @@ fun ImportPreviewSheet(
                     importReport(r, selected, available = parts) { part, on -> toggle(part, on) }
                 }
                 STEP_FAVORITES -> {
-                    StepTitle("명조", "선호 캐릭터", betray = false)
+                    StepTitle(tr(R.string.common_wuwa), tr(R.string.common_favorite_chara), betray = false)
                     val sec = plan.section(ImportPart.FAVORITES)!!
                     FavoritesReviewStep(
                         favorites = r.favorites.map { it.name to it.avatar },
                         note = null,
-                        confirmText = "이 선호 캐릭터 목록이 맞아요",
+                        confirmText = tr(R.string.import_fav_ok),
                         checked = ImportPart.FAVORITES in selected,
                         onCheck = { toggle(ImportPart.FAVORITES, it) }
                     )
                 }
                 STEP_GOODS -> {
-                    StepTitle("명조", "굿즈", betray = false)
+                    StepTitle(tr(R.string.common_wuwa), tr(R.string.common_goods), betray = false)
                     GoodsReviewStep(
                     goods = r.goods,
                     avatars = r.avatars,
@@ -767,7 +773,7 @@ fun ImportPreviewSheet(
                             val checked = sec.part in selected
                             // 명조 / 배신 굿즈 묶음 머리
                             if (index == 0 || (shown[index - 1].part == ImportPart.BETRAY) != isBetray) {
-                                item(key = "__group_${sec.part}") { GroupHeader(if (isBetray) "배신 굿즈" else "명조", isBetray) }
+                                item(key = "__group_${sec.part}") { GroupHeader(if (isBetray) tr(R.string.common_betray_goods) else tr(R.string.common_wuwa), isBetray) }
                             }
                             stickyHeader(key = "t_${sec.part}") {
                                 Row(
@@ -782,7 +788,7 @@ fun ImportPreviewSheet(
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                                     Text(
-                                        if (sec.changed) "변경 있음" else "같음",
+                                        if (sec.changed) tr(R.string.import_has_changes) else tr(R.string.import_no_change),
                                         style = AppStyles.textCardSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = if (sec.changed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -796,7 +802,7 @@ fun ImportPreviewSheet(
                                     Spacer(modifier = Modifier.height(4.dp))
                                     // 표로 보이는 내용은 글 설명에서 뺀다(선호 캐릭터 이름 목록, 배신 굿즈 장르별 줄).
                                     // 설명글은 빼고, 불러와도 들어가지 않는 굿즈가 있다는 경고만 남긴다.
-                                    sec.details.filter { "건너뜀" in it }.forEach { d ->
+                                    sec.details.filter { tr(R.string.import_skipped_word) in it }.forEach { d ->
                                         Text(d, style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.error)
                                     }
                                 }
@@ -818,7 +824,7 @@ fun ImportPreviewSheet(
                                             Spacer(modifier = Modifier.width(8.dp))
                                             Text(title, style = AppStyles.textCardSmall, fontWeight = FontWeight.Bold, color = groupColor(isBetray), maxLines = 1, modifier = Modifier.weight(1f))
                                             Text(
-                                                if (checked) "불러옴" else "불러오지 않음",
+                                                if (checked) tr(R.string.import_will_import) else tr(R.string.import_wont_import),
                                                 style = AppStyles.textCardSmall,
                                                 fontWeight = FontWeight.Bold,
                                                 color = if (checked) AppStyles.colorGotten else MaterialTheme.colorScheme.error
@@ -844,10 +850,10 @@ fun ImportPreviewSheet(
                                             .padding(vertical = 10.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text("기타 ${others.size}명", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                                        Text(tr(R.string.import_others_n, others.size), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                                         Icon(
                                             if (open) androidx.compose.material.icons.Icons.Filled.ExpandLess else androidx.compose.material.icons.Icons.Filled.ExpandMore,
-                                            contentDescription = if (open) "기타 접기" else "기타 펼치기",
+                                            contentDescription = if (open) tr(R.string.import_others_collapse) else tr(R.string.import_others_expand),
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
@@ -856,13 +862,13 @@ fun ImportPreviewSheet(
                             }
                             when (sec.part) {
                                 ImportPart.OFFICIAL -> {
-                                    table("off_g", "보유", sec.rows) { DiffRowItem(it) }
-                                    table("off_p", "구매예정", sec.pendingRows) { DiffRowItem(it) }
+                                    table("off_g", tr(R.string.common_status_gotten), sec.rows) { DiffRowItem(it) }
+                                    table("off_p", tr(R.string.common_status_pending), sec.pendingRows) { DiffRowItem(it) }
                                 }
                                 ImportPart.FAN -> {
-                                    table("fan_c", "캐릭터별 굿즈 수", sec.rows) { DiffRowItem(it) }
+                                    table("fan_c", tr(R.string.import_by_chara), sec.rows) { DiffRowItem(it) }
                                 }
-                                ImportPart.FAVORITES -> favTable("fav", "선호", sec.favRows)
+                                ImportPart.FAVORITES -> favTable("fav", tr(R.string.import_fav_short), sec.favRows)
                                 ImportPart.BETRAY -> sec.genres.forEachIndexed { gi, g ->
                                     item(key = "g_$gi") {
                                         Row(modifier = Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -870,8 +876,8 @@ fun ImportPreviewSheet(
                                             Text(g.note, style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                     }
-                                    table("b${gi}_d", "${g.name} 굿즈", g.rows) { DiffRowItem(it) }
-                                    favTable("b${gi}_f", "${g.name} 선호 캐릭터", g.favRows)
+                                    table("b${gi}_d", tr(R.string.import_genre_goods, g.name), g.rows) { DiffRowItem(it) }
+                                    favTable("b${gi}_f", tr(R.string.import_genre_favs, g.name), g.favRows)
                                 }
                                 ImportPart.FAN_SERIES -> Unit
                             }
@@ -888,7 +894,7 @@ fun ImportPreviewSheet(
                     if (review != null) {
                         val id = review.genreId
                         val mine = betrayChecked[id].orEmpty()
-                        StepTitle("배신 굿즈", "${review.genreName} 굿즈", betray = true)
+                        StepTitle(tr(R.string.common_betray_goods), tr(R.string.import_genre_goods, review.genreName), betray = true)
                         key(id) {
                             GoodsReviewStep(
                                 goods = review.goods,
@@ -906,10 +912,10 @@ fun ImportPreviewSheet(
     }
 }
 
-internal const val STEP_FILE = "파일 내용"
-internal const val STEP_FAVORITES = "명조 선호 캐릭터"
-internal const val STEP_GOODS = "명조 굿즈"
-internal const val STEP_CONFIRM = "불러올 항목 확인"
+internal val STEP_FILE: String get() = tr(R.string.step_file)
+internal val STEP_FAVORITES: String get() = tr(R.string.step_favorites)
+internal val STEP_GOODS: String get() = tr(R.string.step_goods)
+internal val STEP_CONFIRM: String get() = tr(R.string.step_confirm)
 
 /** 보고서: 요약 숫자 칸 · 선호 캐릭터(사진) · 캐릭터별 공식/2차창작 · 배신 굿즈 장르 */
 private fun androidx.compose.foundation.lazy.LazyListScope.importReport(
@@ -920,15 +926,15 @@ private fun androidx.compose.foundation.lazy.LazyListScope.importReport(
     onToggle: (ImportPart, Boolean) -> Unit
 ) {
     item(key = "__report_title") {
-        Text("파일 내용", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+        Text(tr(R.string.step_file), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
         // (이름, 숫자, 이 칸을 체크하면 불러올 항목). 사진은 굿즈를 따라가므로 체크가 없다.
         val tiles = listOfNotNull(
-            if (r.officialGotten + r.officialPending > 0) Triple("공식 보유", "${r.officialGotten}", ImportPart.OFFICIAL) else null,
-            if (r.officialPending > 0) Triple("공식 구매예정", "${r.officialPending}", ImportPart.OFFICIAL) else null,
-            if (r.fanTotal > 0) Triple("비공식", "${r.fanTotal}", ImportPart.FAN) else null,
-            if (r.favorites.isNotEmpty()) Triple("선호 캐릭터", "${r.favorites.size}명", ImportPart.FAVORITES) else null,
-            if (r.betrayGenres.isNotEmpty()) Triple("배신 굿즈 장르", "${r.betrayGenres.size}", ImportPart.BETRAY) else null,
-            if (r.photos > 0) Triple("사진", "${r.photos}장", null) else null
+            if (r.officialGotten + r.officialPending > 0) Triple(tr(R.string.tile_official_gotten), "${r.officialGotten}", ImportPart.OFFICIAL) else null,
+            if (r.officialPending > 0) Triple(tr(R.string.tile_official_pending), "${r.officialPending}", ImportPart.OFFICIAL) else null,
+            if (r.fanTotal > 0) Triple(tr(R.string.common_unofficial), "${r.fanTotal}", ImportPart.FAN) else null,
+            if (r.favorites.isNotEmpty()) Triple(tr(R.string.common_favorite_chara), tr(R.string.common_n_people, r.favorites.size), ImportPart.FAVORITES) else null,
+            if (r.betrayGenres.isNotEmpty()) Triple(tr(R.string.tile_betray_genres), "${r.betrayGenres.size}", ImportPart.BETRAY) else null,
+            if (r.photos > 0) Triple(tr(R.string.common_photo), tr(R.string.common_n_photos, r.photos), null) else null
         )
         // 숫자 칸: 한 줄에 셋씩
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -956,7 +962,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.importReport(
                                 Icon(
                                     imageVector = if (checked) androidx.compose.material.icons.Icons.Filled.CheckCircle
                                     else androidx.compose.material.icons.Icons.Outlined.RadioButtonUnchecked,
-                                    contentDescription = if (checked) "$label 불러오기 켜짐" else "$label 불러오기 꺼짐",
+                                    contentDescription = if (checked) tr(R.string.toggle_import_on, label) else tr(R.string.toggle_import_off, label),
                                     tint = if (checked) AppStyles.colorGotten else MaterialTheme.colorScheme.outline,
                                     modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp)
                                 )
@@ -971,7 +977,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.importReport(
     // 파일대로 불러왔을 때의 보유 현황(마이페이지 '보유 굿즈'와 같은 모양)
     r.graphs.forEachIndexed { i, g ->
         if (i == 0 || r.graphs[i - 1].betray != g.betray) {
-            item(key = "group_$i") { GroupHeader(if (g.betray) "배신 굿즈" else "명조", g.betray) }
+            item(key = "group_$i") { GroupHeader(if (g.betray) tr(R.string.common_betray_goods) else tr(R.string.common_wuwa), g.betray) }
         }
         item(key = "graph_$i") { FileGraphCard(g) }
     }

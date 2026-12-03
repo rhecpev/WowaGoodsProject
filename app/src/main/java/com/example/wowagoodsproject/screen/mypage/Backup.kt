@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import androidx.room.withTransaction
 import com.example.wowagoodsproject.db.betray.BetrayCharaEntity
 import com.example.wowagoodsproject.db.betray.BetrayFavoriteEntity
@@ -461,13 +464,13 @@ data class RestoreReport(
 
     fun message(): String = listOfNotNull(
         ownedInBackup?.let { owned ->
-            "보유·구매예정 ${owned}개 중 ${restored}개" + if (missing > 0) " (${missing}개는 지금 데이터에서 찾지 못함)" else ""
+            tr(R.string.backup_restored_of, owned, restored) + if (missing > 0) " " + tr(R.string.backup_missing_note, missing) else ""
         },
-        fanGoods?.let { "2차창작 ${it}개" },
-        fanSeries?.let { "2차창작 시리즈 ${it}개" },
-        favorites?.let { "선호 캐릭터 ${it}명" },
-        betrayGoods?.let { "배신 굿즈 ${it}개" }
-    ).joinToString(", ", prefix = "입력 완료! ")
+        fanGoods?.let { tr(R.string.backup_fan_n, it) },
+        fanSeries?.let { tr(R.string.backup_fan_series_n, it) },
+        favorites?.let { tr(R.string.backup_favs_n, it) },
+        betrayGoods?.let { tr(R.string.backup_betray_n, it) }
+    ).joinToString(", ").let { tr(R.string.backup_import_done, it) }
 }
 
 object BackupZip {
@@ -614,7 +617,7 @@ object BackupZip {
             }
         }
         if (fanJson == null && officialJson == null && favoriteJson == null && betrayJson == null && fanSeriesJson == null) {
-            throw IllegalStateException("백업 파일이 아닙니다")
+            throw IllegalStateException(tr(R.string.import_not_backup))
         }
         onProgress(0.45f)
 
@@ -627,7 +630,7 @@ object BackupZip {
                 gson.fromJson<List<T?>?>(json, type)?.filterNotNull()
             } catch (e: Exception) {
                 null
-            } ?: throw IllegalStateException("백업 파일이 손상되었습니다 ($name)")
+            } ?: throw IllegalStateException(tr(R.string.import_corrupted, name))
         val fanBackupsAll: List<FanGoodsBackup>? =
             fanJson?.let { parseList(FAN, it, object : TypeToken<List<FanGoodsBackup>>() {}.type) }
         val officialBackupsAll: List<OfficialGoodsBackup>? =
@@ -641,7 +644,7 @@ object BackupZip {
                 gson.fromJson(it, BetrayBackup::class.java)
             } catch (e: Exception) {
                 null
-            } ?: throw IllegalStateException("백업 파일이 손상되었습니다 ($BETRAY)")
+            } ?: throw IllegalStateException(tr(R.string.import_corrupted, BETRAY))
         }
         // 고르지 않은 부분은 파일에 없는 것처럼 다룬다(지금 기록을 건드리지 않는다).
         val fanBackups = fanBackupsAll.takeIf { parts.fan }
@@ -654,15 +657,15 @@ object BackupZip {
             ?.let { all ->
                 // 장르 마이페이지의 데이터 입력: 이름이 같은 장르만. 없으면 아무것도 바꾸지 않고 거부한다.
                 val only = parts.onlyGenre ?: return@let all
-                all.onlyGenre(only) ?: throw IllegalStateException("이 파일에는 '$only' 장르가 없어 불러오지 않았습니다")
+                all.onlyGenre(only) ?: throw IllegalStateException(tr(R.string.backup_no_genre, only))
             }
         if (parts.onlyGenre != null && betray == null) {
-            throw IllegalStateException("이 파일에는 '${parts.onlyGenre}' 장르가 없어 불러오지 않았습니다")
+            throw IllegalStateException(tr(R.string.backup_no_genre, parts.onlyGenre.orEmpty()))
         }
 
         // 굿즈 데이터를 아직 받지 않았으면 짝을 하나도 못 찾아 보유 기록이 모두 사라진다.
         if (officialBackups.orEmpty().any { it.isOwned } && App.database.goodsDao().count() == 0) {
-            throw IllegalStateException("굿즈 데이터가 아직 없습니다. 마이페이지에서 수동 업데이트를 한 뒤 다시 불러오세요")
+            throw IllegalStateException(tr(R.string.backup_no_goods_data))
         }
 
         // 되살릴 것이 하나도 없는 백업(옛 버전에서 아무것도 보유하지 않은 채 만든 것 등)은 지금 기록을 지우기만 한다.
@@ -679,7 +682,7 @@ object BackupZip {
                     // 합치기(일부 장르) 백업은 파일에 있는 장르만 바꾸므로 지울 것이 없다.
                     (betray != null && betray.partial != true && App.betrayDatabase.betrayDao().genres().isNotEmpty())
             if (wouldErase) {
-                throw IllegalStateException("백업에 보유·구매예정 굿즈, 2차창작·시리즈, 선호 캐릭터, 배신 굿즈가 하나도 없어 불러오지 않았습니다. 지금 기록은 그대로입니다")
+                throw IllegalStateException(tr(R.string.backup_empty))
             }
         }
 

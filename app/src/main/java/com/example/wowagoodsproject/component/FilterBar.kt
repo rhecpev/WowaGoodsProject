@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -34,10 +37,10 @@ fun FilterBar(
     selectionContent: (@Composable () -> Unit)? = null
 ) {
     val options = listOf(
-        Triple(FilterType.ALL, "전체", goodsList.size),
-        Triple(FilterType.GOTTEN, "보유", goodsList.count { it.isGotten }),
-        Triple(FilterType.NOT_GOTTEN, "미보유", goodsList.count { it.status == GoodsStatus.NOT_GOTTEN }),
-        Triple(FilterType.PENDING, "구매예정", goodsList.count { it.status == GoodsStatus.PENDING })
+        Triple(FilterType.ALL, tr(R.string.common_all), goodsList.size),
+        Triple(FilterType.GOTTEN, tr(R.string.common_status_gotten), goodsList.count { it.isGotten }),
+        Triple(FilterType.NOT_GOTTEN, tr(R.string.common_status_none), goodsList.count { it.status == GoodsStatus.NOT_GOTTEN }),
+        Triple(FilterType.PENDING, tr(R.string.common_status_pending), goodsList.count { it.status == GoodsStatus.PENDING })
     )
 
     FilterRow(
@@ -82,7 +85,7 @@ fun PendingInfoFilterBar(
         selectionContent = selectionContent
     ) {
         CountFilterChip(
-            label = "전체",
+            label = tr(R.string.common_all),
             count = goodsList.size,
             selected = selected == null,
             onClick = { onSelect(null) },
@@ -106,10 +109,12 @@ fun PendingInfoFilterBar(
  * 변경된 굿즈의 처리 여부 필터. 처리 = 그 화면에서 다이얼로그로 굿즈를 고쳐 확인 표시가 붙은 기록.
  * 선언 순서가 곧 탭 순서다(전체 → 미처리 → 처리). 순서 값을 저장하지 않으므로 바꿔도 된다.
  */
-enum class ProcessFilter(val label: String) {
-    ALL("전체"),
-    TODO("미처리"),
-    DONE("처리")
+enum class ProcessFilter(val labelRes: Int) {
+    ALL(R.string.common_all),
+    TODO(R.string.filter_todo),
+    DONE(R.string.filter_done);
+
+    val label: String get() = tr(labelRes)
 }
 
 /**

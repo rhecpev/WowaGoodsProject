@@ -1,5 +1,7 @@
 package com.example.wowagoodsproject
 
+import com.example.wowagoodsproject.i18n.tr
+
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -56,12 +58,15 @@ import java.net.URL
  *     처음 한 번은 이 앱의 '출처를 알 수 없는 앱 설치' 허용이 필요하다.
  * 릴리즈에 APK 가 없으면 예전처럼 릴리즈 페이지를 연다.
  * 업데이트 APK 는 기기에 깔린 앱과 같은 키로 서명돼 있어야 덮어 설치된다.
+ *
+ * 플레이 빌드([selfUpdate] = false)는 이 모든 것을 하지 않는다. 업데이트는 플레이 스토어가 맡고(플레이 정책),
+ * '현재 버전'을 누르면 플레이 스토어의 이 앱 페이지를 연다.
  */
 object AppUpdater {
 
     private const val RELEASE_API = "https://api.github.com/repos/rhecpev/WowaGoodsProject/releases/latest"
     const val RELEASE_PAGE = "https://github.com/rhecpev/WowaGoodsProject/releases/latest"
-    private const val CHANNEL_ID = "app_update"
+    internal const val CHANNEL_ID = "app_update"
     // 굿즈 알림(0~7,000,000 대)·소식 알림과 겹치지 않는 번호. PendingIntent 요청 코드로도 쓴다.
     private const val NOTIFICATION_ID = Int.MAX_VALUE - 1
     private const val PREF_NOTIFIED = "app_update_notified_version"
@@ -89,6 +94,27 @@ object AppUpdater {
         data class Failed(val release: Release?, val message: String, val file: File? = null) : State
     }
 
+    /** 이 빌드가 깃허브 릴리즈로 스스로 업데이트하는지(github 빌드 true, play 빌드 false). */
+    val selfUpdate: Boolean get() = BuildConfig.SELF_UPDATE
+
+    /** 플레이 스토어의 이 앱 페이지를 연다. 플레이 스토어 앱을 못 열면 웹 페이지로 연다. */
+    fun openStorePage(context: Context) {
+        val id = context.packageName
+        val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$id"))
+            .setPackage("com.android.vending")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            context.startActivity(market)
+        } catch (e: Exception) {
+            runCatching {
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$id"))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        }
+    }
+
     /** 앱 화면이 앞에 있는지. MainActivity 의 onResume/onPause 가 적는다. */
     @Volatile var inForeground: Boolean = false
 
@@ -106,8 +132,8 @@ object AppUpdater {
         }
         val json = try {
             val code = conn.responseCode
-            if (code == 403 || code == 429) throw IllegalStateException("확인 횟수가 많아 잠시 막혔습니다. 조금 뒤 다시 시도해 주세요")
-            if (code !in 200..299) throw IllegalStateException("서버 응답 $code")
+            if (code == 403 || code == 429) throw IllegalStateException(tr(R.string.appupd_check_blocked))
+            if (code !in 200..299) throw IllegalStateException(tr(R.string.appupd_server_code, code))
             JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
         } finally {
             conn.disconnect()
@@ -137,6 +163,11 @@ object AppUpdater {
     fun checkNow(activityContext: Context, toastIfLatest: Boolean = true, onChecked: (String) -> Unit = {}) {
         // 앱 수명 scope 에서 쓰므로 액티비티를 붙잡지 않게 앱 context 로 토스트를 띄운다.
         val context = activityContext.applicationContext
+        // 플레이 빌드는 플레이 스토어가 업데이트를 맡는다.
+        if (!selfUpdate) {
+            openStorePage(context)
+            return
+        }
         // 이미 창이 떠 있으면(받을지 묻는 중·설치 허용 안내 등) 다시 확인해 덮어쓰지 않는다. 실패 창에서는 다시 확인해도 된다.
         if (_state.value !is State.Idle && _state.value !is State.Failed) return
         _state.value = State.Checking
@@ -149,7 +180,7 @@ object AppUpdater {
                 if (r.isNewer) _state.value = State.Available(r)
                 else {
                     _state.value = State.Idle
-                    if (toastIfLatest) Toast.makeText(context, "최신 버전입니다 (v${BuildConfig.VERSION_NAME})", Toast.LENGTH_SHORT).show()
+                    if (toastIfLatest) Toast.makeText(context, tr(R.string.appupd_latest_toast, BuildConfig.VERSION_NAME), Toast.LENGTH_SHORT).show()
                 }
             } catch (e: CancellationException) {
                 // 화면을 떠나 확인이 취소된 것은 실패가 아니다. 알리지 않고 멈춘다.
@@ -157,7 +188,7 @@ object AppUpdater {
                 throw e
             } catch (e: Exception) {
                 _state.value = State.Idle
-                Toast.makeText(context, "버전을 확인하지 못했습니다: ${e.message ?: "인터넷 연결을 확인해 주세요"}", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, tr(R.string.appupd_check_failed, e.message ?: tr(R.string.appupd_check_internet)), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -167,6 +198,7 @@ object AppUpdater {
     private var offeredTag: String? = null
 
     fun offer(release: Release) {
+        if (!selfUpdate) return
         if (release.tag == offeredTag) return
         if (_state.value is State.Idle && release.isNewer) {
             offeredTag = release.tag
@@ -213,7 +245,7 @@ object AppUpdater {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.value = State.Failed(release, e.message ?: "받지 못했습니다")
+                _state.value = State.Failed(release, e.message ?: tr(R.string.appupd_download_failed))
             }
         }
     }
@@ -234,7 +266,7 @@ object AppUpdater {
         try {
             install(context.applicationContext, release, file)
         } catch (e: Exception) {
-            _state.value = State.Failed(release, e.message ?: "설치 화면을 열지 못했습니다", file)
+            _state.value = State.Failed(release, e.message ?: tr(R.string.appupd_install_open_failed), file)
         }
     }
 
@@ -309,8 +341,8 @@ object AppUpdater {
             }
             try {
                 val code = conn.responseCode
-                if (code == 403 || code == 429) throw IllegalStateException("받기 횟수가 많아 잠시 막혔습니다. 조금 뒤 다시 시도해 주세요")
-                if (code !in 200..299) throw IllegalStateException("받지 못했습니다 (서버 응답 $code)")
+                if (code == 403 || code == 429) throw IllegalStateException(tr(R.string.appupd_download_blocked))
+                if (code !in 200..299) throw IllegalStateException(tr(R.string.appupd_download_failed_code, code))
                 val total = conn.contentLengthLong.takeIf { it > 0 } ?: expected
                 conn.inputStream.use { input ->
                     part.outputStream().use { out ->
@@ -329,9 +361,9 @@ object AppUpdater {
                 conn.disconnect()
             }
             if (!isActive) throw CancellationException()
-            if (expected > 0 && part.length() != expected) throw IllegalStateException("받은 파일 크기가 맞지 않습니다")
+            if (expected > 0 && part.length() != expected) throw IllegalStateException(tr(R.string.appupd_size_mismatch))
             target.delete()
-            if (!part.renameTo(target)) throw IllegalStateException("받은 파일을 저장하지 못했습니다")
+            if (!part.renameTo(target)) throw IllegalStateException(tr(R.string.appupd_save_failed))
         } finally {
             part.delete()
         }
@@ -352,6 +384,7 @@ object AppUpdater {
     // 알림 권한은 위에서 PendingGoodsNotifier.hasPermission 으로 확인하고, notify 는 runCatching 으로 감싼다.
     @SuppressLint("MissingPermission")
     suspend fun notifyIfNew(context: Context) {
+        if (!selfUpdate) return
         val r = try {
             fetchLatest()
         } catch (e: CancellationException) {
@@ -363,26 +396,30 @@ object AppUpdater {
         val prefs = context.getSharedPreferences("wowa_prefs", Context.MODE_PRIVATE)
         if (prefs.getString(PREF_NOTIFIED, null) == r.tag) return
         if (!PendingGoodsNotifier.hasPermission(context)) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "앱 업데이트", NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = "새 버전이 나오면 알려 줍니다" }
-            )
-        }
+        ensureChannel(context)
         val open = PendingIntent.getActivity(
             context, NOTIFICATION_ID, OpenTarget.intentFor(context, OpenTarget.AppUpdate),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("새 버전 ${r.display}이 나왔어요")
-            .setContentText("눌러서 바로 받아 설치하세요 (지금 v${BuildConfig.VERSION_NAME})")
+            .setContentTitle(tr(R.string.appupd_notif_title, r.display))
+            .setContentText(tr(R.string.appupd_notif_text, BuildConfig.VERSION_NAME))
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
         // 띄우지 못했으면 다음 날 다시 알리도록 기록하지 않는다.
         runCatching { NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification) }
             .onSuccess { prefs.edit().putString(PREF_NOTIFIED, r.tag).apply() }
+    }
+
+    /** 새 버전 알림 채널을 지금 언어 이름으로 등록한다(이미 있으면 이름·설명만 바뀐다). */
+    internal fun ensureChannel(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, tr(R.string.appupd_channel), NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = tr(R.string.appupd_channel_desc) }
+        )
     }
 }
 
@@ -395,13 +432,13 @@ fun AppUpdateDialogs() {
         is AppUpdater.State.Available -> AlertDialog(
             shape = RectangleShape,
             onDismissRequest = { AppUpdater.dismiss() },
-            title = { Text("업데이트 가능") },
+            title = { Text(tr(R.string.appupd_available)) },
             text = {
                 Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                     Text("v${BuildConfig.VERSION_NAME} → ${s.release.display}")
                     Spacer(modifier = Modifier.height(AppStyles.paddingSmall))
                     Text(
-                        if (s.release.apkUrl != null) "받아서 바로 설치 화면을 띄울게요." else "이 버전은 릴리즈 페이지에서 받아 주세요.",
+                        if (s.release.apkUrl != null) tr(R.string.appupd_will_install) else tr(R.string.appupd_use_release_page),
                         style = AppStyles.textCardSmall
                     )
                     if (s.release.notes.isNotBlank()) {
@@ -412,15 +449,15 @@ fun AppUpdateDialogs() {
             },
             confirmButton = {
                 TextButton(onClick = { AppUpdater.downloadAndInstall(context, s.release) }) {
-                    Text(if (s.release.apkUrl != null) "업데이트" else "릴리즈 페이지")
+                    Text(if (s.release.apkUrl != null) tr(R.string.common_update) else tr(R.string.appupd_release_page))
                 }
             },
-            dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { Text("나중에") } }
+            dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { Text(tr(R.string.appupd_later)) } }
         )
         is AppUpdater.State.Downloading -> AlertDialog(
             shape = RectangleShape,
             onDismissRequest = {},
-            title = { Text("${s.release.display} 받는 중") },
+            title = { Text(tr(R.string.appupd_downloading, s.release.display)) },
             text = {
                 Column {
                     LinearProgressIndicator(progress = { s.fraction }, modifier = Modifier.fillMaxWidth())
@@ -429,29 +466,29 @@ fun AppUpdateDialogs() {
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { Text("취소") } }
+            dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { Text(tr(R.string.common_cancel)) } }
         )
         is AppUpdater.State.NeedPermission -> AlertDialog(
             shape = RectangleShape,
             onDismissRequest = { AppUpdater.dismiss() },
-            title = { Text("설치 허용이 필요해요") },
-            text = { Text("처음 한 번, 설정에서 이 앱의 '출처를 알 수 없는 앱 설치'를 허용해 주세요. 허용하고 돌아와 '설치'를 누르면 됩니다.") },
-            confirmButton = { TextButton(onClick = { AppUpdater.retryInstall(context) }) { Text("설치") } },
-            dismissButton = { TextButton(onClick = { AppUpdater.openInstallPermissionSettings(context) }) { Text("설정 열기") } }
+            title = { Text(tr(R.string.appupd_need_permission)) },
+            text = { Text(tr(R.string.appupd_permission_text)) },
+            confirmButton = { TextButton(onClick = { AppUpdater.retryInstall(context) }) { Text(tr(R.string.appupd_install)) } },
+            dismissButton = { TextButton(onClick = { AppUpdater.openInstallPermissionSettings(context) }) { Text(tr(R.string.appupd_open_settings)) } }
         )
         is AppUpdater.State.ReadyToInstall -> AlertDialog(
             shape = RectangleShape,
             onDismissRequest = { AppUpdater.dismiss() },
-            title = { Text("${s.release.display} 받기 완료") },
-            text = { Text("'설치'를 누르면 설치 화면이 열려요.") },
-            confirmButton = { TextButton(onClick = { AppUpdater.retryInstall(context) }) { Text("설치") } },
-            dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { Text("나중에") } }
+            title = { Text(tr(R.string.appupd_downloaded, s.release.display)) },
+            text = { Text(tr(R.string.appupd_tap_install)) },
+            confirmButton = { TextButton(onClick = { AppUpdater.retryInstall(context) }) { Text(tr(R.string.appupd_install)) } },
+            dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { Text(tr(R.string.appupd_later)) } }
         )
         is AppUpdater.State.Failed -> AlertDialog(
             shape = RectangleShape,
             onDismissRequest = { AppUpdater.dismiss() },
-            title = { Text("업데이트하지 못했어요") },
-            text = { Text("${s.message}\n릴리즈 페이지에서 직접 받을 수도 있어요.") },
+            title = { Text(tr(R.string.appupd_failed)) },
+            text = { Text(tr(R.string.appupd_failed_text, s.message)) },
             confirmButton = {
                 TextButton(onClick = {
                     val r = s.release
@@ -461,9 +498,9 @@ fun AppUpdateDialogs() {
                         r != null -> AppUpdater.downloadAndInstall(context, r)
                         else -> AppUpdater.dismiss()
                     }
-                }) { Text("다시 시도") }
+                }) { Text(tr(R.string.appupd_retry)) }
             },
-            dismissButton = { TextButton(onClick = { AppUpdater.openReleasePage(context); AppUpdater.dismiss() }) { Text("릴리즈 페이지") } }
+            dismissButton = { TextButton(onClick = { AppUpdater.openReleasePage(context); AppUpdater.dismiss() }) { Text(tr(R.string.appupd_release_page)) } }
         )
         else -> Unit
     }

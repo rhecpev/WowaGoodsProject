@@ -1,5 +1,7 @@
 package com.example.wowagoodsproject.screen.series
 
+import com.example.wowagoodsproject.i18n.DataTr
+
 import com.example.wowagoodsproject.db.official.setQuantity
 import com.example.wowagoodsproject.db.official.applyStatus
 import com.example.wowagoodsproject.db.official.savePending
@@ -165,7 +167,7 @@ class SeriesViewModel : ViewModel() {
         }
         val query = _titleQuery.value.trim()
         _filteredSeriesList.value = if (query.isEmpty()) byChara
-        else byChara.filter { it.seriesNm.contains(query, ignoreCase = true) }
+        else byChara.filter { DataTr.matches(it.seriesNm, DataTr.series(it.seriesNm), query) }
     }
     fun setSelectedTab(tab: Int) {
         _selectedTab.value = tab

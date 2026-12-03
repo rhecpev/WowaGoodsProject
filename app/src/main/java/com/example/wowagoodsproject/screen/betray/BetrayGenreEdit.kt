@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -218,7 +221,7 @@ open class IconBannerEditViewModel : ViewModel() {
                 icon.value = GenrePhoto.Picked(saveCrop(appContext, bitmap, bitmap.width / 2f, bitmap.height / 2f, r))
                 bitmap.recycle()
             } catch (e: Exception) {
-                Toast.makeText(appContext, "사진을 열 수 없습니다: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(appContext, tr(R.string.photo_open_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             } finally {
                 isLoading.value = false
             }
@@ -235,7 +238,7 @@ open class IconBannerEditViewModel : ViewModel() {
                 cropFromIconPhoto = fromIconPhoto
                 cropBitmap.value = bitmap
             } catch (e: Exception) {
-                Toast.makeText(appContext, "사진을 열 수 없습니다: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(appContext, tr(R.string.photo_open_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             } finally {
                 isLoading.value = false
             }
@@ -252,7 +255,7 @@ open class IconBannerEditViewModel : ViewModel() {
                 // 아이콘을 따로 고른 사진이면 그 사진이 아이콘 원본이 된다(배경을 바꿔도 아이콘은 그대로).
                 if (cropFromIconPhoto) iconSource = cropSource
             } catch (e: Exception) {
-                Toast.makeText(appContext, "아이콘을 만들지 못했습니다: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(appContext, tr(R.string.icon_make_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             }
             cropBitmap.value = null
         }
@@ -302,7 +305,7 @@ open class IconBannerEditViewModel : ViewModel() {
                 }
             } catch (e: Exception) {
                 dropCopies()
-                Toast.makeText(context, "저장 실패: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, tr(R.string.common_save_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             } finally {
                 isSaving.value = false
             }
@@ -391,15 +394,15 @@ fun BetrayGenreEditScreen(
     // 처음 그릴 때 바로 연다(LaunchedEffect 로 미루면 한 번은 이전 입력이 보인다). 같은 장르면 다시 열어도 그대로다.
     remember(genre?.genreId) { viewModel.open(genre); true }
     IconBannerEditScreen(
-        title = if (genre == null) "새 장르" else "장르 편집",
+        title = if (genre == null) tr(R.string.genre_new) else tr(R.string.genre_edit),
         subtitle = genre?.genreNm,
-        nameLabel = "이름",
+        nameLabel = tr(R.string.common_name),
         nameIcon = Icons.Outlined.Category,
         revealKey = genre?.genreId,
         viewModel = viewModel,
         onSave = {
             viewModel.save(context) { ok ->
-                if (ok) onClose() else Toast.makeText(context, "이미 있거나 빈 이름입니다", Toast.LENGTH_SHORT).show()
+                if (ok) onClose() else Toast.makeText(context, tr(R.string.name_exists_or_empty), Toast.LENGTH_SHORT).show()
             }
         },
         onClose = onClose
@@ -442,21 +445,21 @@ fun SeriesEditScreen(
         AlertDialog(
             shape = RectangleShape,
             onDismissRequest = { confirmDelete = false },
-            title = { Text("'$target' 시리즈를 지울까요?") },
-            text = { Text("이름과 사진만 지워집니다. 굿즈는 그대로이고, 굿즈에 이 시리즈 이름이 있으면 계속 나옵니다.") },
+            title = { Text(tr(R.string.series_delete_q, target.orEmpty())) },
+            text = { Text(tr(R.string.series_delete_text)) },
             confirmButton = {
                 TextButton(
                     onClick = { confirmDelete = false; viewModel.close(); onDelete() },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text("지우기") }
+                ) { Text(tr(R.string.common_clear)) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("취소") } }
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(tr(R.string.common_cancel)) } }
         )
     }
     IconBannerEditScreen(
-        title = if (target == null) "시리즈 추가" else "시리즈 편집",
+        title = if (target == null) tr(R.string.series_add) else tr(R.string.series_edit),
         subtitle = subtitle,
-        nameLabel = "이름",
+        nameLabel = tr(R.string.common_name),
         nameIcon = Icons.Default.Collections,
         revealKey = key,
         viewModel = viewModel,
@@ -464,7 +467,7 @@ fun SeriesEditScreen(
         // 이름 아래에 날짜(다른 입력 칸과 같은 밑줄 칸, 누르면 달력)
         extraField = {
             com.example.wowagoodsproject.component.DatePickField(
-                label = "날짜",
+                label = tr(R.string.common_date),
                 icon = Icons.Default.Event,
                 date = seriesDate,
                 onDateChange = { viewModel.date.value = it },
@@ -474,7 +477,7 @@ fun SeriesEditScreen(
         onSave = {
             val name = viewModel.name.value.trim()
             viewModel.saveWith(context, photoPrefix, { n, b, i -> persist(n, b, i, viewModel.date.value) }) { ok ->
-                if (ok) onSaved(name) else Toast.makeText(context, "이미 있거나 빈 이름입니다", Toast.LENGTH_SHORT).show()
+                if (ok) onSaved(name) else Toast.makeText(context, tr(R.string.name_exists_or_empty), Toast.LENGTH_SHORT).show()
             }
         },
         onClose = onClose,
@@ -567,7 +570,7 @@ internal fun IconBannerEditScreen(
                 EditableIcon(
                     photo = icon,
                     size = 96,
-                    description = "아이콘 편집",
+                    description = tr(R.string.icon_edit),
                     onCamera = iconLaunch.camera,
                     onGallery = iconLaunch.gallery,
                     onUrl = iconLaunch.url,
@@ -687,9 +690,9 @@ internal fun CircleCropScreen(
             modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(onClick = onCancel, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) { Text("취소") }
+            TextButton(onClick = onCancel, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) { Text(tr(R.string.common_cancel)) }
             Text(
-                "아이콘 범위",
+                tr(R.string.icon_area),
                 color = Color.White,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
@@ -699,7 +702,7 @@ internal fun CircleCropScreen(
             TextButton(
                 onClick = { onConfirm(cx, cy, r) },
                 colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
-            ) { Text("확인", fontWeight = FontWeight.Bold) }
+            ) { Text(tr(R.string.common_ok), fontWeight = FontWeight.Bold) }
         }
         Box(
             modifier = Modifier
@@ -802,7 +805,7 @@ internal fun CircleCropScreen(
             }
         }
         Text(
-            "원 안을 끌어 옮기고, 모서리를 끌어 크기를 바꾸세요",
+            tr(R.string.icon_crop_hint),
             color = Color.White.copy(alpha = 0.8f),
             style = AppStyles.textCardSmall,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),

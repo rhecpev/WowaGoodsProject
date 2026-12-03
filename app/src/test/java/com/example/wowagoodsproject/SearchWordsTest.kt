@@ -1,5 +1,12 @@
 package com.example.wowagoodsproject
 
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Before
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
 import com.example.wowagoodsproject.db.fan.FanGoodsEntity
 import com.example.wowagoodsproject.db.official.GoodsEntity
 import com.example.wowagoodsproject.screen.search.hasWords
@@ -10,7 +17,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** 굿즈 검색 탭의 검색창 규칙 */
+// 화면 문구(tr)·데이터 번역이 앱 컨텍스트를 쓰므로 Robolectric 위에서 돌린다.
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
 class SearchWordsTest {
+    @Before
+    fun setUpContext() {
+        App.appContext = ApplicationProvider.getApplicationContext()
+    }
+
 
     private val doll = GoodsEntity(
         goodsSeries = "2.3버전", goodsChara = "감심,금희", goodsCategory = "인형",

@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.screen.fan
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+import com.example.wowagoodsproject.i18n.DataTr
+
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -72,12 +76,20 @@ import java.io.File
  */
 
 /** 등록 단계 */
-enum class GoodsStep(val label: String) {
-    KIND("종류"), SERIES("시리즈"), CATEGORY("카테고리"), PRICE("가격"), CHARA("캐릭터"), MEMO("메모"), STATUS("보유 여부"), DONE("")
+enum class GoodsStep(val labelRes: Int) {
+    KIND(R.string.step_kind), SERIES(R.string.common_series), CATEGORY(R.string.common_category), PRICE(R.string.common_price), CHARA(R.string.common_character), MEMO(R.string.common_memo), STATUS(R.string.step_status), DONE(0);
+
+    val label: String get() = if (labelRes == 0) "" else tr(labelRes)
 }
 
 /** 시리즈를 비워 둔 굿즈의 이름(목록·고르기·요약 공통) */
 const val UNCATEGORIZED = "미분류"
+
+/** '미분류' 또는 지금 언어로 번역된 '미분류'(Uncategorized 등). 이 이름으로는 시리즈를 만들지 않는다. */
+fun isNoSeriesName(name: String): Boolean {
+    val n = name.trim()
+    return n.equals(UNCATEGORIZED, ignoreCase = true) || n.equals(DataTr.series(UNCATEGORIZED), ignoreCase = true)
+}
 
 /** 시리즈 고르기 목록의 한 줄. [image] 는 시리즈 배경 사진(없으면 빈 문자열) */
 data class SeriesOption(val name: String, val image: String = "")
@@ -185,15 +197,15 @@ internal fun StepGoodsForm(
         AlertDialog(
             shape = RectangleShape,
             onDismissRequest = { confirmLeave = false },
-            title = { Text("저장하지 않고 나갈까요?") },
-            text = { Text(if (startAtSummary) "고친 내용이 저장되지 않습니다." else "입력한 내용이 모두 사라집니다.") },
+            title = { Text(tr(R.string.leave_without_saving_q)) },
+            text = { Text(if (startAtSummary) tr(R.string.leave_edit_lost) else tr(R.string.leave_input_lost)) },
             confirmButton = {
                 TextButton(
                     onClick = { confirmLeave = false; onLeave() },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text("나가기") }
+                ) { Text(tr(R.string.leave)) }
             },
-            dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("계속 입력") } }
+            dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(tr(R.string.keep_editing)) } }
         )
     }
 
@@ -308,7 +320,7 @@ internal fun StepGoodsForm(
                 }
                 GoodsStep.SERIES -> UnderlinePicker(
                     step.label,
-                    series.ifEmpty { if (steps.indexOf(GoodsStep.SERIES) < reached || editing == GoodsStep.SERIES) UNCATEGORIZED else "" },
+                    series.ifEmpty { if (steps.indexOf(GoodsStep.SERIES) < reached || editing == GoodsStep.SERIES) DataTr.series(UNCATEGORIZED) else "" },
                     onClick = { showSeries = true },
                     leadingIcon = { StepIcon(step) }
                 )
@@ -350,7 +362,7 @@ internal fun StepGoodsForm(
                     com.example.wowagoodsproject.screen.betray.FieldWithIcon({ StepIcon(step) }, label = step.label, centerAligned = true) {
                         if (charas.isEmpty()) {
                             Text(
-                                "눌러서 캐릭터 고르기",
+                                tr(R.string.tap_pick_chara),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                                 modifier = Modifier.padding(vertical = 12.dp)
@@ -366,7 +378,7 @@ internal fun StepGoodsForm(
                     }
                 }
                 GoodsStep.MEMO -> UnderlineNameField(
-                    value = memo, onValueChange = onMemo, label = "메모",
+                    value = memo, onValueChange = onMemo, label = tr(R.string.common_memo),
                     focusRequester = focus, imeAction = ImeAction.Done, onImeAction = { if (editing == GoodsStep.MEMO) editing = null },
                     leadingIcon = { StepIcon(step) }
                 )
@@ -394,27 +406,27 @@ internal fun StepGoodsForm(
                             UnderlineNameField(
                                 value = purchaseStore,
                                 onValueChange = { onPurchaseStore(it); suggestOpen = true },
-                                label = "구입처",
+                                label = tr(R.string.detail_store),
                                 leadingIcon = { Icon(Icons.Default.Storefront, contentDescription = null, modifier = Modifier.size(24.dp)) },
                                 onFocusChange = { storeFocused = it }
                             )
                         }
                         Spacer(modifier = Modifier.height(20.dp))
                         com.example.wowagoodsproject.component.DatePickField(
-                            label = "구매일", icon = Icons.Default.Event, date = purchaseDate, onDateChange = onPurchaseDate, labelUnderIcon = true
+                            label = tr(R.string.detail_purchase_date), icon = Icons.Default.Event, date = purchaseDate, onDateChange = onPurchaseDate, labelUnderIcon = true
                         )
                         Spacer(modifier = Modifier.height(20.dp))
                         com.example.wowagoodsproject.component.DatePickField(
-                            label = "수령일", icon = Icons.Default.LocalShipping, date = receiveDate, onDateChange = onReceiveDate, labelUnderIcon = true
+                            label = tr(R.string.receive_date_short), icon = Icons.Default.LocalShipping, date = receiveDate, onDateChange = onReceiveDate, labelUnderIcon = true
                         )
                     }
                     // 처음 채울 때는 메모(선택)도 함께, 그리고 가로로 꽉 찬 '다음'
                     if (editing == null) {
                         // 칸 사이 간격은 위쪽 칸들(시리즈·카테고리·가격)과 같게
                         Spacer(modifier = Modifier.height(20.dp))
-                        UnderlineNameField(value = memo, onValueChange = onMemo, label = "메모", imeAction = ImeAction.Done, leadingIcon = { StepIcon(GoodsStep.MEMO) })
+                        UnderlineNameField(value = memo, onValueChange = onMemo, label = tr(R.string.common_memo), imeAction = ImeAction.Done, leadingIcon = { StepIcon(GoodsStep.MEMO) })
                         Spacer(modifier = Modifier.height(28.dp))
-                        WideButton("다음") { advanceFrom(GoodsStep.STATUS) }
+                        WideButton(tr(R.string.common_next)) { advanceFrom(GoodsStep.STATUS) }
                     }
                     // 구매예정으로 바꾸면 구매일이 비어 있을 때 오늘 날짜를 넣어 둔다.
                     // 처음 열 때(수정으로 연 구매예정 굿즈 등)는 건드리지 않고, 상태를 바꿨을 때만.
@@ -436,7 +448,7 @@ internal fun StepGoodsForm(
             if (editing == step && step != GoodsStep.KIND && step != GoodsStep.SERIES && step != GoodsStep.CATEGORY) {
                 Spacer(modifier = Modifier.height(12.dp))
                 // 요약에서 가격을 지운 채로는 확인을 누를 수 없다(필수값)
-                WideButton("확인", enabled = step != GoodsStep.PRICE || price.isNotBlank()) { editing = null }
+                WideButton(tr(R.string.common_ok), enabled = step != GoodsStep.PRICE || price.isNotBlank()) { editing = null }
             }
         }
         // 글을 적는 칸은 열리자마자 바로 적을 수 있게
@@ -522,15 +534,15 @@ internal fun StepGoodsForm(
                                     label = step.label,
                                     value = when (step) {
                                         GoodsStep.KIND -> kindIndex?.let { kindOptions?.getOrNull(it) }.orEmpty()
-                                        GoodsStep.SERIES -> series.ifEmpty { UNCATEGORIZED }
-                                        GoodsStep.CATEGORY -> category.ifBlank { "필수 입력" }
-                                        GoodsStep.PRICE -> price.ifBlank { "필수 입력" }
-                                        GoodsStep.CHARA -> charas.joinToString(", ")
+                                        GoodsStep.SERIES -> series.ifEmpty { DataTr.series(UNCATEGORIZED) }
+                                        GoodsStep.CATEGORY -> DataTr.category(category, false).ifBlank { tr(R.string.required_input) }
+                                        GoodsStep.PRICE -> DataTr.price(price, false).ifBlank { tr(R.string.required_input) }
+                                        GoodsStep.CHARA -> charas.joinToString(", ") { DataTr.chara(it) }
                                         GoodsStep.MEMO -> memo
                                         GoodsStep.STATUS -> when (status) {
-                                            GoodsStatus.GOTTEN -> "보유 · ${quantity}개"
-                                            GoodsStatus.PENDING -> "구매예정 · ${quantity}개"
-                                            GoodsStatus.NOT_GOTTEN -> "미보유"
+                                            GoodsStatus.GOTTEN -> tr(R.string.dup_status_gotten_n, quantity)
+                                            GoodsStatus.PENDING -> tr(R.string.dup_status_pending_n, quantity)
+                                            GoodsStatus.NOT_GOTTEN -> tr(R.string.common_status_none)
                                         }
                                         GoodsStep.DONE -> ""
                                     },
@@ -541,9 +553,9 @@ internal fun StepGoodsForm(
                                     },
                                     // 구매 정보는 옆으로 잇지 않고 아래로 한 줄씩
                                     extraLines = if (step == GoodsStep.STATUS && status == GoodsStatus.PENDING) listOfNotNull(
-                                        purchaseStore.takeIf { it.isNotBlank() }?.let { "구입처" to it },
-                                        purchaseDate.takeIf { it.isNotBlank() }?.let { "구매일" to it },
-                                        receiveDate.takeIf { it.isNotBlank() }?.let { "수령 예정일" to it }
+                                        purchaseStore.takeIf { it.isNotBlank() }?.let { tr(R.string.detail_store) to it },
+                                        purchaseDate.takeIf { it.isNotBlank() }?.let { tr(R.string.detail_purchase_date) to it },
+                                        receiveDate.takeIf { it.isNotBlank() }?.let { tr(R.string.summary_receive_date) to it }
                                     ) else emptyList(),
                                     onClick = {
                                         editing = step
@@ -563,9 +575,9 @@ internal fun StepGoodsForm(
                         if (missingRequired.isNotEmpty()) {
                             Text(
                                 when {
-                                    missingRequired.size == 2 -> "카테고리와 가격을 입력해야 저장할 수 있어요"
-                                    category.isBlank() -> "카테고리를 골라야 저장할 수 있어요"
-                                    else -> "가격을 입력해야 저장할 수 있어요"
+                                    missingRequired.size == 2 -> tr(R.string.need_category_price)
+                                    category.isBlank() -> tr(R.string.need_category)
+                                    else -> tr(R.string.need_price)
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.error,
@@ -579,7 +591,7 @@ internal fun StepGoodsForm(
                             modifier = Modifier.fillMaxWidth().height(56.dp)
                         ) {
                             if (isSaving) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                            else Text("저장", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            else Text(tr(R.string.common_save), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -648,7 +660,7 @@ private fun PriceNumberPad(
                             contentPadding = PaddingValues(0.dp),
                             modifier = Modifier.weight(1f).fillMaxHeight()
                         ) {
-                            if (key == "DEL") Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = "지우기")
+                            if (key == "DEL") Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = tr(R.string.common_clear))
                             else Text(key, style = MaterialTheme.typography.titleLarge)
                         }
                     }
@@ -658,7 +670,7 @@ private fun PriceNumberPad(
                 onClick = onDone,
                 shape = RectangleShape,
                 modifier = Modifier.fillMaxWidth().height(52.dp)
-            ) { Text("완료", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+            ) { Text(tr(R.string.common_done), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
         }
     }
 }
@@ -816,8 +828,9 @@ internal fun SeriesPickerDialog(
 ) {
     var search by remember { mutableStateOf("") }
     val q = search.trim()
-    FilterDialogFrame(title = "시리즈 선택", onDismiss = onDismiss, onClear = null) {
-        val prefill = if (q.isNotEmpty() && options.none { it.name.equals(q, ignoreCase = true) }) q else ""
+    FilterDialogFrame(title = tr(R.string.series_pick), onDismiss = onDismiss, onClear = null) {
+        // '미분류'는 시리즈 없음 자리라 새 시리즈 이름으로 채우지 않는다(번역돼 보이는 'Uncategorized' 도 같다).
+        val prefill = if (q.isNotEmpty() && options.none { it.name.equals(q, ignoreCase = true) } && !isNoSeriesName(q)) q else ""
         val shown = options.filter { it.name.contains(q, ignoreCase = true) }
         // 낮은 화면에서도 목록이 눌려 안 보이지 않게 미분류·검색·추가·목록을 한 목록으로 함께 스크롤한다.
         LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -836,19 +849,19 @@ internal fun SeriesPickerDialog(
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                     }
-                    Text(UNCATEGORIZED, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(DataTr.series(UNCATEGORIZED), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
             }
             item(key = "__label") {
                 Text(
-                    "시리즈 선택",
+                    tr(R.string.series_pick),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
                 )
             }
             item(key = "__search") {
-                SearchField(query = search, onQueryChange = { search = it }, placeholder = "시리즈 검색")
+                SearchField(query = search, onQueryChange = { search = it }, placeholder = tr(R.string.series_search))
                 Spacer(modifier = Modifier.height(12.dp))
             }
             item(key = "__add") {
@@ -863,7 +876,7 @@ internal fun SeriesPickerDialog(
                     Icon(Icons.Default.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        if (prefill.isNotEmpty()) "시리즈 추가 · '$prefill'" else "시리즈 추가",
+                        if (prefill.isNotEmpty()) tr(R.string.series_add_prefill, prefill) else tr(R.string.series_add),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -896,8 +909,9 @@ private fun SeriesOptionRow(option: SeriesOption, selected: Boolean, onClick: ()
                 }
             }
             Spacer(modifier = Modifier.width(12.dp))
+            // 직접 적은 시리즈라 번역하지 않는다.
             Text(option.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (selected) Icon(Icons.Default.Check, contentDescription = "선택됨", tint = MaterialTheme.colorScheme.primary)
+            if (selected) Icon(Icons.Default.Check, contentDescription = tr(R.string.common_selected), tint = MaterialTheme.colorScheme.primary)
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }

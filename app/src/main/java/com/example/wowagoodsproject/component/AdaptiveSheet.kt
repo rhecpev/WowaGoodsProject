@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -178,7 +181,7 @@ fun SidePaneHost(state: SidePaneState, modifier: Modifier = Modifier) {
 @Composable
 private fun PaneCloseRow(onDismiss: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = "닫기") }
+        IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = tr(R.string.common_close)) }
     }
 }
 
@@ -241,7 +244,7 @@ private fun OverlayPanel(
                     .fillMaxSize()
                     .background(Color.Black.copy(alpha = 0.32f))
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
-                    .semantics { contentDescription = "닫기" }
+                    .semantics { contentDescription = tr(R.string.common_close) }
             )
             AnimatedVisibility(
                 visibleState = visible,

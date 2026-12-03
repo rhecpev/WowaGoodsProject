@@ -1,5 +1,12 @@
 package com.example.wowagoodsproject
 
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Before
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
 import com.example.wowagoodsproject.screen.mypage.CharaChange
 import com.example.wowagoodsproject.screen.mypage.ImportSnapshot
 import com.example.wowagoodsproject.screen.mypage.ReportStat
@@ -10,7 +17,15 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+// 화면 문구(tr)·데이터 번역이 앱 컨텍스트를 쓰므로 Robolectric 위에서 돌린다.
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
 class ImportReportDataTest {
+    @Before
+    fun setUpContext() {
+        App.appContext = ApplicationProvider.getApplicationContext()
+    }
+
 
     private val before = ImportSnapshot(
         officialGotten = 10, officialPending = 2, fanTotal = 3, fanGotten = 1, favorites = 2,

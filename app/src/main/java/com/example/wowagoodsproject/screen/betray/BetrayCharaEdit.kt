@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
@@ -110,7 +113,7 @@ class BetrayCharaEditViewModel : ViewModel() {
                 photo.value = GenrePhoto.Picked(Uri.fromFile(file))
                 photoSource = uri
             } catch (e: Exception) {
-                Toast.makeText(appContext, "사진을 열 수 없습니다: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(appContext, tr(R.string.photo_open_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             } finally {
                 isLoading.value = false
             }
@@ -128,7 +131,7 @@ class BetrayCharaEditViewModel : ViewModel() {
             try {
                 cropBitmap.value = PhotoStore.loadUpright(appContext, source)
             } catch (e: Exception) {
-                Toast.makeText(appContext, "사진을 열 수 없습니다: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(appContext, tr(R.string.photo_open_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             } finally {
                 isLoading.value = false
             }
@@ -149,7 +152,7 @@ class BetrayCharaEditViewModel : ViewModel() {
                 tempFiles += file
                 photo.value = GenrePhoto.Picked(Uri.fromFile(file))
             } catch (e: Exception) {
-                Toast.makeText(appContext, "사진을 만들지 못했습니다: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(appContext, tr(R.string.photo_make_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             }
             cropBitmap.value = null
         }
@@ -187,7 +190,7 @@ class BetrayCharaEditViewModel : ViewModel() {
                 }
             } catch (e: Exception) {
                 copied?.let { dao.deleteUnusedImages(listOf(it)) }
-                Toast.makeText(context, "저장 실패: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, tr(R.string.common_save_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             } finally {
                 isSaving.value = false
             }
@@ -256,15 +259,15 @@ fun BetrayCharaEditScreen(
         AlertDialog(
             shape = RectangleShape,
             onDismissRequest = { confirmDelete = false },
-            title = { Text("'${target.name}' 캐릭터를 지울까요?") },
-            text = { Text("이름과 사진만 지워집니다. 굿즈는 그대로이고, 굿즈에 이 이름이 있으면 캐릭터별 탭에 계속 나옵니다.") },
+            title = { Text(tr(R.string.chara_delete_q, target.name)) },
+            text = { Text(tr(R.string.chara_delete_text)) },
             confirmButton = {
                 TextButton(
                     onClick = { confirmDelete = false; viewModel.delete(genreId, target.name, onDeleted) },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text("지우기") }
+                ) { Text(tr(R.string.common_clear)) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("취소") } }
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(tr(R.string.common_cancel)) } }
         )
     }
 
@@ -274,9 +277,9 @@ fun BetrayCharaEditScreen(
             else Toast.makeText(
                 context,
                 when {
-                    name.contains(',') -> "이름에 쉼표(,)는 쓸 수 없습니다"
-                    favorite == null -> "선호인지 비선호인지 골라 주세요"
-                    else -> "이미 있거나 빈 이름입니다"
+                    name.contains(',') -> tr(R.string.name_no_comma)
+                    favorite == null -> tr(R.string.chara_pick_fav)
+                    else -> tr(R.string.name_exists_or_empty)
                 },
                 Toast.LENGTH_SHORT
             ).show()
@@ -287,7 +290,7 @@ fun BetrayCharaEditScreen(
         EditableIcon(
             photo = photo,
             size = size,
-            description = "캐릭터 사진",
+            description = tr(R.string.chara_photo),
             onCamera = photoLaunch.camera,
             onGallery = photoLaunch.gallery,
             onUrl = photoLaunch.url,
@@ -299,12 +302,12 @@ fun BetrayCharaEditScreen(
         UnderlineNameField(
             value = name,
             onValueChange = { viewModel.name.value = it },
-            label = "이름",
+            label = tr(R.string.common_name),
             leadingIcon = { Icon(Icons.Outlined.Groups, contentDescription = null, modifier = Modifier.size(24.dp)) },
             isError = name.contains(','),
             supporting = when {
-                name.contains(',') -> "쉼표(,)는 쓸 수 없습니다"
-                !isNew -> "이름을 바꾸면 이 캐릭터가 들어간 굿즈의 캐릭터 이름도 함께 바뀝니다"
+                name.contains(',') -> tr(R.string.no_comma)
+                !isNew -> tr(R.string.chara_rename_note)
                 else -> ""
             }
         )
@@ -323,12 +326,12 @@ fun BetrayCharaEditScreen(
                         modifier = Modifier.size(18.dp)
                     )
                 }
-            ) { Text("선호") }
+            ) { Text(tr(R.string.chara_fav_yes)) }
             SegmentedButton(
                 selected = favorite == false,
                 onClick = { viewModel.favorite.value = false },
                 shape = SegmentedButtonDefaults.itemShape(1, 2, RoundedCornerShape(0.dp))
-            ) { Text("비선호") }
+            ) { Text(tr(R.string.chara_fav_no)) }
         }
     }
     val saveButtons: @Composable () -> Unit = {
@@ -342,7 +345,7 @@ fun BetrayCharaEditScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopBar(
-            title = if (isNew) "캐릭터 추가" else "캐릭터 편집",
+            title = if (isNew) tr(R.string.chara_add) else tr(R.string.chara_edit),
             subtitle = genreName.ifEmpty { null },
             onBack = close
         )

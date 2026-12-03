@@ -59,5 +59,7 @@ data class ChangedGoodsEntity(
     /** 원본에서 완전히 사라져 옮겨 갈 굿즈가 없는 기록 */
     val isDeleted: Boolean get() = newSeries.isEmpty()
 
+    /** 설명 줄(지금 언어). 저장된 값은 ChangeText 형식이거나 예전 문장이다. */
     val detailLines: List<String> get() = changedDetail.split("\n").filter { it.isNotBlank() }
+        .map(com.example.wowagoodsproject.i18n.ChangeText::render)
 }

@@ -382,6 +382,6 @@ class BetrayExportTest {
         val written = ExportPreview.fromZip(zip)
         assertEquals(listOf("코믹월드"), written.fanSeriesNames)
         App.fanDatabase.fanGoodsDao().saveSeries("코믹월드", "일러스타", null, null)
-        assertTrue(ExportPreview.load().differencesFrom(written).contains("2차창작 시리즈"))
+        assertTrue(ExportPreview.load().differencesFrom(written).contains("비공식 시리즈"))
     }
 }

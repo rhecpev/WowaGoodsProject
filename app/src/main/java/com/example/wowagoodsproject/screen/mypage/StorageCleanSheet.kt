@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -41,26 +44,26 @@ fun StorageCleanSheet(
         AlertDialog(
             shape = RectangleShape,
             onDismissRequest = { confirm = false },
-            title = { Text("선택한 데이터를 지울까요?") },
+            title = { Text(tr(R.string.clean_confirm_title)) },
             text = {
                 Text(
                     chosen.sortedBy { it.ordinal }.joinToString("\n") { "· ${it.title}" } +
-                            "\n\n지운 기록은 되돌릴 수 없어요. 보유 현황·2차창작 굿즈·선호 캐릭터는 지워지지 않아요."
+                            "\n\n" + tr(R.string.clean_confirm_note)
                 )
             },
             confirmButton = {
                 TextButton(
                     onClick = { confirm = false; onClean(chosen) },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text("지우기") }
+                ) { Text(tr(R.string.common_clear)) }
             },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text("취소") } }
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(tr(R.string.common_cancel)) } }
         )
     }
 
-    FilterDialogFrame(title = "용량 정리", onDismiss = onDismiss, onClear = null) {
+    FilterDialogFrame(title = tr(R.string.mypage_storage), onDismiss = onDismiss, onClear = null) {
         Text(
-            text = "계속 쌓이거나 다시 받을 수 있는 데이터만 보여 줘요. 굿즈 보유 현황은 지워지지 않아요.",
+            text = tr(R.string.clean_desc),
             style = AppStyles.textCardSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -104,8 +107,8 @@ fun StorageCleanSheet(
                             Spacer(modifier = Modifier.width(8.dp))
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
-                                    text = if (!enabled) "없음"
-                                    else (if (item.estimated) "약 " else "") + StorageCleaner.formatBytes(item.bytes),
+                                    text = if (!enabled) tr(R.string.common_none)
+                                    else StorageCleaner.formatBytes(item.bytes).let { if (item.estimated) tr(R.string.clean_about, it) else it },
                                     style = AppStyles.textCardSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = if (enabled) MaterialTheme.colorScheme.primary
@@ -113,7 +116,7 @@ fun StorageCleanSheet(
                                 )
                                 if (item.count >= 0 && enabled) {
                                     Text(
-                                        text = "${item.count}개",
+                                        text = tr(R.string.common_count, item.count),
                                         style = AppStyles.textCardSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -135,8 +138,8 @@ fun StorageCleanSheet(
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 } else {
                     Text(
-                        if (chosen.isEmpty()) "지울 항목을 고르세요"
-                        else "선택한 ${chosen.size}개 지우기 (${if (anyEstimated) "약 " else ""}${StorageCleaner.formatBytes(chosenBytes)})"
+                        if (chosen.isEmpty()) tr(R.string.clean_pick)
+                        else tr(R.string.clean_delete_n, chosen.size, StorageCleaner.formatBytes(chosenBytes).let { if (anyEstimated) tr(R.string.clean_about, it) else it })
                     )
                 }
             }

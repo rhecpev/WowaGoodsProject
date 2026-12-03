@@ -1,6 +1,12 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import com.example.wowagoodsproject.db.fan.setShipping
 import com.example.wowagoodsproject.db.fan.applyPurchaseInfo
 import com.example.wowagoodsproject.db.fan.setQuantity
@@ -61,6 +67,20 @@ class MyPageViewModel : ViewModel() {
 
     private val _pendingFanGoods = MutableStateFlow<List<FanGoodsEntity>>(emptyList())
     val pendingFanGoods: StateFlow<List<FanGoodsEntity>> = _pendingFanGoods
+
+    /** 날짜가 지난 구매예정 굿즈가 있는지. 앱을 켜 둔 채 자정이 지나도 다시 계산하도록 오늘 날짜 흐름을 함께 본다. */
+    val pendingOverdue: StateFlow<Boolean> by lazy {
+        combine(pendingOfficialGoods, pendingFanGoods, todayFlow()) { official, fan, today ->
+            hasOverduePending(official + fan, today)
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    }
+
+    /** 마이페이지에 확인할 것이 있는지(미처리 변경 기록, 날짜가 지난 구매예정 굿즈). 하단 탭의 빨간 점. */
+    val needsAttention: StateFlow<Boolean> by lazy {
+        combine(changedGoodsCount, pendingOverdue) { changed, overdue ->
+            changed > 0 || overdue
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    }
 
     private val _selectedTab = MutableStateFlow(0)
     val selectedTab: StateFlow<Int> = _selectedTab
@@ -319,7 +339,7 @@ class MyPageViewModel : ViewModel() {
             } finally {
                 _isCleaning.value = false
             }
-            Toast.makeText(App.appContext, "${StorageCleaner.formatBytes(freed)}를 비웠어요", Toast.LENGTH_SHORT).show()
+            Toast.makeText(App.appContext, tr(R.string.mypage_freed, StorageCleaner.formatBytes(freed)), Toast.LENGTH_SHORT).show()
             _storageItems.value = StorageCleaner.scan(context)
         }
     }
@@ -383,7 +403,7 @@ class MyPageViewModel : ViewModel() {
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(App.appContext, "추출 실패: ${e.message}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(App.appContext, tr(R.string.mypage_export_failed, e.message.orEmpty()), Toast.LENGTH_SHORT).show()
                 }
             } finally {
                 _isExporting.value = false
@@ -407,12 +427,12 @@ class MyPageViewModel : ViewModel() {
             try {
                 val plan = withContext(Dispatchers.IO) {
                     val size = fileSizeOf(context, uri)
-                    val input = context.contentResolver.openInputStream(uri) ?: throw IllegalStateException("파일을 열 수 없습니다")
+                    val input = context.contentResolver.openInputStream(uri) ?: throw IllegalStateException(tr(R.string.mypage_cannot_open))
                     input.use { ImportPreviewer.inspect(it, totalBytes = size) { f -> _inspectProgress.value = f } }
                 }
                 _importPlan.value = uri to plan
             } catch (e: Exception) {
-                Toast.makeText(App.appContext, "입력 실패: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(App.appContext, tr(R.string.mypage_import_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             } finally {
                 _inspectProgress.value = null
             }
@@ -429,14 +449,14 @@ class MyPageViewModel : ViewModel() {
             try {
                 val report = withContext(Dispatchers.IO) {
                     val input = context.contentResolver.openInputStream(uri)
-                        ?: throw IllegalStateException("파일을 열 수 없습니다")
+                        ?: throw IllegalStateException(tr(R.string.mypage_cannot_open))
                     input.use { BackupZip.restore(it, context.filesDir, parts) { p -> reportImport(p) } }
                 }
                 // 토스트 대신 결과 창을 띄운다.
                 ImportResultBus.show(report)
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(App.appContext, "입력 실패: ${e.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(App.appContext, tr(R.string.mypage_import_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
                 }
             } finally {
                 _isImporting.value = false
@@ -445,3 +465,44 @@ class MyPageViewModel : ViewModel() {
     }
 
 }
+
+private fun todayString(): String =
+    java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date())
+
+/**
+ * 오늘 날짜("yyyy-MM-dd"). 날짜가 바뀌었을 때만 새 값을 낸다.
+ * 1분마다 깨지 않고 다음 자정(조금 뒤)까지 잔다. 기기 시각·시간대를 바꾸는 경우를 위해 길어도 1시간마다는 다시 본다.
+ */
+internal fun todayFlow(): kotlinx.coroutines.flow.Flow<String> = kotlinx.coroutines.flow.flow {
+    while (true) {
+        emit(todayString())
+        kotlinx.coroutines.delay(millisUntilNextDay().coerceIn(1_000L, 60 * 60_000L))
+    }
+}.distinctUntilChanged()
+
+/** 다음 자정 2초 뒤까지 남은 시간(ms). */
+internal fun millisUntilNextDay(now: java.util.Calendar = java.util.Calendar.getInstance()): Long {
+    val next = (now.clone() as java.util.Calendar).apply {
+        add(java.util.Calendar.DAY_OF_YEAR, 1)
+        set(java.util.Calendar.HOUR_OF_DAY, 0)
+        set(java.util.Calendar.MINUTE, 0)
+        set(java.util.Calendar.SECOND, 2)
+        set(java.util.Calendar.MILLISECOND, 0)
+    }
+    return next.timeInMillis - now.timeInMillis
+}
+
+/**
+ * 목록 카드·알림과 같은 기준으로 날짜가 지난 구매예정 굿즈가 있는지 본다.
+ * 수령 예정일이 지났거나, 배송 시작 후 [PendingGoodsNotifier.SHIPPING_ALERT_DAYS]일이 지난 경우.
+ * 구매일은 구매예정으로 바꿀 때 오늘로 미리 채워지므로 기준에 넣지 않는다.
+ * 날짜는 "yyyy-MM-dd" 라 글자 비교가 곧 날짜 비교다.
+ */
+internal fun hasOverduePending(
+    goods: List<com.example.wowagoodsproject.component.GoodsItem>,
+    today: String = todayString()
+): Boolean =
+    goods.any { g ->
+        (g.receiveDate.isNotEmpty() && g.receiveDate < today) ||
+            com.example.wowagoodsproject.PendingGoodsNotifier.isShippingOverdue(g.shippingDate)
+    }

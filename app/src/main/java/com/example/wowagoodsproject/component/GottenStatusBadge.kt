@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
@@ -29,10 +32,10 @@ fun GottenStatusBadge(
     quantity: Int = 1
 ) {
     val text = when (status) {
-        GottenStatus.GOTTEN -> "보유"
-        GottenStatus.NOT_GOTTEN -> "미보유"
-        GottenStatus.PARTIAL -> "일부보유"
-        GottenStatus.PENDING -> "구매예정"
+        GottenStatus.GOTTEN -> tr(R.string.common_status_gotten)
+        GottenStatus.NOT_GOTTEN -> tr(R.string.common_status_none)
+        GottenStatus.PARTIAL -> tr(R.string.common_status_partial)
+        GottenStatus.PENDING -> tr(R.string.common_status_pending)
     }
     val color = status.color()
     val showQuantity = quantity > 1 && (status == GottenStatus.GOTTEN || status == GottenStatus.PENDING)

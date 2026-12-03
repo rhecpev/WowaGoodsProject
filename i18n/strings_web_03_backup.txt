@@ -1,0 +1,30 @@
+# ===== 웹 백업 화면 (BackupFlow) · 불러오기 계획 (importPlan.ts) =====
+web_export_done | 추출 완료! %1$s | Export complete! %1$s | 書き出し完了！%1$s | 导出完成！%1$s
+web_file_name | 파일 이름: %1$s | File name: %1$s | ファイル名: %1$s | 文件名：%1$s
+web_include | 담을 것 | Include | 含めるもの | 包含内容
+web_wuwa_parts | 공식 보유 현황 · 비공식 · 선호 캐릭터 · 비공식 시리즈 | Official collection · Unofficial · Favorites · Unofficial series | 公式所持状況・非公式・お気に入りキャラ・非公式シリーズ | 官方拥有情况 · 非官方 · 收藏角色 · 非官方系列
+web_deselect_all | 모두 빼기 | Deselect all | すべて外す | 全部取消
+web_select_all | 모두 고르기 | Select all | すべて選ぶ | 全部选择
+web_fan_owned | %1$d개 · 보유 %2$d | %1$d · %2$d owned | %1$d個 · 所持%2$d | %1$d个 · 已拥有%2$d
+web_favs_list | %1$d명 · %2$s | %1$d · %2$s | %1$d人 · %2$s | %1$d人 · %2$s
+web_betray_genre_label | 배신 · %1$s | Other fandom · %1$s | ほかのジャンル · %1$s | 其他圈子 · %1$s
+web_genre_goods_owned | 굿즈 %1$d개 · 보유 %2$d | %1$d goods · %2$d owned | グッズ%1$d個 · 所持%2$d | %1$d个周边 · 已拥有%2$d
+web_genre_import_title | '%1$s' 장르로 데이터 입력 | Import into fandom "%1$s" | ジャンル「%1$s」にデータを読み込む | 导入到圈子“%1$s”
+web_betray_restore | 배신 굿즈 복구 | Restore other fandom goods | ほかのジャンルのグッズを復元 | 恢复其他圈子的周边
+web_photos_n | 사진 %1$d장 | %1$d photos | 写真%1$d枚 | %1$d张图片
+web_now_value | 지금 %1$s | Now %1$s | 現在 %1$s | 当前 %1$s
+web_file_value | 파일 %1$s | File %1$s | ファイル %1$s | 文件 %1$s
+web_review_by_chara | 캐릭터별 굿즈 확인 | Check goods by character | キャラ別グッズの確認 | 按角色确认周边
+web_changing_n | 바뀌는 굿즈 %1$d개 | %1$d changing | 変わるグッズ%1$d個 | %1$d个会变化
+web_not_importing | · 이 항목은 불러오지 않음 | · not importing this item | · この項目は読み込みません | · 不导入此项目
+web_import_done | 불러오기 완료 | Import complete | 読み込み完了 | 导入完成
+web_items_changed_n | %1$d개 항목이 바뀌었어요 | %1$d items changed | %1$d項目が変わりました | %1$d个项目有变化
+web_no_counts_changed | 바뀐 개수가 없어요 | No counts changed | 変わった数はありません | 数量没有变化
+web_report_compare | 불러오기 전후 비교 | Before/after import comparison | 読み込み前後の比較 | 导入前后对比
+web_official_pending_goods | 구매예정 공식 굿즈 | Official goods planned | 購入予定の公式グッズ | 待购官方周边
+web_betray_owned_pending | 배신 굿즈 보유·구매예정 | Other fandoms owned/planned | ほかのジャンルのグッズ 所持・購入予定 | 其他圈子的周边 已拥有/待购
+web_missing_skipped | 이 브라우저 공식 굿즈 목록에 없는 굿즈 %1$d개는 건너뜀(데이터를 업데이트한 뒤 다시 불러오면 들어가요) | %1$d items not in this browser's official list are skipped (update data and import again to include them) | このブラウザの公式グッズ一覧にない%1$d個はスキップ（データを更新してから再度読み込むと入ります） | 此浏览器官方周边列表中没有的%1$d个将跳过（更新数据后重新导入即可加入）
+web_fan_replaced | 지금 비공식 굿즈는 모두 파일 것으로 바뀝니다 | All current unofficial goods will be replaced by the file | 現在の非公式グッズはすべてファイルの内容に置き換わります | 当前非官方周边将全部替换为文件中的内容
+web_detail_changed_opt | %1$s: 굿즈 %2$d개 → %3$d개 | %1$s: %2$d → %3$d goods | %1$s: グッズ%2$d個 → %3$d個 | %1$s：周边%2$d个 → %3$d个
+web_changing_suffix | (바뀌는 굿즈 %1$d개) | (%1$d changed) | （変わるグッズ%1$d個） | （变化%1$d个）
+web_detail_goods_changed | %1$s: 굿즈 %2$d개 (바뀌는 굿즈 %3$d개) | %1$s: %2$d goods (%3$d changed) | %1$s: グッズ%2$d個（変わるグッズ%3$d個） | %1$s：%2$d个周边（变化%3$d个）

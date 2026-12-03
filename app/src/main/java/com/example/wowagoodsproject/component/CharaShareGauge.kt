@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+import com.example.wowagoodsproject.i18n.DataTr
+
 import androidx.compose.foundation.background
 import coil.compose.rememberAsyncImagePainter
 import androidx.compose.ui.layout.ContentScale
@@ -206,10 +210,10 @@ private fun LegendCell(
             Spacer(modifier = Modifier.width(6.dp))
         }
         // "구원 외 12명" 처럼 묶인 칸은 칸이 좁아도 '외 N명' 이 잘리지 않게 이름만 말줄임한다.
-        val others = Regex("^(.*) (외 \\d+명)$").find(name)
+        val others = othersRegex().find(name)
         Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = others?.groupValues?.get(1) ?: name,
+                text = DataTr.chara(others?.groupValues?.get(1) ?: name),
                 style = AppStyles.textCardSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
@@ -230,8 +234,8 @@ private fun LegendCell(
         // 개수·퍼센트를 각자 고정 너비의 오른쪽 정렬 열로 두고 숫자 폭을 같게(tabular) 해,
         // 위아래 칸의 자릿수가 달라도(1092 / 9, 50% / 1%) 끝자리가 한 줄로 맞는다.
         if (breakdown != null) {
-            BreakdownNumber(label = "공식", value = breakdown.first, width = OFFICIAL_COLUMN_WIDTH)
-            BreakdownNumber(label = "2차창작", value = breakdown.second, width = FAN_COLUMN_WIDTH)
+            BreakdownNumber(label = tr(R.string.common_official), value = breakdown.first, width = OFFICIAL_COLUMN_WIDTH)
+            BreakdownNumber(label = tr(R.string.common_fan), value = breakdown.second, width = FAN_COLUMN_WIDTH)
         } else {
             Text(
                 text = countText,
@@ -313,7 +317,7 @@ fun FavoriteCollectionList(
     colors: Map<String, Color>,
     modifier: Modifier = Modifier,
     /** 목록 제목. 명조는 공식 굿즈로만 세므로 '공식'을 붙인다. */
-    title: String = "선호 캐릭터 공식 수집현황"
+    title: String = tr(R.string.share_fav_collection)
 ) {
     if (favorites.isEmpty()) return
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -332,7 +336,7 @@ fun FavoriteCollectionList(
                 LegendAvatar(url = chara.charaUrl)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = chara.charaNm,
+                    text = DataTr.chara(chara.charaNm),
                     style = AppStyles.textCardSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -376,4 +380,12 @@ fun FavoriteCollectionList(
             }
         }
     }
+}
+
+/** '누구 외 N명' 칸 이름을 (이름, '외 N명') 으로 나누는 정규식. 문구는 언어마다 달라 문구 틀에서 만든다. */
+private fun othersRegex(): Regex {
+    val sample = tr(R.string.share_others_suffix, 987654)
+    val parts = sample.split("987654")
+    val suffix = Regex.escape(parts[0]) + "\\d+" + Regex.escape(parts.getOrElse(1) { "" })
+    return Regex("^(.*) ($suffix)$")
 }

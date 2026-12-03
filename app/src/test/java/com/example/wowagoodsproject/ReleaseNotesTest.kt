@@ -1,11 +1,26 @@
 package com.example.wowagoodsproject
 
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Before
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
 import com.example.wowagoodsproject.component.ReleaseNotes
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+// 화면 문구(tr)·데이터 번역이 앱 컨텍스트를 쓰므로 Robolectric 위에서 돌린다.
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
 class ReleaseNotesTest {
+    @Before
+    fun setUpContext() {
+        App.appContext = ApplicationProvider.getApplicationContext()
+    }
+
     @Test
     fun 지금_버전의_변경점이_적혀_있다() {
         // 버전을 올리고 변경점을 빠뜨리면 업데이트 안내와 마이페이지 변경점이 뜨지 않는다.

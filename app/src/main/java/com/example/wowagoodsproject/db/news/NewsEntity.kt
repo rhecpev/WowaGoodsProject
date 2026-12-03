@@ -29,5 +29,7 @@ data class NewsEntity(
     val newsIsRead: Boolean = false
 ) {
     val type: NewsType get() = runCatching { NewsType.valueOf(newsType) }.getOrDefault(NewsType.NEW_GOODS)
+    /** 설명 줄(지금 언어). 저장된 값은 ChangeText 형식이거나 예전 문장이다. */
     val detailLines: List<String> get() = newsDetail.split("\n").filter { it.isNotBlank() }
+        .map(com.example.wowagoodsproject.i18n.ChangeText::render)
 }

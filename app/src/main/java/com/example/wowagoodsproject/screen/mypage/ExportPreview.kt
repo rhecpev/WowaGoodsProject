@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import com.example.wowagoodsproject.App
 import com.example.wowagoodsproject.component.CATEGORY_SET
 import com.example.wowagoodsproject.component.GoodsStatus
@@ -92,26 +95,26 @@ data class ExportPreview(
     }
 
     /** 추출 완료 알림에 쓰는 한 줄 요약 */
-    fun summary(): String = "공식 보유 $officialGotten · 구매예정 $officialPending, 2차창작 $fanTotal, 선호 캐릭터 ${favorites.size}명" +
-        if (betrayGenres > 0) ", 배신 굿즈 $betrayGoods" else ""
+    fun summary(): String = tr(R.string.export_summary, officialGotten, officialPending, fanTotal, favorites.size) +
+        if (betrayGenres > 0) tr(R.string.export_summary_betray, betrayGoods) else ""
 
     /**
      * [written](만든 zip 을 다시 읽은 것)과 다른 칸의 이름. 비어 있으면 파일이 기기 데이터 그대로다.
      * 사진 크기는 압축 전 크기로 비교한다.
      */
     fun differencesFrom(written: ExportPreview): List<String> = listOfNotNull(
-        "공식 굿즈 줄 수".takeIf { officialTotal != written.officialTotal },
-        "공식 보유".takeIf { officialGotten != written.officialGotten },
-        "공식 구매예정".takeIf { officialPending != written.officialPending },
-        "2차창작".takeIf { fanTotal != written.fanTotal || fanGotten != written.fanGotten || fanPending != written.fanPending },
-        "2차창작 시리즈".takeIf { fanSeries != written.fanSeries || fanSeriesNames != written.fanSeriesNames },
-        "사진".takeIf { photoCount != written.photoCount || photoBytes != written.photoBytes },
-        "선호 캐릭터".takeIf { favorites != written.favorites },
-        "캐릭터별 개수".takeIf { byChara != written.byChara },
-        "배신 굿즈".takeIf { betrayGenres != written.betrayGenres || betrayGoods != written.betrayGoods || betrayGotten != written.betrayGotten },
-        "배신 굿즈 선호 캐릭터".takeIf { betrayDetail.favorites != written.betrayDetail.favorites },
-        "배신 굿즈 캐릭터".takeIf { betrayDetail.charas != written.betrayDetail.charas },
-        "배신 굿즈 시리즈".takeIf { betrayDetail.series != written.betrayDetail.series }
+        tr(R.string.diff_official_rows).takeIf { officialTotal != written.officialTotal },
+        tr(R.string.tile_official_gotten).takeIf { officialGotten != written.officialGotten },
+        tr(R.string.tile_official_pending).takeIf { officialPending != written.officialPending },
+        tr(R.string.common_fan).takeIf { fanTotal != written.fanTotal || fanGotten != written.fanGotten || fanPending != written.fanPending },
+        tr(R.string.diff_fan_series).takeIf { fanSeries != written.fanSeries || fanSeriesNames != written.fanSeriesNames },
+        tr(R.string.common_photo).takeIf { photoCount != written.photoCount || photoBytes != written.photoBytes },
+        tr(R.string.common_favorite_chara).takeIf { favorites != written.favorites },
+        tr(R.string.diff_by_chara).takeIf { byChara != written.byChara },
+        tr(R.string.common_betray_goods).takeIf { betrayGenres != written.betrayGenres || betrayGoods != written.betrayGoods || betrayGotten != written.betrayGotten },
+        tr(R.string.diff_betray_favs).takeIf { betrayDetail.favorites != written.betrayDetail.favorites },
+        tr(R.string.diff_betray_charas).takeIf { betrayDetail.charas != written.betrayDetail.charas },
+        tr(R.string.diff_betray_series).takeIf { betrayDetail.series != written.betrayDetail.series }
     )
 
     /** 불러와도 되살릴 것이 없는 백업 */

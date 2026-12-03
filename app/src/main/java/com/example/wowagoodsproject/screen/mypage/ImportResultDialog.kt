@@ -1,5 +1,10 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.i18n.DataTr
+
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -112,24 +117,24 @@ internal fun reportDataOf(report: RestoreReport, charaLimit: Int = 5): ImportRep
     val a = report.after ?: return null
     val wuwaGoods = report.ownedInBackup != null || report.fanGoods != null
     val summary = listOfNotNull(
-        ReportStat("보유 굿즈", b.gottenTotal, a.gottenTotal, "개"),
-        ReportStat("구매예정", b.pendingTotal, a.pendingTotal, "개"),
-        if (report.favorites != null) ReportStat("선호 캐릭터", b.favorites, a.favorites, "명") else null
+        ReportStat(tr(R.string.common_owned_goods), b.gottenTotal, a.gottenTotal, tr(R.string.unit_items)),
+        ReportStat(tr(R.string.common_status_pending), b.pendingTotal, a.pendingTotal, tr(R.string.unit_items)),
+        if (report.favorites != null) ReportStat(tr(R.string.common_favorite_chara), b.favorites, a.favorites, tr(R.string.unit_people)) else null
     )
     val parts = buildList {
         if (report.ownedInBackup != null) {
-            add(ReportStat("명조 공식 보유", b.officialGotten, a.officialGotten, "개"))
-            add(ReportStat("명조 공식 구매예정", b.officialPending, a.officialPending, "개"))
+            add(ReportStat(tr(R.string.report_wuwa_official_gotten), b.officialGotten, a.officialGotten, tr(R.string.unit_items)))
+            add(ReportStat(tr(R.string.report_wuwa_official_pending), b.officialPending, a.officialPending, tr(R.string.unit_items)))
         }
         if (report.fanGoods != null) {
-            add(ReportStat("명조 비공식 굿즈", b.fanTotal, a.fanTotal, "개"))
-            add(ReportStat("명조 비공식 보유", b.fanGotten, a.fanGotten, "개"))
+            add(ReportStat(tr(R.string.report_wuwa_fan_goods), b.fanTotal, a.fanTotal, tr(R.string.unit_items)))
+            add(ReportStat(tr(R.string.report_wuwa_fan_gotten), b.fanGotten, a.fanGotten, tr(R.string.unit_items)))
         }
-        if (report.fanSeries != null) add(ReportStat("명조 비공식 시리즈", b.fanSeries, a.fanSeries, "개"))
-        if (report.favorites != null) add(ReportStat("명조 선호 캐릭터", b.favorites, a.favorites, "명"))
+        if (report.fanSeries != null) add(ReportStat(tr(R.string.report_wuwa_fan_series), b.fanSeries, a.fanSeries, tr(R.string.unit_items)))
+        if (report.favorites != null) add(ReportStat(tr(R.string.report_wuwa_favs), b.favorites, a.favorites, tr(R.string.unit_people)))
         if (report.betrayGoods != null) {
-            add(ReportStat("배신 굿즈", b.betrayGoods, a.betrayGoods, "개", betray = true))
-            add(ReportStat("배신 굿즈 보유", b.betrayGotten, a.betrayGotten, "개", betray = true))
+            add(ReportStat(tr(R.string.common_betray_goods), b.betrayGoods, a.betrayGoods, tr(R.string.unit_items), betray = true))
+            add(ReportStat(tr(R.string.report_betray_gotten), b.betrayGotten, a.betrayGotten, tr(R.string.unit_items), betray = true))
         }
     }
     val charas = if (!wuwaGoods) emptyList() else (b.gottenByChara.keys + a.gottenByChara.keys).distinct()
@@ -138,7 +143,7 @@ internal fun reportDataOf(report: RestoreReport, charaLimit: Int = 5): ImportRep
         .sortedWith(compareByDescending<CharaChange> { kotlin.math.abs(it.diff) }.thenByDescending { it.after }.thenBy { it.name })
         .take(charaLimit)
     val genres = report.betrayGenres.orEmpty().distinct().map { n ->
-        ReportStat(n, b.betrayByGenre[n] ?: 0, a.betrayByGenre[n] ?: 0, "개", betray = true)
+        ReportStat(n, b.betrayByGenre[n] ?: 0, a.betrayByGenre[n] ?: 0, tr(R.string.unit_items), betray = true)
     }
     return ImportReportData(summary, parts, charas, genres)
 }
@@ -149,7 +154,7 @@ object ImportResultBus {
 
     val result = MutableStateFlow<Result?>(null)
 
-    fun show(report: RestoreReport, title: String = "불러오기 보고서") {
+    fun show(report: RestoreReport, title: String = tr(R.string.report_title)) {
         result.value = Result(title, report)
     }
 }
@@ -185,21 +190,21 @@ fun ImportResultDialog(title: String, report: RestoreReport, onDismiss: () -> Un
             }
             val parts: @Composable () -> Unit = {
                 if (data != null && data.parts.isNotEmpty()) {
-                    ReportSection("항목별 변화")
+                    ReportSection(tr(R.string.report_by_item))
                     val max = data.parts.maxOf { maxOf(it.before, it.after) }.coerceAtLeast(1)
                     data.parts.forEach { StatBars(it, max, order++) }
                 }
             }
             val charas: @Composable () -> Unit = {
                 if (data != null && data.charas.isNotEmpty()) {
-                    ReportSection("캐릭터별 보유 변화 TOP ${data.charas.size}")
+                    ReportSection(tr(R.string.report_top_charas, data.charas.size))
                     val max = data.charas.maxOf { maxOf(it.before, it.after) }.coerceAtLeast(1)
                     data.charas.forEachIndexed { i, c -> CharaBar(i + 1, c, max, order++) }
                 }
             }
             val genres: @Composable () -> Unit = {
                 if (data != null && data.genres.isNotEmpty()) {
-                    ReportSection("배신 굿즈 장르별 굿즈 수", betray = true)
+                    ReportSection(tr(R.string.report_by_genre), betray = true)
                     val max = data.genres.maxOf { maxOf(it.before, it.after) }.coerceAtLeast(1)
                     data.genres.forEach { StatBars(it, max, order++) }
                 }
@@ -214,7 +219,7 @@ fun ImportResultDialog(title: String, report: RestoreReport, onDismiss: () -> Un
                         Icon(Icons.Filled.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            "공식 굿즈 ${report.missing}개는 이 기기 굿즈 목록에 없어 건너뛰었어요",
+                            tr(R.string.report_missing, report.missing),
                             style = AppStyles.textCardSmall,
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
@@ -231,7 +236,7 @@ fun ImportResultDialog(title: String, report: RestoreReport, onDismiss: () -> Un
                         Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            "$time · 불러오기 전과 후",
+                            tr(R.string.report_before_after, time),
                             style = AppStyles.textCardSmall,
                             color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
                             modifier = Modifier.weight(1f)
@@ -243,7 +248,7 @@ fun ImportResultDialog(title: String, report: RestoreReport, onDismiss: () -> Un
                                 containerColor = MaterialTheme.colorScheme.onPrimary,
                                 contentColor = MaterialTheme.colorScheme.primary
                             )
-                        ) { Text("확인", fontWeight = FontWeight.Bold) }
+                        ) { Text(tr(R.string.common_ok), fontWeight = FontWeight.Bold) }
                     }
                     if (data == null) {
                         Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp)) {
@@ -281,7 +286,7 @@ fun ImportResultDialog(title: String, report: RestoreReport, onDismiss: () -> Un
                 Column(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primary).padding(horizontal = 20.dp, vertical = 16.dp)) {
                     Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
                     Text(
-                        "$time · 불러오기 전과 후",
+                        tr(R.string.report_before_after, time),
                         style = AppStyles.textCardSmall,
                         color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
                     )
@@ -297,7 +302,7 @@ fun ImportResultDialog(title: String, report: RestoreReport, onDismiss: () -> Un
                     onClick = onDismiss,
                     shape = RectangleShape,
                     modifier = Modifier.fillMaxWidth().padding(16.dp).height(48.dp)
-                ) { Text("확인", fontWeight = FontWeight.Bold) }
+                ) { Text(tr(R.string.common_ok), fontWeight = FontWeight.Bold) }
             }
         }
     }
@@ -331,7 +336,7 @@ private fun DiffText(diff: Int) {
     val (text, color) = when {
         diff > 0 -> "▲ $diff" to AppStyles.colorGotten
         diff < 0 -> "▼ ${-diff}" to MaterialTheme.colorScheme.error
-        else -> "변화 없음" to MaterialTheme.colorScheme.onSurfaceVariant
+        else -> tr(R.string.report_no_change) to MaterialTheme.colorScheme.onSurfaceVariant
     }
     Text(text, style = AppStyles.textCardSmall, fontWeight = FontWeight.Bold, color = color)
 }
@@ -386,7 +391,7 @@ private fun CharaBar(rank: Int, c: CharaChange, max: Int, order: Int) {
         Spacer(modifier = Modifier.width(8.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(c.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(DataTr.chara(c.name), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("${c.before} → ${c.after}", style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(modifier = Modifier.height(3.dp))
@@ -406,11 +411,11 @@ private fun CharaBar(rank: Int, c: CharaChange, max: Int, order: Int) {
 @Composable
 private fun FallbackLines(report: RestoreReport) {
     val lines = listOfNotNull(
-        report.ownedInBackup?.let { "명조 공식 보유·구매예정" to "${report.restored} / ${it}개" },
-        report.fanGoods?.let { "명조 비공식 굿즈" to "${it}개" },
-        report.fanSeries?.let { "명조 비공식 시리즈" to "${it}개" },
-        report.favorites?.let { "명조 선호 캐릭터" to "${it}명" },
-        report.betrayGoods?.let { "배신 굿즈" to "${it}개" }
+        report.ownedInBackup?.let { tr(R.string.report_wuwa_owned_pending) to tr(R.string.report_restored, report.restored, it) },
+        report.fanGoods?.let { tr(R.string.report_wuwa_fan_goods) to tr(R.string.common_count, it) },
+        report.fanSeries?.let { tr(R.string.report_wuwa_fan_series) to tr(R.string.common_count, it) },
+        report.favorites?.let { tr(R.string.report_wuwa_favs) to tr(R.string.common_n_people, it) },
+        report.betrayGoods?.let { tr(R.string.common_betray_goods) to tr(R.string.common_count, it) }
     )
     lines.forEach { (label, value) ->
         Row(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {

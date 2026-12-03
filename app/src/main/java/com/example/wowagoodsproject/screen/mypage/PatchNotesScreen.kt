@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
@@ -42,23 +45,23 @@ fun PatchNotesScreen(
             // 앱 전체 기준: 팝업도 둥근 모서리 없이 각지게.
             shape = RectangleShape,
             onDismissRequest = { showClearDialog = false },
-            title = { Text("업데이트 이력 삭제") },
-            text = { Text("업데이트 이력 ${patchNotes.size}개를 모두 지울까요?\n지운 이력은 되돌릴 수 없어요. 굿즈 데이터는 그대로예요.") },
+            title = { Text(tr(R.string.patch_clear_title)) },
+            text = { Text(tr(R.string.patch_clear_q, patchNotes.size)) },
             confirmButton = {
                 TextButton(
                     onClick = { viewModel.clearAll(); showClearDialog = false },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text("삭제") }
+                ) { Text(tr(R.string.common_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { showClearDialog = false }) { Text("취소") }
+                TextButton(onClick = { showClearDialog = false }) { Text(tr(R.string.common_cancel)) }
             }
         )
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopBar(
-            title = "업데이트 이력",
+            title = tr(R.string.mypage_history),
             onBack = onNavigateBack,
             actions = {
                 // 이력이 쌓이면 용량을 차지하므로 한 번에 비울 수 있게 한다.
@@ -67,7 +70,7 @@ fun PatchNotesScreen(
                         onClick = { showClearDialog = true },
                         shape = RectangleShape,
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                    ) { Text("전체 삭제", fontWeight = FontWeight.Bold) }
+                    ) { Text(tr(R.string.common_delete_all), fontWeight = FontWeight.Bold) }
                 }
             }
         )
@@ -75,8 +78,8 @@ fun PatchNotesScreen(
         if (patchNotes.isEmpty()) {
             EmptyState(
                 icon = Icons.Default.History,
-                title = "업데이트 이력이 없습니다",
-                message = "데이터가 바뀌면 여기에 기록됩니다"
+                title = tr(R.string.patch_empty),
+                message = tr(R.string.patch_empty_msg)
             )
         } else {
             LazyColumn(
@@ -85,7 +88,10 @@ fun PatchNotesScreen(
             ) {
                 items(patchNotes, key = { it.patchId }) { note ->
                     val isExpanded = expandedIds[note.patchId] ?: false
-                    val lines = remember(note.patchContent) { note.patchContent.split("\n") }
+                    // 저장된 줄은 ChangeText 형식(또는 예전 문장)이라 지금 언어로 바꿔 보인다.
+                    val lines = remember(note.patchContent) {
+                        note.patchContent.split("\n").map(com.example.wowagoodsproject.i18n.ChangeText::render)
+                    }
                     val entryCount = lines.count { it.startsWith("[") }
                     val arrowRotation by animateFloatAsState(
                         targetValue = if (isExpanded) 180f else 0f,
@@ -110,14 +116,14 @@ fun PatchNotesScreen(
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "변경 ${entryCount}건",
+                                        text = tr(R.string.patch_changes_n, entryCount),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 Icon(
                                     imageVector = Icons.Default.KeyboardArrowDown,
-                                    contentDescription = if (isExpanded) "접기" else "펼치기",
+                                    contentDescription = if (isExpanded) tr(R.string.common_collapse) else tr(R.string.common_expand),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.rotate(arrowRotation)
                                 )
@@ -153,8 +159,9 @@ private fun PatchLine(line: String) {
         val tag = line.substring(1, tagEnd)
         val body = line.substring(tagEnd + 1).trim()
         val color = when {
-            tag.endsWith("추가") -> AppStyles.colorGotten
-            tag.endsWith("삭제") -> AppStyles.colorNotGotten
+            // 이력은 적을 때의 언어로 남으므로 네 언어의 '추가/삭제' 를 모두 본다.
+            listOf("추가", "added", "追加", "新增").any { it in tag } -> AppStyles.colorGotten
+            listOf("삭제", "removed", "削除", "删除").any { it in tag } -> AppStyles.colorNotGotten
             else -> MaterialTheme.colorScheme.primary
         }
         Row(verticalAlignment = Alignment.Top) {

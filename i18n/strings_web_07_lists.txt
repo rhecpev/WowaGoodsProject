@@ -1,0 +1,59 @@
+# ===== 웹 시리즈·캐릭터·사진·굿즈 카드 =====
+web_collecting | 모으는 중 | Collecting | 収集中 | 收集中
+web_complete | 다 모음 | Complete | コンプリート | 已集齐
+web_none_yet | 아직 없음 | None yet | まだなし | 还没有
+web_sort_new | 최신순 | Newest | 新しい順 | 最新
+web_sort_old | 오래된순 | Oldest | 古い順 | 最早
+web_sort_name | 이름순 | Name | 名前順 | 名称
+web_sort_progress | 수집률 높은 순 | Collection rate | 収集率が高い順 | 收集率高
+web_sort_goods | 굿즈 많은 순 | Most goods | グッズが多い順 | 周边多
+web_series_name | 시리즈 이름 | Series name | シリーズ名 | 系列名称
+web_find_by_name | 이름으로 찾기 | Find by name | 名前で探す | 按名称查找
+web_region | 지역 | Region | 地域 | 地区
+web_my_progress | 내 수집 현황 | My progress | 自分の収集状況 | 我的收集情况
+web_featured_charas | 등장 캐릭터 | Featured characters | 登場キャラ | 登场角色
+web_official_series_title | 공식 굿즈 시리즈 | Official goods series | 公式グッズシリーズ | 官方周边系列
+web_series_summary | 시리즈 <b>%1$d</b>개 · 굿즈 <b>%2$d</b>개 · 내가 보유 <b>%3$d</b>개 | <b>%1$d</b> series · <b>%2$d</b> goods · <b>%3$d</b> owned | シリーズ<b>%1$d</b>個 · グッズ<b>%2$d</b>個 · 所持<b>%3$d</b>個 | <b>%1$d</b>个系列 · <b>%2$d</b>个周边 · 已拥有<b>%3$d</b>个
+web_series_count | <b>%1$d</b>개 시리즈 | <b>%1$d</b> series | <b>%1$d</b>シリーズ | <b>%1$d</b>个系列
+web_no_series_match | 조건에 맞는 시리즈가 없습니다 | No series match | 条件に合うシリーズがありません | 没有符合条件的系列
+web_goods_n | 굿즈 %1$d개 | %1$d goods | グッズ%1$d個 | %1$d个周边
+web_chara_only_title | %1$s %2$d/%3$d · 이 캐릭터 굿즈만 보기 | %1$s %2$d/%3$d · Show only this character's goods | %1$s %2$d/%3$d · このキャラのグッズだけ表示 | %1$s %2$d/%3$d · 只看此角色的周边
+web_chara_only | %1$s 굿즈만 보기 | Show only %1$s goods | %1$sのグッズだけ表示 | 只看%1$s的周边
+web_release | 발매 | Released | 発売 | 发售
+web_my_rate | 내 수집률 | My collection rate | 自分の収集率 | 我的收集率
+web_by_chara_hint | 캐릭터별 수집 · 누르면 그 캐릭터 굿즈만 보기 | Per character · tap to show only that character's goods | キャラ別の収集 · 押すとそのキャラのグッズだけ表示 | 按角色收集 · 点击只看该角色的周边
+web_chara_summary | 캐릭터 <b>%1$d</b>명 · 선호 <b>%2$d</b>명 · 하트를 눌러 선호 캐릭터로 등록하면 맨 앞에 모입니다 | <b>%1$d</b> characters · <b>%2$d</b> favorites · Tap the heart to favorite; favorites appear first | キャラ<b>%1$d</b>人 · お気に入り<b>%2$d</b>人 · ハートを押してお気に入りに登録すると先頭に集まります | <b>%1$d</b>个角色 · 收藏<b>%2$d</b>个 · 点击爱心收藏后会排在最前
+web_all_n | 전체 %1$d | All %1$d | すべて %1$d | 全部 %1$d
+web_fav_n | 선호 %1$d | Favorites %1$d | お気に入り %1$d | 收藏 %1$d
+web_drag_reorder_hint | 카드를 끌어서 우선순위를 바꿀 수 있습니다 | Drag cards to change the order | カードをドラッグして優先順位を変えられます | 拖动卡片可调整优先顺序
+web_add_fav | 선호 등록 | Favorite | お気に入り登録 | 收藏
+web_drag_reorder | 끌어서 우선순위 바꾸기 | Drag to reorder | ドラッグで優先順位を変更 | 拖动调整优先顺序
+web_official_rate | 공식 굿즈 수집률 | Official collection rate | 公式グッズの収集率 | 官方周边收集率
+web_fan_add_hint | 비공식 메뉴에서 사진과 함께 등록할 수 있습니다 | You can add them with photos in the Unofficial menu | 非公式メニューで写真と一緒に登録できます | 可在非官方菜单中附图添加
+web_photo_url_failed | 사진을 받지 못했습니다. 사진을 오른쪽 클릭(길게 눌러) '이미지 주소 복사'로 받은 주소를 넣어 주세요 | Couldn't load the photo. Right-click (or long-press) the image and use "Copy image address" | 写真を取得できませんでした。画像を右クリック（長押し）して「画像アドレスをコピー」したURLを入れてください | 无法获取图片。请右键（或长按）图片，使用“复制图片地址”获取的地址
+web_not_image_url | 사진 주소가 아닙니다. 사진을 오른쪽 클릭(길게 눌러) '이미지 주소 복사'로 받은 주소를 넣어 주세요 | Not an image URL. Right-click (or long-press) the image and use "Copy image address" | 画像のURLではありません。画像を右クリック（長押し）して「画像アドレスをコピー」したURLを入れてください | 不是图片地址。请右键（或长按）图片，使用“复制图片地址”获取的地址
+web_photo_url_title | 사진 URL | Photo URL | 写真のURL | 图片URL
+web_received_photo | 받은 사진 | Loaded photo | 取得した写真 | 已获取的图片
+web_use_this_photo | 이 사진 쓰기 | Use this photo | この写真を使う | 使用此图片
+web_photo_too_big_short | 사진이 너무 큽니다 | Photo is too large | 写真が大きすぎます | 图片过大
+web_add_bg_photo | 배경 사진 넣기 | Add background photo | 背景写真を追加 | 添加背景图片
+web_card_size | 카드 크기 | Card size | カードサイズ | 卡片大小
+web_small | 작게 | Small | 小 | 小
+web_medium | 보통 | Medium | 中 | 中
+web_large | 크게 | Large | 大 | 大
+web_view_cards | 카드로 보기 | Card view | カード表示 | 卡片视图
+web_view_table | 표로 보기 | Table view | 表で表示 | 表格视图
+web_end_select | 선택 끝내기 | Done selecting | 選択を終了 | 结束选择
+web_multi_select | 여러 개 선택 | Select multiple | 複数選択 | 多选
+web_to_gotten | 보유로 | Mark owned | 所持に | 设为已拥有
+web_to_not_gotten | 미보유로 | Mark not owned | 未所持に | 设为未拥有
+web_bulk_region | 선택한 굿즈 일괄 변경 | Change selected goods | 選んだグッズを一括変更 | 批量修改所选周边
+web_tap_to_pick | 굿즈를 눌러 고르세요 | Tap goods to select | グッズを押して選んでください | 点击周边进行选择
+web_select_visible | 보이는 것 모두 선택 | Select all visible | 表示中をすべて選択 | 全选可见项
+web_unmark_owned | 보유 해제 | Unmark owned | 所持を解除 | 取消已拥有
+web_mark_owned | 보유로 표시 | Mark as owned | 所持にする | 标记为已拥有
+web_unmarked_owned | 보유를 해제했습니다 | Unmarked as owned | 所持を解除しました | 已取消已拥有
+web_marked_owned | 보유로 표시했습니다 | Marked as owned | 所持にしました | 已标记为已拥有
+web_col_chara | 캐릭터 | Character | キャラ | 角色
+web_col_chara_series | 캐릭터 · 시리즈 | Character · Series | キャラ · シリーズ | 角色 · 系列
+web_col_category_memo | 카테고리 · 메모 | Category · Memo | カテゴリー · メモ | 分类 · 备注

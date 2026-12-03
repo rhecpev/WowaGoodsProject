@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -40,7 +43,7 @@ fun MultiSelectToggle(
     ) {
         Icon(
             imageVector = Icons.Default.Checklist,
-            contentDescription = if (selectionMode) "다중 선택 끝내기" else "다중 선택",
+            contentDescription = if (selectionMode) tr(R.string.multi_end) else tr(R.string.multi_start),
             modifier = Modifier.size(20.dp)
         )
     }
@@ -81,8 +84,8 @@ fun BulkStatusBar(
         )
         PurchaseInfoDialog(
             initial = common,
-            title = "구매예정으로 표시",
-            confirmText = "구매예정으로",
+            title = tr(R.string.detail_mark_pending),
+            confirmText = tr(R.string.detail_to_pending),
             targetCount = count,
             requireChange = false,
             returnAll = false,
@@ -97,9 +100,9 @@ fun BulkStatusBar(
     }
 
     val statusButtons = listOf(
-        GoodsStatus.GOTTEN to "보유",
-        GoodsStatus.NOT_GOTTEN to "미보유",
-        GoodsStatus.PENDING to "구매예정"
+        GoodsStatus.GOTTEN to tr(R.string.common_status_gotten),
+        GoodsStatus.NOT_GOTTEN to tr(R.string.common_status_none),
+        GoodsStatus.PENDING to tr(R.string.common_status_pending)
     )
     val onStatusClick: (GoodsStatus) -> Unit = { status ->
         if (status == GoodsStatus.PENDING) showPurchaseDialog = true else onApply(status, null)
@@ -108,7 +111,7 @@ fun BulkStatusBar(
     if (vertical) {
         val stacked: @Composable ColumnScope.() -> Unit = {
             Text(
-                text = if (count > 0) "${count}개 선택됨" else "굿즈를 눌러\n선택하세요",
+                text = if (count > 0) tr(R.string.multi_n_selected, count) else tr(R.string.multi_tap_to_select_nl),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
@@ -116,7 +119,7 @@ fun BulkStatusBar(
                 else MaterialTheme.colorScheme.onSurfaceVariant
             )
             TextButton(onClick = if (allSelected) onClearSelection else onSelectAll) {
-                Text(if (allSelected) "선택 해제" else "전체 선택")
+                Text(if (allSelected) tr(R.string.multi_deselect_all) else tr(R.string.multi_select_all))
             }
             // 박스 없이 상태 색 글자만 두고 칸 사이를 가로선으로 나눈다.
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -229,7 +232,7 @@ fun RowScope.BulkSelectionSummary(
     onClearSelection: () -> Unit
 ) {
     Text(
-        text = if (count > 0) "${count}개 선택됨" else "굿즈를 눌러 선택하세요",
+        text = if (count > 0) tr(R.string.multi_n_selected, count) else tr(R.string.multi_tap_to_select),
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.SemiBold,
         color = if (count > 0) MaterialTheme.colorScheme.primary
@@ -238,7 +241,7 @@ fun RowScope.BulkSelectionSummary(
         modifier = Modifier.weight(1f)
     )
     TextButton(onClick = if (allSelected) onClearSelection else onSelectAll) {
-        Text(if (allSelected) "선택 해제" else "전체 선택")
+        Text(if (allSelected) tr(R.string.multi_deselect_all) else tr(R.string.multi_select_all))
     }
 }
 
@@ -345,7 +348,7 @@ fun rememberGoodsSelection() = remember { GoodsSelection() }
 fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
     Icon(
         imageVector = if (selected) Icons.Default.CheckCircle else Icons.Outlined.Circle,
-        contentDescription = if (selected) "선택됨" else "선택 안 됨",
+        contentDescription = if (selected) tr(R.string.common_selected) else tr(R.string.common_not_selected),
         tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
         modifier = modifier
             .size(24.dp)
@@ -355,7 +358,7 @@ fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
 
 /** 일괄 변경 뒤 보여줄 안내 문구 */
 fun bulkStatusMessage(count: Int, status: GoodsStatus): String = when (status) {
-    GoodsStatus.GOTTEN -> "${count}개를 보유로 바꿨습니다"
-    GoodsStatus.NOT_GOTTEN -> "${count}개를 미보유로 바꿨습니다"
-    GoodsStatus.PENDING -> "${count}개를 구매예정으로 바꿨습니다"
+    GoodsStatus.GOTTEN -> tr(R.string.multi_done_gotten, count)
+    GoodsStatus.NOT_GOTTEN -> tr(R.string.multi_done_not_gotten, count)
+    GoodsStatus.PENDING -> tr(R.string.multi_done_pending, count)
 }

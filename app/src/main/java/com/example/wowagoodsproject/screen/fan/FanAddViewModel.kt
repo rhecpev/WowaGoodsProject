@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.fan
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import com.example.wowagoodsproject.component.GoodsStatus
 import android.content.Context
 import android.net.Uri
@@ -183,7 +186,7 @@ class FanAddViewModel : ViewModel() {
                 saveGoods(context)
                 true
             } catch (e: Exception) {
-                Toast.makeText(context, "저장 실패: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, tr(R.string.common_save_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
                 false
             } finally {
                 _isSaving.value = false
@@ -239,7 +242,7 @@ class FanAddViewModel : ViewModel() {
     private suspend fun updateGoods(context: Context, old: FanGoodsEntity) {
         val dao = App.fanDatabase.fanGoodsDao()
         // 고치는 사이 지워졌으면 사진을 복사하기 전에 멈춘다(저장된 척하지 않고, 쓰이지 않는 사진도 남기지 않는다).
-        val fresh = dao.getById(old.fanGoodsId) ?: throw IllegalStateException("그사이 지워진 굿즈입니다")
+        val fresh = dao.getById(old.fanGoodsId) ?: throw IllegalStateException(tr(R.string.betray_deleted_meanwhile))
         val uri = _imageUri.value
         val imgPath = when {
             uri == null -> ""

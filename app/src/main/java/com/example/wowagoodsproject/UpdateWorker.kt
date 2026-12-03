@@ -1,5 +1,7 @@
 package com.example.wowagoodsproject
 
+import com.example.wowagoodsproject.i18n.tr
+
 import android.content.Context
 import android.widget.Toast
 import androidx.work.CoroutineWorker
@@ -19,8 +21,8 @@ class UpdateWorker(
             val total = UpdateManager.runFullUpdate()
             android.util.Log.d("UpdateWorker", "Worker 완료")
 
-            val msg = if (total > 0) "데이터 업데이트 완료! ${total}개 항목 변경됨"
-            else "데이터가 최신 상태입니다"
+            val msg = if (total > 0) tr(R.string.worker_done, total)
+            else tr(R.string.worker_latest)
             showToast(msg)
             Result.success()
         } catch (e: CancellationException) {
@@ -28,11 +30,11 @@ class UpdateWorker(
         } catch (e: Exception) {
             android.util.Log.d("UpdateWorker", "Worker 에러: ${e.message}")
             if (runAttemptCount < 5) {
-                showToast("데이터 업데이트 실패 - 잠시 후 다시 시도합니다")
+                showToast(tr(R.string.worker_retry))
                 Result.retry()
             } else {
                 android.util.Log.d("UpdateWorker", "5회 재시도 초과, 포기")
-                showToast("데이터 업데이트에 실패했습니다")
+                showToast(tr(R.string.worker_failed))
                 Result.failure()
             }
         }

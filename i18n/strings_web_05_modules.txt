@@ -1,0 +1,17 @@
+# ===== 웹 모듈 (update · nav · util · storageClean · merge · persist) =====
+web_fetch_failed | %1$s 받기 실패 (HTTP %2$d) | Failed to download %1$s (HTTP %2$d) | %1$sの取得に失敗（HTTP %2$d） | 下载%1$s失败（HTTP %2$d）
+web_nav_series | 공식 시리즈 | Official series | 公式シリーズ | 官方系列
+web_clean_orphans | 남은 사진 | Leftover photos | 残った写真 | 残留图片
+web_clean_orphans_desc | 어느 비공식 굿즈·시리즈, 배신 굿즈도 쓰지 않는 사진 | Photos not used by any unofficial goods, series or other fandom goods | どの非公式グッズ・シリーズ・ほかのジャンルのグッズにも使われていない写真 | 未被任何非官方周边、系列或其他圈子的周边使用的图片
+web_merge_purchase | 구매 %1$s | Bought %1$s | 購入 %1$s | 购买 %1$s
+web_merge_shipped | 발송 %1$s | Shipped %1$s | 発送 %1$s | 发货 %1$s
+web_merge_received | 수령 %1$s | Received %1$s | 受取 %1$s | 收货 %1$s
+web_merge_deleted | 삭제됨 | Deleted | 削除済み | 已删除
+web_merge_added | 추가 · %1$s | Added · %1$s | 追加 · %1$s | 新增 · %1$s
+web_not_fav | 선호 아님 | Not favorite | お気に入りでない | 未收藏
+web_file_type_desc | 명조 굿즈 도감 백업 | WuWa goods catalog backup | 鳴潮グッズ図鑑バックアップ | 鸣潮周边图鉴备份
+web_merged_saved | 다른 곳에서 바뀐 내용과 합쳐 저장했습니다 | Merged with changes made elsewhere and saved | 別の場所での変更と合わせて保存しました | 已与其他地方的更改合并并保存
+web_loaded_changed | 다른 곳에서 바뀐 저장 파일을 불러왔습니다 | Loaded a save file changed elsewhere | 別の場所で変更された保存ファイルを読み込みました | 已加载在其他地方更改的保存文件
+web_write_failed | 저장 파일에 쓰지 못했습니다 | Couldn't write the save file | 保存ファイルに書き込めませんでした | 无法写入保存文件
+web_write_need_permission | 저장 파일에 쓸 수 없습니다. 오른쪽 위 연결 아이콘을 눌러 주세요 | Can't write the save file. Tap the connect icon at the top right | 保存ファイルに書き込めません。右上の接続アイコンを押してください | 无法写入保存文件，请点击右上角的连接图标
+web_share_count_title | %1$s %2$d개 · %3$s%% | %1$s %2$d · %3$s%% | %1$s %2$d個 · %3$s%% | %1$s %2$d个 · %3$s%%

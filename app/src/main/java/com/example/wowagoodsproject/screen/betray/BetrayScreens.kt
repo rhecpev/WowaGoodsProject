@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -120,7 +123,7 @@ private fun BetrayGenreListScreen(onBack: () -> Unit, onOpen: (BetrayGenreEntity
         plan = restorePlan,
         isImporting = isRestoring,
         importProgress = restoreProgress,
-        betrayTitle = "배신 굿즈 장르 불러오기",
+        betrayTitle = tr(R.string.betray_import_genre_title),
         initialSelection = setOf(com.example.wowagoodsproject.screen.mypage.ImportPart.BETRAY),
         onImport = { uri, selected -> vm.restore(context, uri, selected) },
         onDismiss = { vm.dismissRestore() }
@@ -130,15 +133,15 @@ private fun BetrayGenreListScreen(onBack: () -> Unit, onOpen: (BetrayGenreEntity
         AlertDialog(
             shape = RectangleShape,
             onDismissRequest = { deleteTarget = null },
-            title = { Text("'${row.genre.genreNm}' 장르를 삭제할까요?") },
-            text = { Text("이 장르의 굿즈 ${row.total}개와 사진, 선호 캐릭터가 모두 지워집니다. 되돌릴 수 없어요.") },
+            title = { Text(tr(R.string.genre_delete_q, row.genre.genreNm)) },
+            text = { Text(tr(R.string.genre_delete_text, row.total)) },
             confirmButton = {
                 TextButton(
                     onClick = { vm.deleteGenre(row.genre); deleteTarget = null },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text("삭제") }
+                ) { Text(tr(R.string.common_delete)) }
             },
-            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("취소") } }
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text(tr(R.string.common_cancel)) } }
         )
     }
 
@@ -186,8 +189,8 @@ private fun BetrayGenreListScreen(onBack: () -> Unit, onOpen: (BetrayGenreEntity
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopBar(
-            title = "배신 굿즈",
-            subtitle = "다른 장르의 굿즈를 따로 모아 둡니다",
+            title = tr(R.string.common_betray_goods),
+            subtitle = tr(R.string.betray_subtitle),
             // 순서 변경 중에는 뒤로 가기처럼 순서 변경만 끝낸다
             onBack = { if (reordering) { endDrag(); reordering = false } else onBack() },
             actions = {
@@ -196,18 +199,18 @@ private fun BetrayGenreListScreen(onBack: () -> Unit, onOpen: (BetrayGenreEntity
                     var addMenu by remember { mutableStateOf(false) }
                     IconButton(onClick = { addMenu = true }, enabled = !reordering) {
                         Icon(
-                            Icons.Default.Add, contentDescription = "장르 추가",
+                            Icons.Default.Add, contentDescription = tr(R.string.genre_add),
                             tint = if (reordering) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f) else MaterialTheme.colorScheme.primary
                         )
                     }
                     DropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {
                         DropdownMenuItem(
-                            text = { Text("추가") },
+                            text = { Text(tr(R.string.common_add)) },
                             leadingIcon = { Icon(Icons.Default.Add, contentDescription = null) },
                             onClick = { addMenu = false; editId = 0 }
                         )
                         DropdownMenuItem(
-                            text = { Text("복구") },
+                            text = { Text(tr(R.string.betray_restore)) },
                             leadingIcon = { Icon(Icons.Default.Restore, contentDescription = null) },
                             onClick = {
                                 addMenu = false
@@ -236,7 +239,7 @@ private fun BetrayGenreListScreen(onBack: () -> Unit, onOpen: (BetrayGenreEntity
                     TextButton(onClick = { endDrag(); reordering = !reordering }, shape = RectangleShape) {
                         Icon(if (reordering) Icons.Default.Check else Icons.Default.SwapHoriz, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(if (reordering) "완료" else "순서 변경", style = MaterialTheme.typography.labelLarge)
+                        Text(if (reordering) tr(R.string.common_done) else tr(R.string.reorder), style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
@@ -245,8 +248,8 @@ private fun BetrayGenreListScreen(onBack: () -> Unit, onOpen: (BetrayGenreEntity
             list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             list.isEmpty() -> EmptyState(
                 icon = Icons.Outlined.Category,
-                title = "아직 장르가 없습니다",
-                message = "오른쪽 위 '+'로 새 장르를 만들거나 백업에서 복구하세요"
+                title = tr(R.string.genre_empty),
+                message = tr(R.string.genre_empty_msg)
             )
             // 배경 ↔ 아이콘 보기를 줌 애니메이션으로 넘긴다(ViewSwitchAnimation.kt). 아이콘 보기가 더 작게, 더 많이 보는 쪽이다.
             else -> androidx.compose.animation.AnimatedContent(
@@ -269,7 +272,7 @@ private fun BetrayGenreListScreen(onBack: () -> Unit, onOpen: (BetrayGenreEntity
                                 // 순서 변경 중에는 메뉴 대신 끌 수 있다는 표시
                                 Icon(
                                     Icons.Default.DragIndicator,
-                                    contentDescription = "끌어서 옮기기",
+                                    contentDescription = tr(R.string.drag_to_move),
                                     modifier = Modifier
                                         .padding(8.dp)
                                         .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), CircleShape)
@@ -323,8 +326,8 @@ private fun GenreViewToggle(mode: GenreViewMode, onMode: (GenreViewMode) -> Unit
     // 막혀 있으면(순서 변경 중) 흐리게
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.38f }) {
         listOf(
-            Triple(GenreViewMode.GRID, "배경", Icons.Default.GridView),
-            Triple(GenreViewMode.CIRCLE, "아이콘", Icons.Default.Workspaces)
+            Triple(GenreViewMode.GRID, tr(R.string.view_background), Icons.Default.GridView),
+            Triple(GenreViewMode.CIRCLE, tr(R.string.view_icon), Icons.Default.Workspaces)
         ).forEach { (m, label, icon) ->
             val selected = mode == m
             val color by androidx.compose.animation.animateColorAsState(
@@ -337,7 +340,7 @@ private fun GenreViewToggle(mode: GenreViewMode, onMode: (GenreViewMode) -> Unit
                 enabled = enabled,
                 shape = RectangleShape,
                 contentPadding = PaddingValues(horizontal = 10.dp),
-                modifier = Modifier.semantics { contentDescription = if (m == GenreViewMode.GRID) "배경으로 보기" else "아이콘으로 보기" }
+                modifier = Modifier.semantics { contentDescription = if (m == GenreViewMode.GRID) tr(R.string.view_as_background) else tr(R.string.view_as_icon) }
             ) {
                 Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(4.dp))
@@ -365,7 +368,7 @@ private fun GenreGridCard(row: BetrayGenresViewModel.GenreRow, onClick: (() -> U
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(row.genre.genreNm, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-        Text("굿즈 ${row.total}개 · 보유 ${row.gotten}", style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(tr(R.string.genre_goods_owned, row.total, row.gotten), style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
 
@@ -386,7 +389,7 @@ private fun GenreCircleCard(row: BetrayGenresViewModel.GenreRow, onClick: (() ->
         }
         Spacer(modifier = Modifier.height(4.dp))
         Text(row.genre.genreNm, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-        Text("굿즈 ${row.total} · 보유 ${row.gotten}", style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(tr(R.string.genre_goods_owned_short, row.total, row.gotten), style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
 
@@ -397,7 +400,7 @@ private fun GenreMenu(onEdit: () -> Unit, onDelete: () -> Unit) {
         IconButton(onClick = { open = true }) {
             Icon(
                 Icons.Default.MoreVert,
-                contentDescription = "장르 메뉴",
+                contentDescription = tr(R.string.genre_menu),
                 modifier = Modifier
                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), CircleShape)
                     .padding(2.dp)
@@ -405,12 +408,12 @@ private fun GenreMenu(onEdit: () -> Unit, onDelete: () -> Unit) {
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
-                text = { Text("편집") },
+                text = { Text(tr(R.string.common_edit_menu)) },
                 leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
                 onClick = { open = false; onEdit() }
             )
             DropdownMenuItem(
-                text = { Text("삭제", color = MaterialTheme.colorScheme.error) },
+                text = { Text(tr(R.string.common_delete), color = MaterialTheme.colorScheme.error) },
                 leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                 onClick = { open = false; onDelete() }
             )
@@ -507,7 +510,7 @@ private fun BetrayGenreApp(widthSizeClass: WindowWidthSizeClass, viewModel: Betr
         plan = importPlan,
         isImporting = isImporting,
         importProgress = importProgress,
-        betrayTitle = "'${genre?.genreNm.orEmpty()}' 장르 불러오기",
+        betrayTitle = tr(R.string.genre_import_title, genre?.genreNm.orEmpty()),
         initialSelection = setOf(com.example.wowagoodsproject.screen.mypage.ImportPart.BETRAY),
         // 확인 창에서 장르 항목을 끄고 누르면 아무것도 바꾸지 않는다.
         onImport = { uri, selected ->
@@ -660,8 +663,8 @@ private fun BetrayGenreApp(widthSizeClass: WindowWidthSizeClass, viewModel: Betr
                         charaChoices = allBetrayCharas.mapIndexed { i, c -> c.asCharaEntity(i + 1) },
                         isLandscape = isLandscape,
                         onOpen = { setOpenSeries(kind, it) },
-                        emptyTitle = "${tab.label} 굿즈가 없습니다",
-                        emptyMessage = "오른쪽 위 '+'로 시리즈와 굿즈를 추가하세요",
+                        emptyTitle = tr(R.string.goods_empty_kind, tab.label),
+                        emptyMessage = tr(R.string.betray_add_series_goods),
                         actions = {
                             // '+' → [굿즈 · 시리즈] (명조 비공식 탭과 같다)
                             com.example.wowagoodsproject.component.AddMenuButton(
@@ -678,11 +681,11 @@ private fun BetrayGenreApp(widthSizeClass: WindowWidthSizeClass, viewModel: Betr
                         viewModel = viewModel,
                         listModeViewModel = listMode,
                         widthSizeClass = widthSizeClass,
-                        emptyTitle = "이 시리즈에 굿즈가 없습니다",
+                        emptyTitle = tr(R.string.series_empty),
                         onBack = { setOpenSeries(kind, null) },
                         showSeriesFilter = false,
                         actions = {
-                            if (series != NO_SERIES) TopBarAction(icon = Icons.Default.Edit, contentDescription = "시리즈 편집", onClick = { seriesEdit = series })
+                            if (series != NO_SERIES) TopBarAction(icon = Icons.Default.Edit, contentDescription = tr(R.string.series_edit), onClick = { seriesEdit = series })
                             // 시리즈 안에서는 '+' 가 바로 이 시리즈의 굿즈 등록
                             com.example.wowagoodsproject.component.AddMenuButton(
                                 onGoods = { startAdd(kind, if (series == NO_SERIES) "" else series) },
@@ -715,7 +718,7 @@ private fun BetrayGenreApp(widthSizeClass: WindowWidthSizeClass, viewModel: Betr
                         viewModel = viewModel,
                         listModeViewModel = listMode,
                         widthSizeClass = widthSizeClass,
-                        emptyTitle = "${kind.label} 굿즈가 없습니다",
+                        emptyTitle = tr(R.string.goods_empty_kind, kind.label),
                         onBack = { openChara = null },
                         tabs = {
                             SubTabStrip(
@@ -731,12 +734,12 @@ private fun BetrayGenreApp(widthSizeClass: WindowWidthSizeClass, viewModel: Betr
                             val favorite = favoriteNames.contains(chara)
                             TopBarAction(
                                 icon = Icons.Default.Edit,
-                                contentDescription = "캐릭터 편집",
+                                contentDescription = tr(R.string.chara_edit),
                                 onClick = { charaEdit = chara }
                             )
                             TopBarAction(
                                 icon = if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = "선호 캐릭터",
+                                contentDescription = tr(R.string.common_favorite_chara),
                                 onClick = { viewModel.toggleFavorite(chara) },
                                 active = false
                             )
@@ -781,14 +784,14 @@ private fun BetrayGenreApp(widthSizeClass: WindowWidthSizeClass, viewModel: Betr
                     val inStatus = goods.filter { it.status == status }
                     val pending = status == GoodsStatus.PENDING
                     BetrayGoodsBrowser(
-                        title = if (pending) "구매예정 굿즈" else "보유 굿즈",
+                        title = if (pending) tr(R.string.common_pending_goods) else tr(R.string.common_owned_goods),
                         subtitle = genreName,
                         // 구매예정은 명조 마이페이지처럼 공식·2차창작을 한 목록에, 보유는 탭으로 나눈다.
                         goods = if (pending) inStatus else inStatus.filter { it.kind == kind },
                         viewModel = viewModel,
                         listModeViewModel = listMode,
                         widthSizeClass = widthSizeClass,
-                        emptyTitle = if (pending) "구매예정으로 표시한 굿즈가 없습니다" else "아직 보유한 굿즈가 없습니다",
+                        emptyTitle = if (pending) tr(R.string.pending_empty) else tr(R.string.betray_no_owned),
                         onBack = { mySection = null },
                         pendingMode = pending,
                         tabs = if (pending) null else ({

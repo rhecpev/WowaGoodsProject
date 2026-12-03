@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -34,6 +37,14 @@ fun splitPrice(price: String): Pair<String, String?> {
     return t.removeSuffix(unit).trim() to unit
 }
 
+/** 단위를 화면에 보일 이름으로(저장 값은 늘 원·위안·엔) */
+fun priceUnitLabel(unit: String): String = when (unit) {
+    "원" -> tr(R.string.price_unit_won)
+    "위안" -> tr(R.string.price_unit_yuan)
+    "엔" -> tr(R.string.price_unit_yen)
+    else -> unit
+}
+
 /** 금액과 단위를 합친다. 금액이 비어 있으면 빈 값(단위만 저장하지 않는다) */
 fun joinPrice(amount: String, unit: String?): String {
     val a = amount.trim()
@@ -52,12 +63,12 @@ fun PriceUnitPicker(selected: String?, onSelect: (String) -> Unit, modifier: Mod
             Column(
                 modifier = Modifier
                     .clickable(role = Role.RadioButton) { onSelect(unit) }
-                    .semantics { this.selected = on; contentDescription = "단위 $unit" }
+                    .semantics { this.selected = on; contentDescription = tr(R.string.price_unit_desc, priceUnitLabel(unit)) }
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    unit,
+                    priceUnitLabel(unit),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
                     color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant

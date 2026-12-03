@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import android.Manifest
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -159,7 +162,7 @@ internal fun rememberPhotoLaunch(onPicked: (Uri) -> Unit): PhotoLaunch {
         cameraLauncher.launch(uri)
     }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) launchCamera() else Toast.makeText(context, "카메라 권한이 필요합니다", Toast.LENGTH_SHORT).show()
+        if (granted) launchCamera() else Toast.makeText(context, tr(R.string.camera_permission), Toast.LENGTH_SHORT).show()
     }
     // URL: 주소를 받아 사진을 내려받고, 카메라·갤러리로 고른 것처럼 넘긴다.
     var showUrl by remember { mutableStateOf(false) }
@@ -186,12 +189,12 @@ internal fun PhotoSourceButtons(onCamera: () -> Unit, onGallery: () -> Unit, onU
         OutlinedButton(onClick = onCamera, shape = RectangleShape, modifier = Modifier.weight(1f).height(56.dp)) {
             Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text("카메라", style = MaterialTheme.typography.titleSmall)
+            Text(tr(R.string.camera), style = MaterialTheme.typography.titleSmall)
         }
         OutlinedButton(onClick = onGallery, shape = RectangleShape, modifier = Modifier.weight(1f).height(56.dp)) {
             Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text("갤러리", style = MaterialTheme.typography.titleSmall)
+            Text(tr(R.string.gallery), style = MaterialTheme.typography.titleSmall)
         }
         OutlinedButton(onClick = onUrl, shape = RectangleShape, modifier = Modifier.weight(1f).height(56.dp)) {
             Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -235,12 +238,12 @@ private fun PhotoEditMenu(
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         if (pickSource) {
             DropdownMenuItem(
-                text = { Text("카메라") },
+                text = { Text(tr(R.string.camera)) },
                 leadingIcon = { Icon(Icons.Default.PhotoCamera, contentDescription = null) },
                 onClick = { onDismiss(); onCamera() }
             )
             DropdownMenuItem(
-                text = { Text("갤러리") },
+                text = { Text(tr(R.string.gallery)) },
                 leadingIcon = { Icon(Icons.Default.PhotoLibrary, contentDescription = null) },
                 onClick = { onDismiss(); onGallery() }
             )
@@ -251,20 +254,20 @@ private fun PhotoEditMenu(
             )
         } else {
             DropdownMenuItem(
-                text = { Text("변경") },
+                text = { Text(tr(R.string.photo_change)) },
                 leadingIcon = { Icon(Icons.Default.SwapHoriz, contentDescription = null) },
                 onClick = { pickSource = true }
             )
             if (onRecrop != null) {
                 DropdownMenuItem(
-                    text = { Text("위치·크기 변경") },
+                    text = { Text(tr(R.string.photo_adjust)) },
                     leadingIcon = { Icon(Icons.Default.Crop, contentDescription = null) },
                     onClick = { onDismiss(); onRecrop() }
                 )
             }
             if (onRemove != null) {
                 DropdownMenuItem(
-                    text = { Text("빼기", color = MaterialTheme.colorScheme.error) },
+                    text = { Text(tr(R.string.photo_remove), color = MaterialTheme.colorScheme.error) },
                     leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                     onClick = { onDismiss(); onRemove() }
                 )
@@ -337,7 +340,7 @@ internal fun EditableBanner(
                 .aspectRatio(16f / 9f)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .clickable { menu = true }
-                .semantics { contentDescription = "배경 사진" },
+                .semantics { contentDescription = tr(R.string.bg_photo) },
             contentAlignment = Alignment.Center
         ) {
             val model = photo.model
@@ -390,7 +393,7 @@ internal fun SaveDeleteButtons(saveEnabled: Boolean, isSaving: Boolean, onSave: 
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                 modifier = Modifier.weight(1f).height(56.dp)
-            ) { Text("삭제", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+            ) { Text(tr(R.string.common_delete), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
         }
         Button(
             onClick = onSave,
@@ -399,7 +402,7 @@ internal fun SaveDeleteButtons(saveEnabled: Boolean, isSaving: Boolean, onSave: 
             modifier = Modifier.weight(1f).height(56.dp)
         ) {
             if (isSaving) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-            else Text("저장", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            else Text(tr(R.string.common_save), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
     }
 }

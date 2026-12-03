@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.navigation
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
@@ -44,7 +47,7 @@ fun TopBar(
                 IconButton(onClick = onBack) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "뒤로",
+                        contentDescription = tr(R.string.common_back),
                         tint = MaterialTheme.colorScheme.onBackground
                     )
                 }

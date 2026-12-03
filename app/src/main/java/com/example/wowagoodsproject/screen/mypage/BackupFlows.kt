@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
@@ -26,12 +29,12 @@ fun ImportFlow(
     onImport: (android.net.Uri, Set<ImportPart>) -> Unit,
     onDismiss: () -> Unit,
     /** 배신 굿즈 줄의 이름 */
-    betrayTitle: String = "배신 굿즈도 함께 불러오기",
+    betrayTitle: String = tr(R.string.import_betray_too),
     /** 처음에 켜 둘 항목. null 이면 파일 기본값 */
     initialSelection: Set<ImportPart>? = null
 ) {
     inspectProgress?.let { f ->
-        ProgressDialog(title = "파일 읽는 중", fraction = f, icon = Icons.Default.FileUpload, label = "불러올 내용을 정리하고 있어요")
+        ProgressDialog(title = tr(R.string.backup_reading), fraction = f, icon = Icons.Default.FileUpload, label = tr(R.string.backup_reading_label))
     }
     plan?.let { (uri, p) ->
         ImportPreviewSheet(
@@ -43,7 +46,7 @@ fun ImportFlow(
         )
     }
     if (isImporting) {
-        ProgressDialog(title = "데이터 입력 중", fraction = importProgress, icon = Icons.Default.FileUpload)
+        ProgressDialog(title = tr(R.string.backup_importing), fraction = importProgress, icon = Icons.Default.FileUpload)
     }
 }
 
@@ -74,7 +77,7 @@ fun ExportFlow(
         )
     }
     if (isExporting) {
-        ProgressDialog(title = "데이터 추출 중", fraction = exportProgress, icon = Icons.Default.FileDownload)
+        ProgressDialog(title = tr(R.string.backup_exporting), fraction = exportProgress, icon = Icons.Default.FileDownload)
     }
 }
 
@@ -83,12 +86,12 @@ fun exportDoneMessage(written: ExportPreview): String {
     val parts = buildList {
         // 명조 파일이 들어 있으면(공식 굿즈 데이터 줄이 있으면) 명조 항목을 적는다.
         if (written.officialTotal > 0 || written.fanTotal > 0 || written.favorites.isNotEmpty()) {
-            add("공식 보유 ${written.officialGotten} · 구매예정 ${written.officialPending}")
-            add("비공식 ${written.fanTotal}")
-            add("선호 캐릭터 ${written.favorites.size}명")
+            add(tr(R.string.backup_official_owned_pending, written.officialGotten, written.officialPending))
+            add(tr(R.string.backup_unofficial_n, written.fanTotal))
+            add(tr(R.string.backup_favs_n, written.favorites.size))
         }
-        if (written.betrayGenres > 0) add("배신 굿즈 ${written.betrayGenres}개 장르 · 굿즈 ${written.betrayGoods}개")
-        if (written.photoCount > 0) add("사진 ${written.photoCount}장")
+        if (written.betrayGenres > 0) add(tr(R.string.backup_betray_genres_goods, written.betrayGenres, written.betrayGoods))
+        if (written.photoCount > 0) add(tr(R.string.backup_photos_n, written.photoCount))
     }
-    return "추출 완료! " + parts.joinToString(", ")
+    return tr(R.string.backup_export_done, parts.joinToString(", "))
 }

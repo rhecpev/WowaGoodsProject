@@ -1,5 +1,12 @@
 package com.example.wowagoodsproject
 
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Before
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
 import com.example.wowagoodsproject.component.PendingInfoFilter
 import com.example.wowagoodsproject.component.matchStores
 import com.example.wowagoodsproject.component.matchRanges
@@ -8,7 +15,15 @@ import com.example.wowagoodsproject.component.rankStores
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+// 화면 문구(tr)·데이터 번역이 앱 컨텍스트를 쓰므로 Robolectric 위에서 돌린다.
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
 class PurchaseStoreSuggestTest {
+    @Before
+    fun setUpContext() {
+        App.appContext = ApplicationProvider.getApplicationContext()
+    }
+
 
     @Test
     fun `구입처는 많이 쓴 순, 같으면 이름순으로 겹치지 않게`() {

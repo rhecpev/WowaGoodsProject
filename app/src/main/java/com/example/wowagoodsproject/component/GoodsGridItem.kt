@@ -1,5 +1,7 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.DataTr
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,6 +31,8 @@ fun GoodsGridItem(
     isGotten: Boolean,
     gottenStatus: GottenStatus? = null,
     memo: String,
+    /** false 면 사용자가 직접 적은 굿즈(비공식·배신): 메모는 그대로, 종류·시리즈는 번역표와 글자가 똑같을 때만 번역 */
+    official: Boolean = true,
     quantity: Int = 1,
     selected: Boolean? = null,
     /** 사진 칸에 붙일 것(보기 전환 애니메이션의 공유 요소 등) */
@@ -46,11 +50,11 @@ fun GoodsGridItem(
     val status = gottenStatus ?: if (isGotten) GottenStatus.GOTTEN else GottenStatus.NOT_GOTTEN
 
     if (compact != null) {
-        GridItemBody(encodedPath, series, chara, category, price, status, memo, quantity, selected, imageModifier, textModifier, compact, onClick)
+        GridItemBody(encodedPath, series, chara, category, price, status, memo, official, quantity, selected, imageModifier, textModifier, compact, onClick)
         return
     }
     BoxWithConstraints {
-        GridItemBody(encodedPath, series, chara, category, price, status, memo, quantity, selected, imageModifier, textModifier, maxWidth < GRID_COMPACT_WIDTH, onClick)
+        GridItemBody(encodedPath, series, chara, category, price, status, memo, official, quantity, selected, imageModifier, textModifier, maxWidth < GRID_COMPACT_WIDTH, onClick)
     }
 }
 
@@ -63,6 +67,7 @@ private fun GridItemBody(
     price: String,
     status: GottenStatus,
     memo: String,
+    official: Boolean,
     quantity: Int,
     selected: Boolean?,
     imageModifier: Modifier,
@@ -131,28 +136,28 @@ private fun GridItemBody(
                 modifier = textModifier.padding(AppStyles.paddingMedium)
             ) {
                 Text(
-                    text = series,
+                    text = DataTr.series(series, official),
                     style = AppStyles.textCardTitle,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = chara,
+                    text = DataTr.chara(chara),
                     style = AppStyles.textCardSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (memo.isNotEmpty()) "${category} / ${memo}" else category,
+                    text = if (memo.isNotEmpty()) "${DataTr.category(category, official)} / ${DataTr.memo(memo, official)}" else DataTr.category(category, official),
                     style = AppStyles.textCardSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = price,
+                    text = DataTr.price(price, official),
                     style = AppStyles.textCardSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,

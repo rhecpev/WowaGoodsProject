@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
@@ -60,7 +63,7 @@ fun GoodsListContent(
     onFocusShown: () -> Unit = {}
 ) {
     if (goods.isEmpty()) {
-        EmptyState(icon = Icons.Outlined.Inventory2, title = "굿즈가 없습니다")
+        EmptyState(icon = Icons.Outlined.Inventory2, title = tr(R.string.empty_goods))
         return
     }
 

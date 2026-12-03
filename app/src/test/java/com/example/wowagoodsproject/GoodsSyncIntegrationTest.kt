@@ -98,7 +98,8 @@ class GoodsSyncIntegrationTest {
         val news = allNews().single()
         assertEquals(NewsType.CHANGED_GOODS.name, news.newsType)
         assertEquals(record.changedId, news.newsChangedId)
-        assertTrue(news.newsDetail.contains("가격: 59위안 → 69위안"))
+        // 기록은 언어와 상관없는 형식으로 저장되고, 보일 때 지금 언어(테스트는 한국어)로 바뀐다.
+        assertTrue(news.detailLines.contains("가격: 59위안 → 69위안"))
     }
 
     @Test
@@ -125,7 +126,7 @@ class GoodsSyncIntegrationTest {
         sync(remote(1))
         own(1)
         sync(remote(1).copy(goodsUrl = "https://x/1_new.webp"))
-        assertTrue(allChanged().single().changedDetail.contains("이미지가 변경되었습니다"))
+        assertTrue(allChanged().single().detailLines.any { it.contains("이미지가 변경되었습니다") })
     }
 
     @Test

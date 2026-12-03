@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+import com.example.wowagoodsproject.i18n.DataTr
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -51,19 +55,19 @@ fun DuplicateGoodsDialog(
     onAddAnyway: () -> Unit,
     onDismiss: () -> Unit,
     /** 고치는 중이면 '그래도 저장' */
-    confirmText: String = "그래도 추가"
+    confirmText: String = tr(R.string.dup_add_anyway)
 ) {
     AlertDialog(
         shape = RectangleShape,
         onDismissRequest = onDismiss,
-        title = { Text("같은 굿즈가 이미 있어요") },
+        title = { Text(tr(R.string.dup_title)) },
         text = {
             Column(
                 modifier = Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    "시리즈·캐릭터·카테고리·가격·메모가 모두 같은 굿즈가 ${duplicates.size}개 있습니다. 그래도 하나 더 추가할까요?",
+                    tr(R.string.dup_text, duplicates.size),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -71,7 +75,7 @@ fun DuplicateGoodsDialog(
             }
         },
         confirmButton = { TextButton(onClick = onAddAnyway) { Text(confirmText) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("취소") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr(R.string.common_cancel)) } }
     )
 }
 
@@ -99,18 +103,18 @@ private fun DuplicateGoodsCard(g: GoodsItem) {
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                DetailLine("시리즈", g.series.ifBlank { "미분류" })
-                DetailLine("캐릭터", charaNames(g.chara).joinToString(", "))
-                DetailLine("카테고리", g.category)
-                DetailLine("가격", g.price)
-                DetailLine("메모", g.memo)
+                DetailLine(tr(R.string.common_series), DataTr.series(g.series, false).ifBlank { tr(R.string.common_unclassified) })
+                DetailLine(tr(R.string.common_character), charaNames(g.chara).joinToString(", ") { DataTr.chara(it) })
+                DetailLine(tr(R.string.common_category), DataTr.category(g.category, false))
+                DetailLine(tr(R.string.common_price), DataTr.price(g.price, false))
+                DetailLine(tr(R.string.common_memo), DataTr.memo(g.memo, false))
                 val (label, color) = when (g.status) {
-                    GoodsStatus.GOTTEN -> "보유 · ${g.quantity}개" to AppStyles.colorGotten
-                    GoodsStatus.PENDING -> "구매예정 · ${g.quantity}개" to AppStyles.colorPending
-                    GoodsStatus.NOT_GOTTEN -> "미보유" to MaterialTheme.colorScheme.onSurfaceVariant
+                    GoodsStatus.GOTTEN -> tr(R.string.dup_status_gotten_n, g.quantity) to AppStyles.colorGotten
+                    GoodsStatus.PENDING -> tr(R.string.dup_status_pending_n, g.quantity) to AppStyles.colorPending
+                    GoodsStatus.NOT_GOTTEN -> tr(R.string.common_status_none) to MaterialTheme.colorScheme.onSurfaceVariant
                 }
                 Row {
-                    Text("상태", style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(52.dp))
+                    Text(tr(R.string.common_status), style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(52.dp))
                     Text(label, style = AppStyles.textCardSmall, fontWeight = FontWeight.Bold, color = color)
                 }
             }

@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.R
+
 import com.example.wowagoodsproject.component.PickerSplitBody
 import com.example.wowagoodsproject.component.sameContentAs
 import android.Manifest
@@ -118,7 +121,7 @@ class BetrayAddViewModel : ViewModel() {
     private suspend fun update(context: Context, old: BetrayGoodsEntity) {
         val dao = App.betrayDatabase.betrayDao()
         // 고치는 사이 지워졌으면 사진을 복사하기 전에 멈춘다(저장된 척하지 않고, 쓰이지 않는 사진도 남기지 않는다).
-        val fresh = dao.goodsById(old.goodsId) ?: throw IllegalStateException("그사이 지워진 굿즈입니다")
+        val fresh = dao.goodsById(old.goodsId) ?: throw IllegalStateException(tr(R.string.betray_deleted_meanwhile))
         val uri = imageUri.value
         val img = when {
             uri == null -> ""
@@ -199,7 +202,7 @@ class BetrayAddViewModel : ViewModel() {
                 }
                 true
             } catch (e: Exception) {
-                Toast.makeText(context, "저장 실패: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, tr(R.string.common_save_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
                 false
             } finally {
                 isSaving.value = false
@@ -332,7 +335,7 @@ fun BetrayAddScreen(
     androidx.compose.runtime.CompositionLocalProvider(com.example.wowagoodsproject.screen.fan.LocalCharaRoleIcon provides false) {
     com.example.wowagoodsproject.screen.fan.StepGoodsForm(
         // 종류는 들어온 탭(공식/비공식)으로 정해져 있어 묻지 않는다(명조 비공식 등록과 같다).
-        title = (if (kind == BetrayKind.FAN) "비공식 굿즈 " else "공식 굿즈 ") + if (editingGoods != null) "수정" else "등록",
+        title = tr(if (editingGoods != null) R.string.betray_edit_title else R.string.betray_add_title, tr(if (kind == BetrayKind.FAN) R.string.common_unofficial else R.string.common_official)),
         startAtSummary = editingGoods != null,
         hasChanges = if (editingGoods != null) viewModel.hasEditChanges() else null,
         onLeave = onNavigateBack,
@@ -404,12 +407,12 @@ private fun SelectedNames(names: List<String>, onRemove: (String) -> Unit, onAdd
                 selected = true,
                 onClick = { onRemove(n) },
                 label = { Text(n) },
-                trailingIcon = { Icon(Icons.Default.Close, contentDescription = "$n 빼기", modifier = Modifier.size(InputChipDefaults.IconSize)) }
+                trailingIcon = { Icon(Icons.Default.Close, contentDescription = tr(R.string.strip_remove, n), modifier = Modifier.size(InputChipDefaults.IconSize)) }
             )
         }
         AssistChip(
             onClick = onAdd,
-            label = { Text(if (names.isEmpty()) "캐릭터 선택" else "추가") },
+            label = { Text(if (names.isEmpty()) tr(R.string.chara_pick) else tr(R.string.common_add)) },
             leadingIcon = { Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) }
         )
     }
@@ -442,13 +445,13 @@ private fun BetrayCharaPicker(
     val prefill = if (query.isNotEmpty() && !query.contains(',') && all.none { it.charaNm.equals(query, ignoreCase = true) }) query else ""
 
     FilterDialogFrame(
-        title = if (selected.isEmpty()) "캐릭터 선택" else "캐릭터 선택 · ${selected.size}명",
+        title = if (selected.isEmpty()) tr(R.string.chara_pick) else tr(R.string.chara_pick_n, selected.size),
         onDismiss = onDismiss,
         onClear = null
     ) {
       // 세로: 위 조작 → 목록 → 완료. 낮은 가로 화면: 조작은 왼쪽, 목록은 오른쪽(목록이 0 높이로 사라지지 않게)
       PickerSplitBody(top = {
-        SearchField(query = search, onQueryChange = { search = it }, placeholder = "캐릭터 검색")
+        SearchField(query = search, onQueryChange = { search = it }, placeholder = tr(R.string.chara_search))
         // 고른 캐릭터를 검색창 아래 한 줄로(넘치면 옆으로 스크롤)
         com.example.wowagoodsproject.component.SelectedCharaStrip(
             items = selected.map { n -> n to (known.find { it.name == n }?.cover.orEmpty()) },
@@ -468,7 +471,7 @@ private fun BetrayCharaPicker(
             Icon(Icons.Default.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
             Spacer(modifier = Modifier.width(10.dp))
             Text(
-                if (prefill.isNotEmpty()) "캐릭터 추가 · '$prefill'" else "캐릭터 추가",
+                if (prefill.isNotEmpty()) tr(R.string.chara_add_prefill, prefill) else tr(R.string.chara_add),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -478,7 +481,7 @@ private fun BetrayCharaPicker(
       }, list = { m ->
         if (all.isEmpty()) {
             Box(modifier = m, contentAlignment = Alignment.Center) {
-                Text("'캐릭터 추가'로 캐릭터를 만들어 고르세요", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr(R.string.chara_add_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
             CharaChoiceGrid(
@@ -490,7 +493,7 @@ private fun BetrayCharaPicker(
             )
         }
       }, bottom = {
-        Button(onClick = onDismiss, shape = RectangleShape, modifier = Modifier.fillMaxWidth()) { Text("완료") }
+        Button(onClick = onDismiss, shape = RectangleShape, modifier = Modifier.fillMaxWidth()) { Text(tr(R.string.common_done)) }
       })
     }
 }
