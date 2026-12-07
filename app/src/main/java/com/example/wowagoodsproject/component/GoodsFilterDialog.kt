@@ -99,6 +99,7 @@ fun GoodsFilterDialog(
     val tabIndex = dialogTab.coerceIn(0, tabs.lastIndex)
     val currentTab = tabs[tabIndex]
     var filterSearch by remember { mutableStateOf("") }
+    val translateChara = LocalTranslateChara.current
     val changeTab: (Int) -> Unit = { dialogTab = it; filterSearch = "" }
 
     val filteredCharaList = charaList
@@ -108,7 +109,7 @@ fun GoodsFilterDialog(
                 .thenBy { if (it.charaIsFavorite) it.charaFavoriteOrder else 0 }
                 .thenBy { it.charaNm }
         )
-        .filter { DataTr.matches(it.charaNm, DataTr.chara(it.charaNm), filterSearch) }
+        .filter { DataTr.matches(it.charaNm, if (translateChara) DataTr.chara(it.charaNm) else it.charaNm, filterSearch) }
     // 공식 굿즈의 종류·시리즈만 번역한다. 비공식·배신 굿즈는 사용자가 직접 적은 글이라 그대로 둔다.
     // scopeGoods 가 없으면(소식 등) 공식 굿즈만 보는 화면이다.
     val officialCategories = remember(scopeGoods) {
@@ -224,12 +225,15 @@ fun FilterDialogFrame(
     val typing = isTypingInLandscape()
 
     // 세로: 아래에서 올라오는 시트(손잡이가 시트임을 알려 준다), 가로: 오른쪽 절반 패널
+    // 태블릿 옆 칸은 다른 자리에서 그려지므로, 연 화면의 캐릭터 번역 여부(배신 장르는 끔)를 들고 들어간다
+    val translateChara = LocalTranslateChara.current
     AdaptiveSheet(
         onDismiss = onDismiss,
         sheetState = sheetState,
         dragHandle = if (typing) null else ({ BottomSheetDefaults.DragHandle() }),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
+      CompositionLocalProvider(LocalTranslateChara provides translateChara) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -264,6 +268,7 @@ fun FilterDialogFrame(
                 ) { Text(tr(R.string.filter_clear)) }
             }
         }
+      }
     }
 }
 
@@ -364,7 +369,7 @@ private fun CharaChoiceItem(
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = DataTr.chara(chara.charaNm),
+            text = charaLabel(chara.charaNm),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,

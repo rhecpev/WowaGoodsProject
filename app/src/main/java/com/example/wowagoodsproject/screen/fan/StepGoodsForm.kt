@@ -340,6 +340,7 @@ internal fun StepGoodsForm(
                             label = step.label,
                             focusRequester = focus,
                             imeAction = ImeAction.Next,
+                            maxLength = com.example.wowagoodsproject.component.InputLimits.PRICE,
                             keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
                             readOnly = landscape,
                             onFocusChange = { if (landscape) pricePadOpen = it },
@@ -379,6 +380,7 @@ internal fun StepGoodsForm(
                 }
                 GoodsStep.MEMO -> UnderlineNameField(
                     value = memo, onValueChange = onMemo, label = tr(R.string.common_memo),
+                    maxLength = com.example.wowagoodsproject.component.InputLimits.MEMO,
                     focusRequester = focus, imeAction = ImeAction.Done, onImeAction = { if (editing == GoodsStep.MEMO) editing = null },
                     leadingIcon = { StepIcon(step) }
                 )
@@ -407,6 +409,7 @@ internal fun StepGoodsForm(
                                 value = purchaseStore,
                                 onValueChange = { onPurchaseStore(it); suggestOpen = true },
                                 label = tr(R.string.detail_store),
+                                maxLength = com.example.wowagoodsproject.component.InputLimits.STORE,
                                 leadingIcon = { Icon(Icons.Default.Storefront, contentDescription = null, modifier = Modifier.size(24.dp)) },
                                 onFocusChange = { storeFocused = it }
                             )
@@ -424,7 +427,7 @@ internal fun StepGoodsForm(
                     if (editing == null) {
                         // 칸 사이 간격은 위쪽 칸들(시리즈·카테고리·가격)과 같게
                         Spacer(modifier = Modifier.height(20.dp))
-                        UnderlineNameField(value = memo, onValueChange = onMemo, label = tr(R.string.common_memo), imeAction = ImeAction.Done, leadingIcon = { StepIcon(GoodsStep.MEMO) })
+                        UnderlineNameField(value = memo, onValueChange = onMemo, label = tr(R.string.common_memo), maxLength = com.example.wowagoodsproject.component.InputLimits.MEMO, imeAction = ImeAction.Done, leadingIcon = { StepIcon(GoodsStep.MEMO) })
                         Spacer(modifier = Modifier.height(28.dp))
                         WideButton(tr(R.string.common_next)) { advanceFrom(GoodsStep.STATUS) }
                     }
@@ -861,7 +864,8 @@ internal fun SeriesPickerDialog(
                 )
             }
             item(key = "__search") {
-                SearchField(query = search, onQueryChange = { search = it }, placeholder = tr(R.string.series_search))
+                SearchField(query = search, onQueryChange = { search = com.example.wowagoodsproject.component.limitTyped(it, search, com.example.wowagoodsproject.component.InputLimits.SERIES) }, placeholder = tr(R.string.series_search))
+                com.example.wowagoodsproject.component.LimitNotice(search, com.example.wowagoodsproject.component.InputLimits.SERIES)
                 Spacer(modifier = Modifier.height(12.dp))
             }
             item(key = "__add") {

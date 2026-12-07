@@ -43,7 +43,7 @@ interface FanGoodsDao {
     suspend fun getFanCategories(): List<String>
 
     /** 글자 일부도 맞는다. 부르는 쪽에서 hasChara 로 한 번 더 거른다. */
-    @Query("SELECT * FROM tb_fan_goods WHERE fanGoodsChara LIKE '%' || :chara || '%' ORDER BY fanGoodsId DESC")
+    @Query("SELECT * FROM tb_fan_goods WHERE fanGoodsChara LIKE '%' || :chara || '%'")  // 순서는 GoodsSort 가 정한다
     suspend fun getByChara(chara: String): List<FanGoodsEntity>
     @Insert
     suspend fun insertAll(fanGoodsList: List<FanGoodsEntity>)

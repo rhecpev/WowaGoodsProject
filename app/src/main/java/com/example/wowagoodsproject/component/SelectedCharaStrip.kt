@@ -108,11 +108,11 @@ fun SelectedCharaStrip(
                                 .background(MaterialTheme.colorScheme.inverseSurface),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Default.Close, contentDescription = tr(R.string.strip_remove, DataTr.chara(name)), tint = MaterialTheme.colorScheme.inverseOnSurface, modifier = Modifier.size(12.dp))
+                            Icon(Icons.Default.Close, contentDescription = tr(R.string.strip_remove, charaLabel(name)), tint = MaterialTheme.colorScheme.inverseOnSurface, modifier = Modifier.size(12.dp))
                         }
                     }
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(DataTr.chara(name), style = AppStyles.textCardSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(charaLabel(name), style = AppStyles.textCardSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

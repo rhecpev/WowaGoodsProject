@@ -5,6 +5,30 @@ whatsnew_after | 이번 버전 | This version | 今回のバージョン | 本�
 whatsnew_after_desc | 이번 버전 화면 | This version's screen | 今回のバージョンの画面 | 本版本界面
 whatsnew_before_desc | 이전 버전 화면 | Previous version's screen | 以前のバージョンの画面 | 之前版本界面
 
+rn_3_5_01 | 📅 달력 | 📅 Calendar | 📅 カレンダー | 📅 日历
+rn_3_5_02 | 구매일·수령예정일을 고르는 달력을 새로 깔끔하게 바꿨어요. '오늘' 버튼으로 바로 오늘을 고를 수 있어요 | The date picker for purchase and arrival dates has a cleaner new look, with a Today button | 購入日・受取予定日を選ぶカレンダーをすっきりしたデザインに変えました。「今日」ボタンですぐ今日を選べます | 选择购买日和预计收货日的日历换成了更简洁的新设计，可用“今天”按钮直接选今天
+rn_3_5_03 | 구매예정 굿즈 오른쪽 위 달력 버튼으로 구매·배송 시작·수령 예정일을 월 달력에서 볼 수 있어요. 날짜를 누르면 그날의 굿즈가 보여요 | Tap the calendar button in Planned goods to see purchases, shipments and arrivals on a monthly calendar. Tap a day to see its goods | 購入予定グッズの右上のカレンダーボタンで、購入・発送・受取予定日を月カレンダーで見られます。日付を押すとその日のグッズが表示されます | 点待购周边右上角的日历按钮，可在月历中查看购买、发货和预计收货日。点日期即可查看当天的周边
+rn_3_5_04 | 📮 제보 · 마이페이지 | 📮 Reports · My Page | 📮 報告・マイページ | 📮 反馈 · 我的页面
+rn_3_5_05 | 앱 정보의 '사진과 함께 메일로 제보'로 사진을 붙여 제보할 수 있어요 | Use 'Report by email with photos' in App info to send reports with photos | アプリ情報の「写真付きでメールで報告」から写真を添付して報告できます | 可通过应用信息中的“附照片通过邮件反馈”附上照片进行反馈
+rn_3_5_06 | 마이페이지의 '업데이트' 묶음 이름을 '굿즈 데이터 업데이트'로 바꿨어요(앱 업데이트와 헷갈리지 않게) | Renamed the 'Update' group in My Page to 'Goods data update' so it isn't confused with app updates | マイページの「アップデート」を「グッズデータの更新」に名前を変えました（アプリのアップデートと区別するため） | 将我的页面中的“更新”分组改名为“周边数据更新”，以免与应用更新混淆
+rn_3_5_07 | 🗂 굿즈 목록 | 🗂 Goods lists | 🗂 グッズ一覧 | 🗂 周边列表
+rn_3_5_08 | 굿즈 목록을 시리즈별로 묶어 보여 줘요. 공식과 비공식은 따로 묶고, 시리즈가 없는 굿즈는 '미분류'로 모여요 | Goods lists are now grouped by series. Official and unofficial goods are grouped separately, and goods without a series go under 'Uncategorized' | グッズ一覧をシリーズごとにまとめて表示します。公式と非公式は別々にまとめ、シリーズのないグッズは「未分類」に入ります | 周边列表按系列分组显示。官方和非官方分开分组，没有系列的周边归入“未分类”
+rn_3_5_09 | 그리드와 리스트를 바꿔도 보던 굿즈 위치가 그대로예요 | Switching between grid and list keeps your place | グリッドとリストを切り替えても、見ていたグッズの位置はそのままです | 切换网格和列表时会保留当前浏览位置
+rn_3_5_10 | 🛒 구매예정 | 🛒 Planned | 🛒 購入予定 | 🛒 待购
+rn_3_5_11 | 구매예정 목록이 다른 굿즈 목록과 같은 모양이 되고, 구입처·구매일·수령일이 함께 보여요. 수령일이 지나면 날짜가 빨갛게 보여요 | The planned list now looks like the other goods lists and shows store, purchase date and arrival date. Overdue dates turn red | 購入予定一覧がほかのグッズ一覧と同じ形になり、購入先・購入日・受取日も表示されます。受取日を過ぎると日付が赤くなります | 待购列表与其他周边列表样式一致，并显示购买处、购买日和收货日。超过收货日时日期会变红
+rn_3_5_12 | '배송 시작'을 누르면 '배송 중'으로 바뀌고, 다시 누르면 되돌릴 수 있어요 | Tap 'Mark shipped' to switch to 'Shipping', and tap again to undo | 「発送開始」を押すと「配送中」に変わり、もう一度押すと元に戻せます | 点“开始发货”会变为“配送中”，再点一次即可撤回
+rn_3_5_13 | 달력에서 뒤로 가기를 누르면 구매예정 목록으로 돌아가요 | Going back from the calendar returns to the planned list | カレンダーから戻ると購入予定一覧に戻ります | 在日历中返回会回到待购列表
+rn_3_5_14 | 🧩 세트 · 굿즈 상세 | 🧩 Sets · Goods details | 🧩 セット・グッズ詳細 | 🧩 套装 · 周边详情
+rn_3_5_15 | 세로 화면 세트 창에서 구성품 상세가 더 커지고, 사진 아래에 정보와 구매 정보가 보여요 | In portrait, the set window shows item details larger, with info and purchase info below the photo | 縦画面のセット画面で構成品の詳細が大きくなり、写真の下に情報と購入情報が表示されます | 竖屏套装窗口中的组成品详情更大，照片下方显示信息和购买信息
+rn_3_5_16 | 세트 구성품이 선호 캐릭터 순서로 정렬되고, 캐릭터가 많으면 '+N'으로 보여요 | Set items are sorted by your favorite characters, and many characters show as '+N' | セットの構成品がお気に入りキャラ順に並び、キャラが多いと「+N」で表示されます | 套装组成品按喜爱角色顺序排列，角色较多时显示为“+N”
+rn_3_5_17 | 굿즈 상세 창에 닫기(X) 버튼이 생겼어요 | The goods details window now has a close (X) button | グッズ詳細画面に閉じる（X）ボタンが付きました | 周边详情窗口新增了关闭（X）按钮
+rn_3_5_18 | ✏️ 굿즈 등록·수정 | ✏️ Adding & editing goods | ✏️ グッズの登録・編集 | ✏️ 周边添加·编辑
+rn_3_5_19 | 입력 칸에 글자 수 제한이 생겼어요(시리즈 50자, 메모 200자 등). 다 차면 칸 아래에 알려 줘요 | Input fields now have character limits (50 for series, 200 for memos, etc.). You'll see a notice when a field is full | 入力欄に文字数の上限ができました（シリーズ50文字、メモ200文字など）。上限に達すると欄の下でお知らせします | 输入框新增字数限制（系列50字、备注200字等）。达到上限时会在输入框下方提示
+rn_3_5_20 | 🛠 고친 점 | 🛠 Fixes | 🛠 修正点 | 🛠 修复
+rn_3_5_21 | 가로 화면에서 뒤로 가기를 눌러도 굿즈 상세가 남아 있던 문제 | Goods details stayed open after going back in landscape | 横画面で戻ってもグッズ詳細が残っていた問題 | 横屏返回后周边详情仍未关闭的问题
+rn_3_5_22 | 다른 장르 굿즈의 캐릭터·시리즈 이름이 명조 번역으로 바뀌어 보이던 문제 | Character and series names of other fandom goods were shown with Wuthering Waves translations | ほかのジャンルのグッズのキャラ・シリーズ名が鳴潮の翻訳で表示されていた問題 | 其他圈子周边的角色和系列名称被显示为鸣潮译名的问题
+rn_3_5_23 | 날짜 휠을 돌렸다가 원래 날짜로 되돌리면 날짜가 바뀌지 않던 문제 | Scrolling the date wheel back to the original date didn't update it | 日付ホイールを元の日付に戻すと反映されなかった問題 | 将日期滚轮滚回原日期时未能更新的问题
+
 rn_3_4_01 | 🔔 업데이트 알림 | 🔔 Update notice | 🔔 アップデートのお知らせ | 🔔 更新提醒
 rn_3_4_02 | 플레이 스토어에 새 버전이 올라오면 앱을 열 때와 오전 5시 알림으로 알려 주고, 바로 업데이트할 수 있어요 | When a new version is on the Play Store, you'll hear about it when you open the app and in the 5 AM notification, and can update right away | Play ストアに新しいバージョンが出ると、アプリを開いたときと午前5時の通知でお知らせし、すぐにアップデートできます | Play 商店有新版本时，会在打开应用时和早上5点的通知中提示，并可立即更新
 rn_3_4_03 | 🌙 테마 | 🌙 Theme | 🌙 テーマ | 🌙 主题

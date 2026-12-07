@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material3.*
@@ -52,6 +54,15 @@ const val GRID_COLUMNS_SETTLE_MS = 500L
 @Composable
 fun GoodsListContent(
     goods: List<GoodsEntity>,
+    /**
+     * 이 값이 바뀌면 목록을 맨 위에서 새로 시작한다(보유 상태 필터를 바꾸면 전 필터의 스크롤 위치가 남지 않게).
+     */
+    scrollResetKey: Any? = null,
+    /**
+     * 시리즈별로 묶어 시리즈 머리말 아래에 굿즈를 들여 써서 늘어놓는다(여러 시리즈가 섞인 캐릭터 탭).
+     * 시리즈는 발매일 최신순 → 시리즈명, 시리즈 안은 받은 순서(선호 캐릭터 → 단일 캐릭터 → 캐릭터명 → 카테고리) 그대로.
+     */
+    groupBySeries: Boolean = false,
     isGridMode: Boolean,
     gridColumns: Int,
     onGoodsClick: (GoodsEntity) -> Unit,
@@ -61,11 +72,78 @@ fun GoodsListContent(
     focusId: Int? = null,
     /** [focusId] 굿즈의 반짝임이 끝났을 때 */
     onFocusShown: () -> Unit = {}
+) = key(scrollResetKey) {
+    GoodsListContentBody(
+        goods, groupBySeries, isGridMode, gridColumns, onGoodsClick,
+        isSelected = selectedIds?.let { ids -> { g: GoodsEntity -> g.goodsId in ids } },
+        focusKey = focusId, onFocusShown = onFocusShown,
+        idOf = { it.goodsId }, dateOf = { it.goodsReleaseDate }, official = { true },
+        empty = { EmptyState(icon = Icons.Outlined.Inventory2, title = tr(R.string.empty_goods)) }
+    )
+}
+
+/**
+ * 모든 굿즈 종류(공식·2차창작·배신·구매예정)에 쓰는 그리드/리스트 목록. 명조 공식 목록([GoodsListContent])과 똑같이
+ * 시리즈별 묶음·머리말 고정·보기를 바꿀 때 사진이 날아가는 전환·보던 굿즈 자리 잇기를 한다.
+ * @param idOf 굿즈를 가리는 값(목록 안에서 겹치지 않게)
+ * @param listTrailing 리스트 칸 오른쪽에 덧붙일 것(구매예정의 구매 정보)
+ * @param gridFooter 그리드 칸 아래에 덧붙일 것
+ */
+@Composable
+fun <T : GoodsItem> GroupedGoodsList(
+    goods: List<T>,
+    isGridMode: Boolean,
+    gridColumns: Int,
+    onGoodsClick: (T) -> Unit,
+    idOf: (T) -> Any,
+    dateOf: (T) -> String,
+    official: (T) -> Boolean,
+    empty: @Composable () -> Unit,
+    isSelected: ((T) -> Boolean)? = null,
+    groupBySeries: Boolean = true,
+    scrollResetKey: Any? = null,
+    listTrailing: (@Composable (T) -> Unit)? = null,
+    gridFooter: (@Composable ColumnScope.(T) -> Unit)? = null,
+    /** 목록 안쪽 여백(맨 아래 굿즈가 화면 끝에 붙지 않게 등) */
+    contentPadding: PaddingValues = PaddingValues(0.dp)
+) = key(scrollResetKey) {
+    GoodsListContentBody(
+        goods, groupBySeries, isGridMode, gridColumns, onGoodsClick, isSelected,
+        focusKey = null, onFocusShown = {}, idOf = idOf, dateOf = dateOf, official = official, empty = empty,
+        listTrailing = listTrailing, gridFooter = gridFooter, contentPadding = contentPadding
+    )
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun <T : GoodsItem> GoodsListContentBody(
+    goods: List<T>,
+    groupBySeries: Boolean,
+    isGridMode: Boolean,
+    gridColumns: Int,
+    onGoodsClick: (T) -> Unit,
+    isSelected: ((T) -> Boolean)?,
+    focusKey: Any?,
+    onFocusShown: () -> Unit,
+    idOf: (T) -> Any,
+    dateOf: (T) -> String,
+    official: (T) -> Boolean,
+    empty: @Composable () -> Unit,
+    listTrailing: (@Composable (T) -> Unit)? = null,
+    gridFooter: (@Composable ColumnScope.(T) -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(0.dp)
 ) {
     if (goods.isEmpty()) {
-        EmptyState(icon = Icons.Outlined.Inventory2, title = tr(R.string.empty_goods))
+        empty()
         return
     }
+    @Suppress("NAME_SHADOWING")
+    val goods = if (groupBySeries) remember(goods, dateOf, androidx.compose.ui.platform.LocalConfiguration.current.locales) {
+        // 발매일(배신은 시리즈 정보가 늦게 온다)이나 앱 언어(시리즈명 정렬)가 바뀌면 다시 묶는다
+        groupBySeries(goods, dateOf)
+    } else goods
+    /** 묶음 보기에서 굿즈 칸을 시리즈 머리말보다 들여 쓰는 폭 */
+    val indent = if (groupBySeries) SERIES_GROUP_INDENT else 0.dp
 
     // 한 줄 개수 슬라이더를 끄는 동안은 목록을 그대로 두고, 한 값에 [GRID_COLUMNS_SETTLE_MS] 동안 머물면 그 개수로 한 번만 전환한다.
     // (빠르게 여러 칸을 넘기면 전환 애니메이션이 겹쳐 버벅인다)
@@ -99,21 +177,21 @@ fun GoodsListContent(
     if (lastView != view) {
         val old = stateOf(lastView)
         val firstFull = old.layoutInfo.visibleItemsInfo.firstOrNull { it.offset >= 0 }?.index ?: old.firstVisibleItemIndex
-        val anchorId = if (lastView.grid) chunkBySeries(goods, lastView.columns).getOrNull(firstFull)?.firstOrNull()?.goodsId
-        else goods.getOrNull(firstFull)?.goodsId
-        val goodsIndex = goods.indexOfFirst { it.goodsId == anchorId }.coerceAtLeast(0)
+        val anchorId = if (lastView.grid) chunkBySeries(goods, lastView.columns).getOrNull(firstFull)?.firstOrNull()?.let(idOf)
+        else goods.getOrNull(firstFull)?.let(idOf)
+        val goodsIndex = goods.indexOfFirst { idOf(it) == anchorId }.coerceAtLeast(0)
         anchorIndex = goodsIndex
-        if (view.grid) listState.requestScrollToItem(rows.indexOfFirst { row -> row.any { it.goodsId == anchorId } }.coerceAtLeast(0))
+        if (view.grid) listState.requestScrollToItem(rows.indexOfFirst { row -> row.any { idOf(it) == anchorId } }.coerceAtLeast(0))
         else listState.requestScrollToItem(goodsIndex)
         lastView = view
     }
 
     // 격자 모드는 한 줄이 한 항목이다.
-    val focusRow = focusId?.let { id ->
-        if (isGridMode) rows.indexOfFirst { row -> row.any { it.goodsId == id } }
-        else goods.indexOfFirst { it.goodsId == id }
+    val focusRow = focusKey?.let { id ->
+        if (isGridMode) rows.indexOfFirst { row -> row.any { idOf(it) == id } }
+        else goods.indexOfFirst { idOf(it) == id }
     }?.takeIf { it >= 0 }
-    LaunchedEffect(focusId, focusRow) {
+    LaunchedEffect(focusKey, focusRow) {
         if (focusRow == null) return@LaunchedEffect
         listState.scrollToItem(focusRow)
         // 화면 가운데쯤 오도록 맞춘다. 목록 끝 쪽 항목은 더 내려갈 수 없어 그 자리에 둔다.
@@ -125,9 +203,9 @@ fun GoodsListContent(
         }
     }
 
-    val indexOf = remember(goods) { goods.withIndex().associate { (i, g) -> g.goodsId to i } }
+    val indexOf = remember(goods) { goods.withIndex().associate { (i, g) -> idOf(g) to i } }
     /** 보던 굿즈부터 읽는 순서로 조금씩 늦게 */
-    fun delayOf(goodsId: Int): Int =
+    fun delayOf(goodsId: Any): Int =
         ((indexOf[goodsId] ?: 0) - anchorIndex).coerceIn(0, SNAKE_STAGGER_MAX) * SNAKE_STAGGER_MS
 
     // 칸 너비는 목록이 한 번만 재서 칸마다 넘긴다(칸마다 재면 보기를 바꿀 때 처음 그리는 시간이 길어진다).
@@ -150,7 +228,7 @@ fun GoodsListContent(
             val compactCells = listWidth / shownColumns < GRID_COMPACT_WIDTH
             /** 사진: 같은 굿즈의 다른 보기 자리에서 날아온다 */
             @Composable
-            fun image(id: Int): Modifier = with(this@SharedTransitionLayout) {
+            fun image(id: Any): Modifier = with(this@SharedTransitionLayout) {
                 Modifier.sharedElement(
                     sharedContentState = rememberSharedContentStateCompat("goods-img-$id"),
                     animatedVisibilityScope = scope,
@@ -158,22 +236,27 @@ fun GoodsListContent(
                 )
             }
             /** 글자: 나갈 때는 바로 흐려지고, 들어올 때는 사진이 거의 도착한 뒤 나타난다 */
-            fun text(id: Int): Modifier = with(scope) {
+            fun text(id: Any): Modifier = with(scope) {
                 Modifier.animateEnterExit(
                     enter = fadeIn(tween(SNAKE_TEXT_MS, delayOf(id) + SNAKE_MOVE_MS / 2)),
                     exit = fadeOut(tween(80))
                 )
             }
             if (grid) {
-                LazyColumn(modifier = Modifier.fillMaxSize(), state = stateOf(shown)) {
+              Box(modifier = Modifier.fillMaxSize()) {
+                val gridState = stateOf(shown)
+                LazyColumn(modifier = Modifier.fillMaxSize(), state = gridState, contentPadding = contentPadding) {
                     itemsIndexed(shownRows) { rowIndex, rowItems ->
                         if (isSeriesStartRow(shownRows, rowIndex)) SeriesBoundaryDivider()
-                        Row(modifier = Modifier.fillMaxWidth()) {
+                        if (groupBySeries && (rowIndex == 0 || isSeriesStartRow(shownRows, rowIndex))) {
+                            SeriesGroupHeader(rowItems.first().series, dateOf(rowItems.first()), official(rowItems.first()))
+                        }
+                        Row(modifier = Modifier.fillMaxWidth().padding(start = indent)) {
                             rowItems.forEach { item ->
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .then(if (focusId != null) Modifier.highlightFlash(active = item.goodsId == focusId, onFinished = onFocusShown) else Modifier)
+                                        .then(if (focusKey != null) Modifier.highlightFlash(active = idOf(item) == focusKey, onFinished = onFocusShown) else Modifier)
                                 ) {
                                     GoodsGridItem(
                                         imgPath = item.imgPath,
@@ -185,10 +268,13 @@ fun GoodsListContent(
                                         gottenStatus = item.status.asGottenStatus(),
                                         memo = item.memo,
                                         quantity = item.quantity,
-                                        selected = selectedIds?.let { item.goodsId in it },
-                                        imageModifier = image(item.goodsId),
-                                        textModifier = text(item.goodsId),
+                                        selected = isSelected?.invoke(item),
+                                        imageModifier = image(idOf(item)),
+                                        textModifier = text(idOf(item)),
                                         compact = compactCells,
+                                        showSeries = !groupBySeries,
+                                        official = official(item),
+                                        footer = gridFooter?.let { f -> { f(item) } },
                                         onClick = { onGoodsClick(item) }
                                     )
                                 }
@@ -203,10 +289,17 @@ fun GoodsListContent(
                         }
                     }
                 }
+                if (groupBySeries) PinnedSeriesHeader(gridState, dateOf, official) { i -> shownRows.getOrNull(i)?.firstOrNull() }
+              }
             } else {
-                LazyColumn(modifier = Modifier.fillMaxSize(), state = stateOf(shown)) {
+              Box(modifier = Modifier.fillMaxSize()) {
+                val listOnlyState = stateOf(shown)
+                LazyColumn(modifier = Modifier.fillMaxSize(), state = listOnlyState, contentPadding = contentPadding) {
                     itemsIndexed(goods) { index, item ->
-                        Box(modifier = if (focusId != null) Modifier.highlightFlash(active = item.goodsId == focusId, onFinished = onFocusShown) else Modifier) {
+                        if (groupBySeries && (index == 0 || isSeriesStart(goods, index))) {
+                            SeriesGroupHeader(item.series, dateOf(item), official(item))
+                        }
+                        Box(modifier = Modifier.padding(start = indent).then(if (focusKey != null) Modifier.highlightFlash(active = idOf(item) == focusKey, onFinished = onFocusShown) else Modifier)) {
                             GoodsListItem(
                                 imgPath = item.imgPath,
                                 series = item.series,
@@ -217,23 +310,67 @@ fun GoodsListContent(
                                 gottenStatus = item.status.asGottenStatus(),
                                 memo = item.memo,
                                 quantity = item.quantity,
-                                selected = selectedIds?.let { item.goodsId in it },
-                                imageModifier = image(item.goodsId),
-                                textModifier = text(item.goodsId),
+                                selected = isSelected?.invoke(item),
+                                imageModifier = image(idOf(item)),
+                                textModifier = text(idOf(item)),
+                                showSeries = !groupBySeries,
+                                official = official(item),
+                                trailing = listTrailing?.let { t -> { t(item) } },
                                 onClick = { onGoodsClick(item) }
                             )
                         }
 
                         if (index < goods.lastIndex) {
                             if (isSeriesStart(goods, index + 1)) SeriesBoundaryDivider()
-                            else HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                            else HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(start = indent))
                         }
                     }
                 }
+                if (groupBySeries) PinnedSeriesHeader(listOnlyState, dateOf, official) { i -> goods.getOrNull(i) }
+              }
             }
         }
     }
     }
+    }
+}
+
+/**
+ * 시리즈별 묶음 보기에서 맨 위에 고정해 두는 시리즈 머리말. 지금 맨 위에 보이는 항목의 시리즈를 보여 준다.
+ * 그 시리즈의 첫 항목이 맨 위에 딱 붙어 있으면(제자리 머리말이 그대로 보이면) 겹쳐 그리지 않는다.
+ * 다음 시리즈 머리말이 올라오면 그만큼 위로 밀려 올라가며 자리를 내준다.
+ * 머리말을 목록 항목 안에 두어 굿즈 순번(보기 전환·반짝임 위치)이 그대로이게 하려고 stickyHeader 대신 겹쳐 그린다.
+ */
+@Composable
+private fun <T : GoodsItem> PinnedSeriesHeader(state: LazyListState, dateOf: (T) -> String, official: (T) -> Boolean, itemAt: (Int) -> T?) {
+    val first by remember(state) { derivedStateOf { state.firstVisibleItemIndex } }
+    val offset by remember(state) { derivedStateOf { state.firstVisibleItemScrollOffset } }
+    val item = itemAt(first) ?: return
+    val isGroupStart = first == 0 || itemAt(first - 1)?.let(::seriesGroupKey) != seriesGroupKey(item)
+    if (offset == 0 && isGroupStart) return
+    // 바로 다음 항목이 새 시리즈의 시작이면, 그 항목이 머리말 높이 안으로 올라온 만큼 고정 머리말을 위로 민다.
+    var headerHeight by remember { mutableIntStateOf(0) }
+    val next = itemAt(first + 1)
+    val push = remember(state, first, next, headerHeight) {
+        derivedStateOf {
+            if (next == null || seriesGroupKey(next) == seriesGroupKey(item)) 0
+            else {
+                val nextTop = state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == first + 1 }?.offset ?: Int.MAX_VALUE
+                (headerHeight - nextTop).coerceIn(0, headerHeight)
+            }
+        }
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .offset { androidx.compose.ui.unit.IntOffset(0, -push.value) }
+            .onSizeChanged { headerHeight = it.height }
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        Column {
+            SeriesGroupHeader(item.series, dateOf(item), official(item))
+            HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+        }
     }
 }
 

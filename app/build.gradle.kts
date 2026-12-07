@@ -21,8 +21,8 @@ android {
         minSdk = 24
         targetSdk = 36
         // 업데이트 테스트용 APK 는 명령줄로 버전을 올려 만든다: -PappVersionCode=19 -PappVersionName=3.0.1
-        versionCode = (project.findProperty("appVersionCode") as String?)?.toInt() ?: 22
-        versionName = (project.findProperty("appVersionName") as String?) ?: "3.4"
+        versionCode = (project.findProperty("appVersionCode") as String?)?.toInt() ?: 23
+        versionName = (project.findProperty("appVersionName") as String?) ?: "3.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

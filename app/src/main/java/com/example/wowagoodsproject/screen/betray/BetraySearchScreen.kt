@@ -75,6 +75,9 @@ internal fun BetraySearch(
     val context = LocalContext.current
     val favorites by viewModel.favorites.collectAsState()
     val registeredCharas by viewModel.charas.collectAsState()
+    // 시리즈 머리말·묶음 순서에 쓰는 시리즈 발매일(등록한 시리즈 정보)
+    val registeredSeries by viewModel.series.collectAsState()
+    val seriesDates = remember(registeredSeries) { registeredSeries.associate { it.seriesNm.trim() to it.seriesDate } }
     val isGridMode by listMode.isGridMode.collectAsState()
     val gridColumns = rememberGridColumns(listMode, widthSizeClass)
     val isLandscape = widthSizeClass != WindowWidthSizeClass.Compact
@@ -127,7 +130,7 @@ internal fun BetraySearch(
             SearchField(query = search, onQueryChange = { search = it }, placeholder = tr(R.string.filter_chara_search))
             Spacer(modifier = Modifier.height(12.dp))
             CharaChoiceGrid(
-                charas = charaChoices.filter { DataTr.matches(it.charaNm, DataTr.chara(it.charaNm), search) },
+                charas = charaChoices.filter { DataTr.matches(it.charaNm, it.charaNm, search) },
                 selectedName = charaFilter,
                 onSelect = { c -> charaFilter = if (charaFilter == c.charaNm) null else c.charaNm; showCharaDialog = false },
                 modifier = Modifier.weight(1f)
@@ -269,15 +272,21 @@ internal fun BetraySearch(
                         message = tr(R.string.search_try_other)
                     )
                     // 보기 방식을 바꾸면 줌 애니메이션으로 넘긴다(ViewSwitchAnimation.kt)
-                    else -> com.example.wowagoodsproject.component.GridListSwitch(isGridMode) { grid ->
-                        LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    else -> {
+                    val groupedOfficial = remember(shownOfficial, seriesDates) { com.example.wowagoodsproject.component.groupBySeries(shownOfficial) { seriesDates[it.goodsSeries.trim()].orEmpty() } }
+                    val groupedFan = remember(shownFan, seriesDates) { com.example.wowagoodsproject.component.groupBySeries(shownFan) { seriesDates[it.goodsSeries.trim()].orEmpty() } }
+                    // 그리드/리스트를 바꿔도 보던 굿즈 자리를 이어 가고, 보유 상태 필터를 바꾸면 맨 위에서 새로 시작한다
+                    val stateOf = com.example.wowagoodsproject.component.rememberGroupedSwitchStates(listOf(groupedOfficial, groupedFan), isGridMode, gridColumns, titled = true, resetKey = statusFilter)
+                    com.example.wowagoodsproject.component.GridListSwitch(isGridMode) { grid ->
+                        LazyColumn(modifier = Modifier.fillMaxSize(), state = stateOf(grid)) {
                             val onClick: (BetrayGoodsEntity) -> Unit = { g ->
                                 if (selection.mode) selection.toggle(g.goodsId) else selectedId = if (selectedId == g.goodsId) null else g.goodsId
                             }
                             val selectedOf: (BetrayGoodsEntity) -> Boolean? = { g -> if (selection.mode) g.goodsId in selection.ids else null }
-                            resultSection(tr(R.string.common_official), shownOfficial, grid, gridColumns, { "official_${it.goodsId}" }, selectedOf, onClick)
-                            resultSection(tr(R.string.common_fan), shownFan, grid, gridColumns, { "fan_${it.goodsId}" }, selectedOf, onClick)
+                            resultSection(tr(R.string.common_official), groupedOfficial, grid, gridColumns, { "official_${it.goodsId}" }, selectedOf, onClick) { seriesDates[it.goodsSeries.trim()].orEmpty() }
+                            resultSection(tr(R.string.common_fan), groupedFan, grid, gridColumns, { "fan_${it.goodsId}" }, selectedOf, onClick) { seriesDates[it.goodsSeries.trim()].orEmpty() }
                         }
+                    }
                     }
                 }
             }

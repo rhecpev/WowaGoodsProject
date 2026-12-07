@@ -340,6 +340,7 @@ fun FanArtScreen(
 
                     FanGoodsListContent(
                         goods = filteredList,
+                        scrollResetKey = filterType,
                         isGridMode = isGridMode,
                         gridColumns = gridColumns,
                         onGoodsClick = {

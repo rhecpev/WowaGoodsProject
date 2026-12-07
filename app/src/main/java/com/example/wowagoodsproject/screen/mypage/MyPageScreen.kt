@@ -50,6 +50,8 @@ import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.BatterySaver
 import androidx.compose.material.icons.filled.Feedback
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.History
@@ -146,6 +148,9 @@ fun MyPageScreen(
     val selectedTab by viewModel.selectedTab.collectAsState()
     val isGridMode by listModeViewModel.isGridMode.collectAsState()
     val isPendingGridMode by pendingListModeViewModel.isGridMode.collectAsState()
+    // 구매예정 달력(PendingCalendar)은 구매예정 목록 위에 한 겹 더 여는 화면이다:
+    // 마이페이지 → 구매예정 목록 → 달력. 뒤로 가기는 달력을 닫고 목록으로 돌아간다. 구매예정을 새로 열면 늘 목록부터.
+    var pendingCalendarMode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val currentSection by viewModel.currentSection.collectAsState()
     val selectedCharaFilter by viewModel.selectedCharaFilter.collectAsState()
     val selectedCategoryFilter by viewModel.selectedCategoryFilter.collectAsState()
@@ -289,6 +294,9 @@ fun MyPageScreen(
         selectedPendingOfficialIds = emptySet()
         selectedPendingFanIds = emptySet()
     }
+    // 나중에 등록한 처리기가 먼저 받는다: 달력이 열려 있으면 달력만 닫는다
+    BackHandler(enabled = currentSection == "pending" && pendingCalendarMode) { pendingCalendarMode = false }
+    LaunchedEffect(currentSection) { if (currentSection != "pending") pendingCalendarMode = false }
 
     val gridColumns = rememberGridColumns(listModeViewModel, widthSizeClass)
     val pendingGridColumns = rememberGridColumns(pendingListModeViewModel, widthSizeClass)
@@ -558,7 +566,11 @@ fun MyPageScreen(
                 "pending" -> tr(R.string.common_pending_goods)
                 else -> tr(R.string.mypage_title)
             },
-            onBack = if (currentSection != null) closeSection else null,
+            onBack = when {
+                currentSection == "pending" && pendingCalendarMode -> ({ pendingCalendarMode = false })
+                currentSection != null -> closeSection
+                else -> null
+            },
             actions = {
                 // 필터와 보기 방식 전환은 보유/구매예정 양쪽에 있고, 보기 방식은 화면마다 따로 기억한다.
                 if (currentSection == "goods" || currentSection == "pending") {
@@ -576,11 +588,25 @@ fun MyPageScreen(
                         onClick = { listModeViewModel.toggleGridMode() }
                     )
                 } else if (currentSection == "pending") {
+                    // 달력 보기: 구매일·배송·수령예정일을 월 달력으로. 다시 누르면 목록으로 돌아간다.
                     TopBarAction(
-                        icon = if (isPendingGridMode) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
-                        contentDescription = tr(R.string.common_toggle_view),
-                        onClick = { pendingListModeViewModel.toggleGridMode() }
+                        icon = Icons.Default.CalendarMonth,
+                        contentDescription = tr(R.string.cal_view),
+                        onClick = {
+                            pendingCalendarMode = !pendingCalendarMode
+                            selection.exit()
+                            selectedPendingOfficialIds = emptySet()
+                            selectedPendingFanIds = emptySet()
+                        },
+                        active = pendingCalendarMode
                     )
+                    if (!pendingCalendarMode) {
+                        TopBarAction(
+                            icon = if (isPendingGridMode) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
+                            contentDescription = tr(R.string.common_toggle_view),
+                            onClick = { pendingListModeViewModel.toggleGridMode() }
+                        )
+                    }
                 } else if (currentSection == null) {
                     IconButton(onClick = onNavigateToNews) {
                         BadgedBox(
@@ -940,6 +966,14 @@ fun MyPageScreen(
                                 subtitle = tr(R.string.mypage_report_desc),
                                 onClick = { com.example.wowagoodsproject.component.ReportForm.open(context) }
                             )
+                            SettingsDivider()
+                            // 사진은 폼에 올릴 수 없어(구글 로그인이 필요해짐) 메일로 받는다. 앱 버전·기기는 본문에 미리 채운다.
+                            SettingsRow(
+                                icon = Icons.Default.Email,
+                                title = tr(R.string.mypage_report_mail),
+                                subtitle = tr(R.string.mypage_report_mail_desc),
+                                onClick = { com.example.wowagoodsproject.component.ReportForm.email(context) }
+                            )
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             Spacer(modifier = Modifier.height(8.dp))
                             AppNotice()
@@ -1003,7 +1037,7 @@ fun MyPageScreen(
                         SettingsDivider()
                         storageRow()
                     }
-                    SettingsGroup(title = tr(R.string.common_update)) {
+                    SettingsGroup(title = tr(R.string.mypage_group_goods_update)) {
                         manualUpdateRow()
                         SettingsDivider()
                         historyRow()
@@ -1058,6 +1092,15 @@ fun MyPageScreen(
                         Toast.makeText(context, bulkStatusMessage(official.size + fan.size, status), Toast.LENGTH_SHORT).show()
                     }
                 )
+                if (pendingCalendarMode) {
+                    // 달력 보기는 구매 정보 탭 필터 없이, 캐릭터·시리즈·카테고리 필터만 건 구매예정 굿즈 전체를 찍는다.
+                    PendingCalendar(
+                        items = charaFilteredPendingOfficial + charaFilteredPendingFan,
+                        isLandscape = isLandscape,
+                        onOpenGoods = { detailViewModel.toggleGoods(it) }
+                    )
+                    return@Column
+                }
                 // 가로 화면에서는 구매 정보 필터를 왼쪽 세로 줄로 옮겨 목록이 쓸 높이를 넓힌다.
                 SidePanelLayout(
                     sidePanel = isLandscape && hasPending,
@@ -1215,6 +1258,8 @@ fun MyPageScreen(
                                 0 -> {
                                     GoodsListContent(
                                         goods = filteredOfficialGoods,
+                                        // 시험: 캐릭터 탭처럼 시리즈별로 묶어 머리말 아래 들여 써서 보여 준다
+                                        groupBySeries = true,
                                         isGridMode = isGridMode,
                                         gridColumns = gridColumns,
                                         onGoodsClick = {
@@ -1227,6 +1272,7 @@ fun MyPageScreen(
                                 1 -> {
                                     FanGoodsListContent(
                                         goods = filteredFanGoods,
+                                        groupBySeries = true,
                                         isGridMode = isGridMode,
                                         gridColumns = gridColumns,
                                         onGoodsClick = {

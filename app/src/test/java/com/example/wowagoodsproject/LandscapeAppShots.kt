@@ -185,7 +185,8 @@ class LandscapeAppShots {
         tap("마이페이지")
         if (tap("구매예정 굿즈")) {
             shot("${p}_13_pending")
-            compose.onAllNodesWithText("감심 - 카드", substring = true).onFirst().performClick(); settle(); detailOpen("pending"); shot("${p}_13b_pending_detail"); tapDesc("닫기", last = true)
+            // 구매예정 칸은 다른 굿즈 목록과 같은 모양(캐릭터 줄·카테고리 줄이 따로)
+            compose.onAllNodesWithText("감심", substring = true).onFirst().performClick(); settle(); detailOpen("pending"); shot("${p}_13b_pending_detail"); tapDesc("닫기", last = true)
             tapDesc("뒤로")
         }
         // 배신 굿즈: 장르 목록 → 장르 → 굿즈 상세

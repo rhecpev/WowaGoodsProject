@@ -77,7 +77,22 @@ fun BetrayRoot(widthSizeClass: WindowWidthSizeClass, onExit: () -> Unit) {
         BetrayGenreListScreen(onBack = onExit, onOpen = { openGenreId = it.genreId })
     } else {
         val vm: BetrayViewModel = viewModel(key = "betray_$genreId") { BetrayViewModel(genreId) }
-        BetrayGenreApp(widthSizeClass = widthSizeClass, viewModel = vm, onExit = { openGenreId = null })
+        // 굿즈 칸의 캐릭터 아이콘은 이 장르 캐릭터(직접 넣은 사진, 없으면 혼자 나온 굿즈 사진)로.
+        val iconGoods by vm.goods.collectAsState()
+        val iconFavorites by vm.favorites.collectAsState()
+        val iconCharas by vm.charas.collectAsState()
+        val icons = remember(iconGoods, iconFavorites, iconCharas) {
+            betrayCharas(iconGoods, iconFavorites, iconCharas).associate {
+                it.name to com.example.wowagoodsproject.component.CharaIconInfo(it.cover, it.favoriteOrder)
+            }
+        }
+        androidx.compose.runtime.CompositionLocalProvider(
+            com.example.wowagoodsproject.component.LocalCharaIcons provides icons,
+            // 배신 장르 캐릭터는 사용자가 적은 이름 그대로(명조 번역표를 쓰지 않는다)
+            com.example.wowagoodsproject.component.LocalTranslateChara provides false
+        ) {
+            BetrayGenreApp(widthSizeClass = widthSizeClass, viewModel = vm, onExit = { openGenreId = null })
+        }
     }
 }
 

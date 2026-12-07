@@ -32,6 +32,8 @@ fun GoodsListItem(
     official: Boolean = true,
     quantity: Int = 1,
     selected: Boolean? = null,
+    /** false 면 시리즈 줄을 뺀다(시리즈별로 묶어 위에 시리즈 머리말이 있는 목록) */
+    showSeries: Boolean = true,
     /**
      * 불러오기 확인: 지금 → 불러온 뒤 상태. null 이 아니면 상태 배지 자리에 "보유 → 미보유"처럼 보인다.
      * 한쪽이 null 이면 그쪽에 굿즈가 없다(새로 생김 / 없어짐).
@@ -43,6 +45,8 @@ fun GoodsListItem(
     imageModifier: Modifier = Modifier,
     /** 글자 칸에 붙일 것(보기 전환 때 글자를 늦게 보이게 하는 등) */
     textModifier: Modifier = Modifier,
+    /** 글자 칸 오른쪽에 둘 것(구매예정 목록의 구매 정보를 세로로 층층이) */
+    trailing: (@Composable () -> Unit)? = null,
     onClick: () -> Unit = {}
 ){
     val encodedPath = encodeGoodsImagePath(imgPath)
@@ -87,39 +91,54 @@ fun GoodsListItem(
                 .padding(start = 12.dp),
             verticalArrangement = Arrangement.SpaceEvenly
         ) {
-            Text(
-                text = DataTr.series(series, official),
-                style = AppStyles.textCardTitle,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = DataTr.chara(chara),
-                style = AppStyles.textCardSubtitle,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = if (memo.isNotEmpty()) "${DataTr.category(category, official)} / ${DataTr.memo(memo, official)}" else DataTr.category(category, official),
-                style = AppStyles.textCardSubtitle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            if (showSeries) CardFieldRow(CardField.SERIES, 15.dp) {
                 Text(
-                    text = DataTr.price(price, official),
-                    style = AppStyles.textPrice,
+                    text = DataTr.series(series, official),
+                    style = AppStyles.textCardTitle,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    overflow = TextOverflow.Ellipsis
                 )
-                if (change == null) GottenStatusBadge(status = status, quantity = quantity)
+            }
+            // 캐릭터는 선호 우선순위 → 이름순, 선호 캐릭터는 굵게
+            CardFieldRow(CardField.CHARA, 15.dp) {
+                Text(
+                    text = rememberCardCharaText(chara),
+                    style = AppStyles.textCardSubtitle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            CardFieldRow(CardField.CATEGORY, 15.dp) {
+                Text(
+                    text = if (memo.isNotEmpty()) "${DataTr.category(category, official)} · ${DataTr.memo(memo, official)}" else DataTr.category(category, official),
+                    style = AppStyles.textCardSubtitle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CardFieldRow(CardField.PRICE, 15.dp, Modifier.weight(1f)) {
+                    Text(
+                        text = DataTr.price(price, official),
+                        style = AppStyles.textPrice,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (change == null && trailing != null) {
+                    // 구매예정 목록: 모두 구매예정이라 상태 배지는 빼고 수량만
+                    if (quantity > 1) Text("×$quantity", style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else if (change == null) GottenStatusBadge(status = status, quantity = quantity)
                 else StatusChangeBadges(change.first, change.second, quantity, changeBeforeQuantity)
             }
+        }
+        if (trailing != null) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(modifier = Modifier.fillMaxHeight().widthIn(max = 150.dp), contentAlignment = Alignment.CenterEnd) { trailing() }
         }
     }
 }

@@ -44,7 +44,14 @@ fun TopBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (onBack != null) {
-                IconButton(onClick = onBack) {
+                // 태블릿 가로의 오른쪽 칸(굿즈 상세 등)은 왼쪽 화면을 떠나면 함께 닫는다.
+                // (시리즈 안에서 상단 뒤로 가기를 누르면 시리즈 목록으로 나가는데 상세가 열린 채 남았다)
+                val sidePane = com.example.wowagoodsproject.component.LocalSidePane.current
+                val inPane = com.example.wowagoodsproject.component.LocalInSidePane.current
+                IconButton(onClick = {
+                    if (!inPane) sidePane?.closeAllNow()
+                    onBack()
+                }) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = tr(R.string.common_back),

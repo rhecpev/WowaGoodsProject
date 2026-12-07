@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.component
 
+import com.example.wowagoodsproject.ui.theme.AppStyles
 import com.example.wowagoodsproject.i18n.tr
 
 import androidx.annotation.DrawableRes
@@ -51,6 +52,36 @@ object ReleaseNotes {
 
     // 문구는 strings.xml(i18n/strings_09_release.txt). 언어를 바꾸면 그 언어로 다시 읽도록 매번 만든다.
     private val notes: Map<String, List<ReleaseSection>> get() = mapOf(
+        "3.5" to listOf(
+            ReleaseSection(
+                tr(R.string.rn_3_5_01),
+                items = listOf(tr(R.string.rn_3_5_02), tr(R.string.rn_3_5_03))
+            ),
+            ReleaseSection(
+                tr(R.string.rn_3_5_04),
+                items = listOf(tr(R.string.rn_3_5_05), tr(R.string.rn_3_5_06))
+            ),
+            ReleaseSection(
+                tr(R.string.rn_3_5_07),
+                items = listOf(tr(R.string.rn_3_5_08), tr(R.string.rn_3_5_09))
+            ),
+            ReleaseSection(
+                tr(R.string.rn_3_5_10),
+                items = listOf(tr(R.string.rn_3_5_11), tr(R.string.rn_3_5_12), tr(R.string.rn_3_5_13))
+            ),
+            ReleaseSection(
+                tr(R.string.rn_3_5_14),
+                items = listOf(tr(R.string.rn_3_5_15), tr(R.string.rn_3_5_16), tr(R.string.rn_3_5_17))
+            ),
+            ReleaseSection(
+                tr(R.string.rn_3_5_18),
+                items = listOf(tr(R.string.rn_3_5_19))
+            ),
+            ReleaseSection(
+                tr(R.string.rn_3_5_20),
+                items = listOf(tr(R.string.rn_3_5_21), tr(R.string.rn_3_5_22), tr(R.string.rn_3_5_23))
+            )
+        ),
         "3.4" to listOf(
             ReleaseSection(
                 tr(R.string.rn_3_4_01),
@@ -454,8 +485,8 @@ fun WhatsNewDialog(
     val isLast = page >= sections.lastIndex
 
     AlertDialog(
-        // 앱 전체 기준: 팝업도 둥근 모서리 없이 각지게.
-        shape = RectangleShape,
+        // 안내 팝업(변경점·구매 정보 등)은 살짝 둥근 모서리
+        shape = AppStyles.noticeDialogShape,
         onDismissRequest = onDismiss,
         title = { Text(tr(R.string.whatsnew_title, version)) },
         text = {

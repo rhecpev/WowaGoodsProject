@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.component.seriesGroupedItems
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 
@@ -12,6 +13,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material3.*
@@ -93,6 +95,11 @@ fun BetrayGoodsBrowser(
     val context = LocalContext.current
     val allGoods by viewModel.goods.collectAsState()
     val favorites by viewModel.favorites.collectAsState()
+    // 시리즈 머리말·묶음 순서에 쓰는 시리즈 발매일(등록한 시리즈 정보)
+    val registeredSeries by viewModel.series.collectAsState()
+    val seriesDates = remember(registeredSeries) { registeredSeries.associate { it.seriesNm.trim() to it.seriesDate } }
+    // 시리즈 정보가 바뀔 때만 새로 만든다(목록이 이 함수가 바뀌면 다시 묶는다)
+    val seriesDateOf: (com.example.wowagoodsproject.component.GoodsItem) -> String = remember(seriesDates) { { g -> seriesDates[g.series.trim()].orEmpty() } }
     val isGridMode by listModeViewModel.isGridMode.collectAsState()
     val gridColumns = rememberGridColumns(listModeViewModel, widthSizeClass)
     val isLandscape = widthSizeClass != WindowWidthSizeClass.Compact
@@ -106,6 +113,9 @@ fun BetrayGoodsBrowser(
     var selectedId by remember { mutableStateOf<Int?>(null) }
     val selection = rememberGoodsSelection()
     BackHandler(enabled = selection.mode) { selection.exit() }
+    // 구매예정 달력은 목록 위에 한 겹 더 여는 화면(명조 마이페이지와 같다). 뒤로 가기는 달력만 닫고 목록으로.
+    var calendarMode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = calendarMode) { calendarMode = false }
 
     // 구매예정 목록은 명조 마이페이지처럼 공식 다음에 2차창작, 각각 시리즈 순
     val sorted = remember(goods, pendingMode) {
@@ -196,7 +206,7 @@ fun BetrayGoodsBrowser(
         TopBar(
             title = title,
             subtitle = subtitle,
-            onBack = onBack,
+            onBack = if (calendarMode) ({ calendarMode = false }) else onBack,
             actions = {
                 TopBarAction(
                     icon = Icons.Default.FilterList,
@@ -204,11 +214,24 @@ fun BetrayGoodsBrowser(
                     onClick = { showFilter = true },
                     active = charaFilter != null || categoryFilter != null || seriesFilter != null
                 )
-                TopBarAction(
-                    icon = if (isGridMode) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
-                    contentDescription = tr(R.string.common_toggle_view),
-                    onClick = { listModeViewModel.toggleGridMode() }
-                )
+                if (pendingMode) {
+                    TopBarAction(
+                        icon = Icons.Default.CalendarMonth,
+                        contentDescription = tr(R.string.cal_view),
+                        onClick = {
+                            calendarMode = !calendarMode
+                            selection.exit()
+                        },
+                        active = calendarMode
+                    )
+                }
+                if (!calendarMode) {
+                    TopBarAction(
+                        icon = if (isGridMode) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
+                        contentDescription = tr(R.string.common_toggle_view),
+                        onClick = { listModeViewModel.toggleGridMode() }
+                    )
+                }
                 actions()
             }
         )
@@ -255,6 +278,14 @@ fun BetrayGoodsBrowser(
             },
             onSetStatus = { status -> bulk.onApply(status, null) }
         )
+        if (calendarMode) {
+            com.example.wowagoodsproject.screen.mypage.PendingCalendar(
+                items = scopedPending,
+                isLandscape = isLandscape,
+                onOpenGoods = { g -> (g as? BetrayGoodsEntity)?.let { selectedId = if (selectedId == it.goodsId) null else it.goodsId } }
+            )
+            return@Column
+        }
         SidePanelLayout(
             sidePanel = isLandscape,
             tabs = tabs,
@@ -293,7 +324,8 @@ fun BetrayGoodsBrowser(
                     onToggleShipping = { g ->
                         (g as? BetrayGoodsEntity)?.let { viewModel.setShipping(it, if (it.shippingDate.isEmpty()) today() else "") }
                     },
-                    onOpenGoods = { g -> (g as? BetrayGoodsEntity)?.let { selectedId = if (selectedId == it.goodsId) null else it.goodsId } }
+                    onOpenGoods = { g -> (g as? BetrayGoodsEntity)?.let { selectedId = if (selectedId == it.goodsId) null else it.goodsId } },
+                    dateOf = seriesDateOf
                 )
                 return@SidePanelLayout
             }
@@ -306,14 +338,17 @@ fun BetrayGoodsBrowser(
             ) {
                 BulkStatusArea {
                     if (selection.mode && !isLandscape) BulkStatusButtons(bulk)
-                    BetrayGoodsList(
+                    // 보유 상태 필터를 바꾸면 목록을 맨 위에서 새로 시작한다(전 필터의 스크롤 위치가 남지 않게)
+                    key(filterType, pendingInfoFilter) { BetrayGoodsList(
                         goods = shown,
+                        // 시리즈 하나만 보는 화면이 아니면 시리즈별로 묶는다
+                        seriesDateOf = if (showSeriesFilter) seriesDateOf else null,
                         isGridMode = isGridMode,
                         gridColumns = gridColumns,
                         emptyTitle = if (goods.isEmpty()) emptyTitle else tr(R.string.betray_no_match),
                         selectedIds = if (selection.mode) selection.ids else null,
                         onClick = { if (selection.mode) selection.toggle(it.goodsId) else selectedId = if (selectedId == it.goodsId) null else it.goodsId }
-                    )
+                    ) }
                 }
             }
         }
@@ -328,13 +363,26 @@ fun BetrayGoodsList(
     gridColumns: Int,
     emptyTitle: String,
     selectedIds: Set<Int>?,
-    onClick: (BetrayGoodsEntity) -> Unit
+    onClick: (BetrayGoodsEntity) -> Unit,
+    /** null 이 아니면 시리즈별로 묶어 머리말(시리즈명·발매일) 아래 들여 써서 보여 준다 */
+    seriesDateOf: ((BetrayGoodsEntity) -> String)? = null
 ) {
     if (goods.isEmpty()) {
         EmptyState(icon = Icons.Outlined.Inventory2, title = emptyTitle, message = tr(R.string.betray_add_hint))
         return
     }
     val padding = PaddingValues(bottom = 16.dp)
+    if (seriesDateOf != null) {
+        // 명조 공식 목록과 같은 부품(시리즈 묶음·머리말 고정·사진이 날아가는 보기 전환·자리 잇기)
+        com.example.wowagoodsproject.component.GroupedGoodsList(
+            goods = goods, isGridMode = isGridMode, gridColumns = gridColumns, onGoodsClick = onClick,
+            idOf = { it.goodsId }, dateOf = seriesDateOf, official = { false },
+            empty = {},
+            isSelected = selectedIds?.let { ids -> { g: BetrayGoodsEntity -> g.goodsId in ids } },
+            contentPadding = padding
+        )
+        return
+    }
     // 보기 방식을 바꾸면 줌 애니메이션으로 넘긴다(ViewSwitchAnimation.kt)
     com.example.wowagoodsproject.component.ProvideGoodsCardImageSize(gridColumns) {
     GridListSwitch(isGridMode) { grid ->

@@ -66,6 +66,35 @@ object ReportForm {
     /** 브라우저로 폼을 연다. 열 앱이 없으면 토스트로 알린다. */
     fun open(context: Context) = launch(context, url())
 
+    /** 사진을 붙여 보낼 제보 메일 주소(개인정보처리방침의 문의 주소와 같다) */
+    const val EMAIL = "hadowo1202@gmail.com"
+
+    /**
+     * 메일 앱으로 제보 메일을 연다. 받는 사람·제목·본문(앱 버전, 기기)을 채워 두고, 사진은 메일 앱에서 붙인다.
+     * 메일 앱이 없으면 토스트로 주소를 알려 준다.
+     */
+    fun email(context: Context) {
+        val body = buildString {
+            appendLine(tr(R.string.report_mail_body))
+            appendLine()
+            appendLine()
+            appendLine("----")
+            appendLine("app: ${versionText()}")
+            appendLine("device: ${deviceText()}")
+        }
+        // 받는 사람은 주소에도 넣는다(EXTRA_EMAIL 을 읽지 않는 메일 앱이 있다)
+        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$EMAIL"))
+            .putExtra(Intent.EXTRA_EMAIL, arrayOf(EMAIL))
+            .putExtra(Intent.EXTRA_SUBJECT, tr(R.string.report_mail_subject))
+            .putExtra(Intent.EXTRA_TEXT, body)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            Toast.makeText(context, tr(R.string.report_mail_no_app, EMAIL), Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun launch(context: Context, url: String) {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         try {

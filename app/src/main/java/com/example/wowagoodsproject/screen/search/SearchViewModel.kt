@@ -25,6 +25,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import com.example.wowagoodsproject.component.GoodsSort
 
 /** 굿즈 검색 탭. 공식/2차창작 굿즈 전체를 지켜보고, 화면에서 검색어·캐릭터·카테고리로 거른다. */
 class SearchViewModel : ViewModel() {
@@ -60,12 +64,15 @@ class SearchViewModel : ViewModel() {
         viewModelScope.launch {
             App.charaDatabase.charaDao().getAllFlow().collectLatest { _allCharaList.value = it }
         }
+        // 선호 캐릭터(우선순위)가 바뀌어도 다시 정렬되도록 캐릭터 목록과 합친다. 정렬은 화면 밖 스레드에서.
         viewModelScope.launch {
-            App.database.goodsDao().getAllFlow().collectLatest { _officialGoods.value = it }
-        }
-        viewModelScope.launch {
-            App.fanDatabase.fanGoodsDao().getAllFlow().collectLatest { all ->
-                _fanGoods.value = all.sortedByDescending { it.fanGoodsId }
+            combine(App.database.goodsDao().getAllFlow(), App.fanDatabase.fanGoodsDao().getAllFlow(), _allCharaList) { official, fan, charas ->
+                val ranks = GoodsSort.favoriteRanks(charas)
+                val collator = GoodsSort.collator()
+                GoodsSort.official(official, ranks, collator) to GoodsSort.fan(fan, ranks, collator)
+            }.flowOn(Dispatchers.Default).collectLatest { (official, fan) ->
+                _officialGoods.value = official
+                _fanGoods.value = fan
             }
         }
     }

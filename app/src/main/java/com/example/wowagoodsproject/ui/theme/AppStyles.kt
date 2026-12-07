@@ -8,6 +8,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 object AppStyles {
+    /** 구매 정보·변경점처럼 안내하는 팝업만 모서리를 살짝 둥글게(나머지 팝업은 각지게) */
+    val noticeDialogShape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+
     // 색상 - 보유/미보유만 고정색
     val colorGotten = Color(0xFF4CAF50)
     val colorNotGotten = Color(0xFFF44336)

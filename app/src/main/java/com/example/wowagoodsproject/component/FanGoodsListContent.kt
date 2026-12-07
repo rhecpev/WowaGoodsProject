@@ -22,7 +22,27 @@ fun FanGoodsListContent(
     onGoodsClick: (FanGoodsEntity) -> Unit,
     /** null 이면 선택 모드가 아니다. */
     selectedIds: Set<Int>? = null,
-    contentPadding: PaddingValues = PaddingValues(0.dp)
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    /** 이 값이 바뀌면 목록을 맨 위에서 새로 시작한다(보유 상태 필터를 바꿀 때) */
+    scrollResetKey: Any? = null,
+    /** 시리즈별로 묶어 머리말 아래 들여 써서 보여 줄지(시리즈 하나만 보는 화면은 끈다) */
+    groupBySeries: Boolean = false
+) {
+    // key { } 는 인라인이라 그 안에서 return@key 를 쓰면 dex 변환(R8)이 깨진다. 몸통을 따로 두고 부르기만 한다.
+    key(scrollResetKey) {
+        FanGoodsListBody(goods, isGridMode, gridColumns, onGoodsClick, selectedIds, contentPadding, groupBySeries)
+    }
+}
+
+@Composable
+private fun FanGoodsListBody(
+    goods: List<FanGoodsEntity>,
+    isGridMode: Boolean,
+    gridColumns: Int,
+    onGoodsClick: (FanGoodsEntity) -> Unit,
+    selectedIds: Set<Int>?,
+    contentPadding: PaddingValues,
+    groupBySeries: Boolean
 ) {
     if (goods.isEmpty()) {
         EmptyState(icon = Icons.Outlined.Palette, title = tr(R.string.empty_fan_goods))
@@ -31,6 +51,16 @@ fun FanGoodsListContent(
 
     // 보기 방식을 바꾸면 줌 애니메이션으로 넘긴다(ViewSwitchAnimation.kt)
     ProvideGoodsCardImageSize(gridColumns) {
+    if (groupBySeries) {
+        // 명조 공식 목록과 같은 부품(시리즈 묶음·머리말 고정·사진이 날아가는 보기 전환·자리 잇기)
+        GroupedGoodsList(
+            goods = goods, isGridMode = isGridMode, gridColumns = gridColumns, onGoodsClick = onGoodsClick,
+            idOf = { it.fanGoodsId }, dateOf = { it.fanGoodsReleaseDate }, official = { false },
+            empty = {},
+            isSelected = selectedIds?.let { ids -> { g: FanGoodsEntity -> g.fanGoodsId in ids } },
+            contentPadding = contentPadding
+        )
+    } else {
     GridListSwitch(isGridMode) { grid ->
         if (grid) {
             // 시리즈가 바뀌면 새 줄에서 시작해 줄 사이에 이중선을 넣는다.
@@ -93,4 +123,5 @@ fun FanGoodsListContent(
     }
     }
 
+}
 }

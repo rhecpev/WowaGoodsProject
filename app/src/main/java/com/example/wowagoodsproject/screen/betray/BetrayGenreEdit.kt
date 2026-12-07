@@ -396,6 +396,7 @@ fun BetrayGenreEditScreen(
     IconBannerEditScreen(
         title = if (genre == null) tr(R.string.genre_new) else tr(R.string.genre_edit),
         subtitle = genre?.genreNm,
+        nameMaxLength = com.example.wowagoodsproject.component.InputLimits.GENRE,
         nameLabel = tr(R.string.common_name),
         nameIcon = Icons.Outlined.Category,
         revealKey = genre?.genreId,
@@ -436,7 +437,8 @@ fun SeriesEditScreen(
     remember(key) {
         // 처음 열 때만 날짜를 채운다(돌려도 사용자가 고른 날짜를 덮지 않게). 새 시리즈는 등록하는 날.
         if (viewModel.openedKey != key) viewModel.date.value = if (target == null) com.example.wowagoodsproject.component.todayDateString() else date
-        viewModel.openWith(key, target ?: prefill, imgPath, iconPath)
+        // 시리즈 고르기에서 친 글로 새 시리즈를 열 때도 글자 수를 맞춘다
+        viewModel.openWith(key, target ?: com.example.wowagoodsproject.component.clipText(prefill, com.example.wowagoodsproject.component.InputLimits.SERIES), imgPath, iconPath)
         true
     }
     val seriesDate by viewModel.date.collectAsState()
@@ -464,6 +466,7 @@ fun SeriesEditScreen(
         revealKey = key,
         viewModel = viewModel,
         withIcon = false,
+        nameMaxLength = com.example.wowagoodsproject.component.InputLimits.SERIES,
         // 이름 아래에 날짜(다른 입력 칸과 같은 밑줄 칸, 누르면 달력)
         extraField = {
             com.example.wowagoodsproject.component.DatePickField(
@@ -506,7 +509,9 @@ internal fun IconBannerEditScreen(
     /** 이름 칸 왼쪽 아이콘(굿즈 등록 칸들과 같은 자리) */
     nameIcon: ImageVector? = null,
     /** 이름 칸 바로 아래에 더 둘 칸(시리즈 날짜) */
-    extraField: (@Composable () -> Unit)? = null
+    extraField: (@Composable () -> Unit)? = null,
+    /** 이름 최대 글자 수(시리즈) */
+    nameMaxLength: Int = Int.MAX_VALUE
 ) {
     val context = LocalContext.current
     val name by viewModel.name.collectAsState()
@@ -538,6 +543,7 @@ internal fun IconBannerEditScreen(
             // 이름은 글자만 받는다(이모지는 입력해도 들어가지 않는다).
             onValueChange = { viewModel.name.value = it.withoutEmoji() },
             label = nameLabel,
+            maxLength = nameMaxLength,
             leadingIcon = nameIcon?.let { icon -> { Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp)) } }
         )
         if (extraField != null) {

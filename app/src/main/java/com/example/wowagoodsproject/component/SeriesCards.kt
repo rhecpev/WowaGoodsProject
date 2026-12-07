@@ -272,7 +272,7 @@ fun SeriesListPage(
 @Composable
 fun SeriesListCard(card: SeriesCard, isLandscape: Boolean, onClick: () -> Unit) {
     val info = buildString {
-        if (card.latest.isNotEmpty()) append(card.latest).append(" / ")
+        if (card.latest.isNotEmpty()) append(card.latest).append(" · ")
         append(tr(R.string.series_owned_n, card.gotten, card.total))
     }
     val image: @Composable (Modifier) -> Unit = { m ->

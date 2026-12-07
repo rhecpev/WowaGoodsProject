@@ -485,9 +485,11 @@ internal fun CategoryPickerDialog(
     FilterDialogFrame(title = tr(R.string.common_category), onDismiss = onDismiss, onClear = null) {
         SearchField(
             query = search,
-            onQueryChange = { search = it },
+            // 여기서 친 이름으로 새 카테고리를 만든다
+            onQueryChange = { search = com.example.wowagoodsproject.component.limitTyped(it, search, com.example.wowagoodsproject.component.InputLimits.CATEGORY) },
             placeholder = tr(R.string.category_search_or_new)
         )
+        com.example.wowagoodsproject.component.LimitNotice(search, com.example.wowagoodsproject.component.InputLimits.CATEGORY)
         Spacer(modifier = Modifier.height(12.dp))
         if (canAdd) {
             val blocked = toAdd == CATEGORY_SET

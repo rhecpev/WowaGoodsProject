@@ -3,7 +3,6 @@ package com.example.wowagoodsproject.screen.mypage
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -82,29 +81,33 @@ fun PatchNotesScreen(
                 message = tr(R.string.patch_empty_msg)
             )
         } else {
+            // 이력 하나에 줄이 수천 개(첫 데이터 받기 등)일 수 있어, 펼친 줄도 목록 항목으로 나눠 화면에 보이는 만큼만 그린다.
+            // 처음엔 [PATCH_PAGE] 줄만 넣고, 마지막 줄이 화면에 들어오면 다음 [PATCH_PAGE] 줄을 붙인다.
+            val rawLines = remember(patchNotes) { mutableMapOf<Int, List<String>>() }
+            val shownCounts = remember { mutableStateMapOf<Int, Int>() }
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
             ) {
-                items(patchNotes, key = { it.patchId }) { note ->
-                    val isExpanded = expandedIds[note.patchId] ?: false
-                    // 저장된 줄은 ChangeText 형식(또는 예전 문장)이라 지금 언어로 바꿔 보인다.
-                    val lines = remember(note.patchContent) {
-                        note.patchContent.split("\n").map(com.example.wowagoodsproject.i18n.ChangeText::render)
-                    }
-                    val entryCount = lines.count { it.startsWith("[") }
-                    val arrowRotation by animateFloatAsState(
-                        targetValue = if (isExpanded) 180f else 0f,
-                        label = "arrow"
-                    )
-
-                    // 박스 없이 줄과 아래 얇은 선으로 나눈다.
-                    run {
+                patchNotes.forEach { note ->
+                    val id = note.patchId
+                    val isExpanded = expandedIds[id] ?: false
+                    val lines = rawLines.getOrPut(id) { note.patchContent.split("\n") }
+                    item(key = "h$id") {
+                        // 변경 개수는 저장된 줄에서 바로 센다(줄마다 번역하지 않게): 들여 쓰지 않은 항목 줄
+                        val entryCount = remember(note.patchContent) { lines.count { isEntryLine(it) } }
+                        val arrowRotation by animateFloatAsState(
+                            targetValue = if (isExpanded) 180f else 0f,
+                            label = "arrow"
+                        )
                         Column {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { expandedIds[note.patchId] = !isExpanded }
+                                    .clickable {
+                                        expandedIds[id] = !isExpanded
+                                        shownCounts.remove(id)
+                                    }
                                     .padding(horizontal = 4.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -128,21 +131,40 @@ fun PatchNotesScreen(
                                     modifier = Modifier.rotate(arrowRotation)
                                 )
                             }
-                            AnimatedVisibility(visible = isExpanded) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(start = 4.dp, end = 4.dp, bottom = 14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    HorizontalDivider(
-                                        color = MaterialTheme.colorScheme.outlineVariant,
-                                        modifier = Modifier.padding(bottom = 6.dp)
-                                    )
-                                    lines.forEach { line -> PatchLine(line) }
-                                }
+                            // 박스 없이 줄과 아래 얇은 선으로 나눈다. 펼치면 제목 아래 선, 접으면 항목 사이 선.
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                                modifier = if (isExpanded) Modifier.padding(horizontal = 4.dp) else Modifier
+                            )
+                        }
+                    }
+                    if (isExpanded) {
+                        val visibleLines = lines.filter { it.isNotBlank() }.let { all ->
+                            all to (shownCounts[id] ?: PATCH_PAGE).coerceAtMost(all.size)
+                        }
+                        val (all, shown) = visibleLines
+                        items(shown, key = { "l$id-$it" }) { i ->
+                            // 저장된 줄은 ChangeText 형식(또는 예전 문장)이라 지금 언어로 바꿔 보인다. 보이는 줄만 바꾼다.
+                            val line = remember(all[i]) { com.example.wowagoodsproject.i18n.ChangeText.render(all[i]) }
+                            Box(modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = if (i == 0) 12.dp else 3.dp, bottom = 3.dp)) {
+                                PatchLine(line)
                             }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            if (i == shown - 1 && shown < all.size) {
+                                LaunchedEffect(id, shown) { shownCounts[id] = shown + PATCH_PAGE }
+                            }
+                        }
+                        item(key = "f$id") {
+                            Column(modifier = Modifier.padding(top = 11.dp)) {
+                                if (shown < all.size) {
+                                    Text(
+                                        text = tr(R.string.patch_more_lines, all.size - shown),
+                                        style = AppStyles.textCardSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+                                    )
+                                }
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            }
                         }
                     }
                 }
@@ -150,6 +172,13 @@ fun PatchNotesScreen(
         }
     }
 }
+
+/** 펼친 이력에서 한 번에 더 붙이는 줄 수 */
+private const val PATCH_PAGE = 60
+
+/** 변경 하나를 여는 줄(들여 쓰지 않은 줄). 들여 쓴 줄은 그 변경의 '전 → 후' 설명이다. */
+internal fun isEntryLine(raw: String): Boolean =
+    raw.isNotBlank() && !raw.startsWith(" ") && (raw.startsWith("[") || raw.firstOrNull()?.code == 1)
 
 /** "[굿즈 추가] 내용" 이면 앞의 태그를 색 배지로, 들여 쓴 줄(변경 전 → 후)은 작은 글씨로 보여준다. */
 @Composable

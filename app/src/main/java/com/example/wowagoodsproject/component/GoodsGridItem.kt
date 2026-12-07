@@ -44,24 +44,28 @@ fun GoodsGridItem(
      * null 이면 칸이 직접 잰다.
      */
     compact: Boolean? = null,
+    /** false 면 시리즈 줄을 뺀다(시리즈별로 묶어 위에 시리즈 머리말이 있는 목록) */
+    showSeries: Boolean = true,
+    /** 글자 칸 아래에 덧붙일 것(구매예정 목록의 구매 정보) */
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
     onClick: () -> Unit = {}
 ){
     val encodedPath = encodeGoodsImagePath(imgPath)
     val status = gottenStatus ?: if (isGotten) GottenStatus.GOTTEN else GottenStatus.NOT_GOTTEN
 
     if (compact != null) {
-        GridItemBody(encodedPath, series, chara, category, price, status, memo, official, quantity, selected, imageModifier, textModifier, compact, onClick)
+        GridItemBody(encodedPath, series.takeIf { showSeries }, chara, category, price, status, memo, official, quantity, selected, imageModifier, textModifier, compact, footer, onClick)
         return
     }
     BoxWithConstraints {
-        GridItemBody(encodedPath, series, chara, category, price, status, memo, official, quantity, selected, imageModifier, textModifier, maxWidth < GRID_COMPACT_WIDTH, onClick)
+        GridItemBody(encodedPath, series.takeIf { showSeries }, chara, category, price, status, memo, official, quantity, selected, imageModifier, textModifier, maxWidth < GRID_COMPACT_WIDTH, footer, onClick)
     }
 }
 
 @Composable
 private fun GridItemBody(
     encodedPath: String,
-    series: String,
+    series: String?,
     chara: String,
     category: String,
     price: String,
@@ -73,6 +77,7 @@ private fun GridItemBody(
     imageModifier: Modifier,
     textModifier: Modifier,
     compact: Boolean,
+    footer: (@Composable ColumnScope.() -> Unit)?,
     onClick: () -> Unit
 ) {
     run {
@@ -108,7 +113,8 @@ private fun GridItemBody(
                             .size(8.dp)
                             .background(status.color())
                     )
-                } else {
+                } else if (footer == null || quantity > 1) {
+                    // 구매예정 목록(footer 있음)은 모두 구매예정이라 수량이 여럿일 때만 배지를 단다
                     GottenStatusBadge(
                         status = status,
                         filled = true,
@@ -135,34 +141,51 @@ private fun GridItemBody(
             Column(
                 modifier = textModifier.padding(AppStyles.paddingMedium)
             ) {
-                Text(
-                    text = DataTr.series(series, official),
-                    style = AppStyles.textCardTitle,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = DataTr.chara(chara),
-                    style = AppStyles.textCardSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = if (memo.isNotEmpty()) "${DataTr.category(category, official)} / ${DataTr.memo(memo, official)}" else DataTr.category(category, official),
-                    style = AppStyles.textCardSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = DataTr.price(price, official),
-                    style = AppStyles.textCardSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (series != null) CardFieldRow(CardField.SERIES, 13.dp) {
+                    Text(
+                        text = DataTr.series(series, official),
+                        style = AppStyles.textCardTitle,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                // 캐릭터는 선호 우선순위 → 이름순, 선호 캐릭터는 굵게
+                CardFieldRow(CardField.CHARA, 13.dp) {
+                    Text(
+                        text = rememberCardCharaText(chara),
+                        style = AppStyles.textCardSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                CardFieldRow(CardField.CATEGORY, 13.dp) {
+                    Text(
+                        text = if (memo.isNotEmpty()) "${DataTr.category(category, official)} · ${DataTr.memo(memo, official)}" else DataTr.category(category, official),
+                        style = AppStyles.textCardSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                CardFieldRow(CardField.PRICE, 13.dp) {
+                    Text(
+                        text = DataTr.price(price, official),
+                        style = AppStyles.textCardSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (footer != null) {
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                        modifier = Modifier.padding(vertical = 4.dp)
+                    )
+                    footer()
+                }
             }
         }
     }

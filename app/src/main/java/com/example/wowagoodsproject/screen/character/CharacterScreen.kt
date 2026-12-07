@@ -617,6 +617,9 @@ fun CharacterScreen(
                             0 -> {
                                 GoodsListContent(
                                     goods = filteredOfficialGoods,
+                                    scrollResetKey = filterType,
+                                    // 시험: 시리즈별로 묶어 머리말 아래 들여 써서 보여 준다
+                                    groupBySeries = true,
                                     isGridMode = isGridMode,
                                     gridColumns = gridColumns,
                                     onGoodsClick = {
@@ -629,6 +632,8 @@ fun CharacterScreen(
                             1 -> {
                                 FanGoodsListContent(
                                     goods = filteredFanGoods,
+                                    groupBySeries = true,
+                                    scrollResetKey = filterType,
                                     isGridMode = isGridMode,
                                     gridColumns = gridColumns,
                                     onGoodsClick = {

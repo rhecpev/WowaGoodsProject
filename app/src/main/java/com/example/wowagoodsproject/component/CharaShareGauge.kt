@@ -213,7 +213,7 @@ private fun LegendCell(
         val others = othersRegex().find(name)
         Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = DataTr.chara(others?.groupValues?.get(1) ?: name),
+                text = charaLabel(others?.groupValues?.get(1) ?: name),
                 style = AppStyles.textCardSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
@@ -336,7 +336,7 @@ fun FavoriteCollectionList(
                 LegendAvatar(url = chara.charaUrl)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = DataTr.chara(chara.charaNm),
+                    text = charaLabel(chara.charaNm),
                     style = AppStyles.textCardSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,

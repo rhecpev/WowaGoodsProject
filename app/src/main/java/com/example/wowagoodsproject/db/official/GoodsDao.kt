@@ -55,7 +55,7 @@ interface GoodsDao {
     suspend fun getAllCategories(): List<String>
 
     /** 글자 일부도 맞는다("양양" → "양양현령"). 부르는 쪽에서 hasChara 로 한 번 더 거른다. */
-    @Query("SELECT * FROM tb_goods WHERE goodsChara LIKE '%' || :chara || '%' ORDER BY goodsReleaseDate DESC")
+    @Query("SELECT * FROM tb_goods WHERE goodsChara LIKE '%' || :chara || '%'")  // 순서는 GoodsSort 가 정한다
     suspend fun getByChara(chara: String): List<GoodsEntity>
 
 

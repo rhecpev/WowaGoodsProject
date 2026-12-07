@@ -318,4 +318,15 @@ class StepGoodsFormTest {
         assertTrue("칸에 미분류", exists("미분류"))
         assertTrue(exists("카테고리"))
     }
+
+    @Test
+    fun 글자_수_제한에_닿으면_더_쳐지지_않고_안내가_뜬다() {
+        show(withKind = false)
+        tapLast("시리즈"); tapLast("팝업")
+        tapLast("카테고리"); tapLast("키링")
+        assertFalse(exists("40자 제한입니다"))
+        typeInLast("1".repeat(45))
+        assertEquals("1".repeat(40), price.filter { it.isDigit() })
+        assertTrue("제한에 닿으면 칸 아래 안내", exists("40자 제한입니다"))
+    }
 }

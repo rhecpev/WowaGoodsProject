@@ -71,6 +71,21 @@ mypage_version_new_play | 새 버전이 나왔어요. 눌러서 업데이트해 
 mypage_guide | 사용 가이드 | User guide | 使い方ガイド | 使用指南
 mypage_report | 오류·굿즈 제보 | Report a bug or goods | 不具合・グッズの報告 | 反馈错误或周边
 mypage_report_desc | 앱 오류나 빠진·틀린 굿즈를 알려 주세요 | Tell us about bugs or missing or wrong goods | アプリの不具合や抜け・誤りのあるグッズを教えてください | 告诉我们应用错误或缺失、有误的周边
+mypage_report_mail | 사진과 함께 메일로 제보 | Report by email with photos | 写真付きでメールで報告 | 附照片通过邮件反馈
+mypage_report_mail_desc | 메일 앱이 열려요. 사진을 붙여 보내 주세요 | Opens your mail app. Attach photos and send | メールアプリが開きます。写真を添付して送ってください | 将打开邮件应用，请附上照片后发送
+report_mail_subject | wuwa 굿즈 제보 | wuwa goods report | wuwaグッズ報告 | wuwa周边反馈
+report_mail_body | 내용 (사진은 첨부해 주세요): | Details (please attach photos): | 内容（写真を添付してください）: | 内容（请附上照片）：
+report_mail_no_app | 메일 앱을 열 수 없어요. %1$s 로 보내 주세요 | Couldn't open a mail app. Please email %1$s | メールアプリを開けません。%1$s へ送ってください | 无法打开邮件应用，请发送至 %1$s
+cal_prev_month | 이전 달 | Previous month | 前の月 | 上个月
+cal_next_month | 다음 달 | Next month | 次の月 | 下个月
+cal_today | 오늘 | Today | 今日 | 今天
+cal_pick_by_wheel | 연·월·일 휠로 고르기 | Pick year, month and day with wheels | 年・月・日をホイールで選ぶ | 用滚轮选择年月日
+cal_view | 달력으로 보기 | Calendar view | カレンダー表示 | 日历视图
+cal_event_purchase | 구매 | Purchased | 購入 | 购买
+cal_event_shipping | 배송 시작 | Shipped | 発送 | 发货
+cal_event_receive | 수령 예정 | Arriving | 受取予定 | 预计收货
+cal_event_receive_overdue | 수령일 지남 | Past arrival date | 受取予定日超過 | 已过收货日
+cal_no_events | 이날은 구매·배송·수령 일정이 없어요 | No purchases, shipments or arrivals on this day | この日は購入・発送・受取の予定はありません | 这一天没有购买、发货或收货安排
 guide_prompt_title | 처음 오셨네요! | Welcome! | ようこそ! | 欢迎!
 guide_prompt_body | 화면 구성, 굿즈 정리, 구매예정·알림, 백업 방법을 사용 가이드에 모아 두었어요. 지금 볼까요?\n\n나중에 마이페이지 → 앱 정보 → 사용 가이드에서도 볼 수 있어요. | The user guide covers the screens, organizing goods, planned goods and reminders, and backups. Take a look now?\n\nYou can also open it later from My Page → App info → User guide. | 画面の見方、グッズの整理、購入予定と通知、バックアップの方法を使い方ガイドにまとめました。今見ますか?\n\nあとからマイページ → アプリ情報 → 使い方ガイドでも見られます。 | 使用指南介绍了界面、整理周边、待购与提醒以及备份方法。现在看看吗?\n\n之后也可以在 我的 → 应用信息 → 使用指南 中查看。
 guide_prompt_open | 가이드 보기 | Open guide | ガイドを見る | 查看指南
@@ -82,6 +97,7 @@ mypage_theme_power_save | 절전 모드일 때 다크 테마 | Dark theme in bat
 mypage_theme_power_save_desc | 고른 테마는 그대로 두고 절전 모드인 동안만 어둡게 바꿔요 | Keeps your theme and switches to dark only while battery saver is on | 選んだテーマはそのままで、省電力モード中だけ暗くします | 保留所选主题，仅在省电模式期间切换为深色
 mypage_theme_power_save_active | 지금 절전 모드라 다크 테마로 보여요 | Battery saver is on, so the dark theme is in use | 省電力モード中のためダークテーマで表示中です | 当前处于省电模式，正在使用深色主题
 mypage_group_user_data | 유저 데이터 | User data | ユーザーデータ | 用户数据
+mypage_group_goods_update | 굿즈 데이터 업데이트 | Goods data update | グッズデータの更新 | 周边数据更新
 mypage_group_app_info | 앱 정보 | App info | アプリ情報 | 应用信息
 mypage_app_notice | 팬이 만든 비영리 비공식 앱입니다. 게임 이름·캐릭터·이미지 등 게임 관련 권리는 Kuro Games에 있습니다. | An unofficial, non-commercial fan-made app. All game-related rights, including the game name, characters and images, belong to Kuro Games. | ファンが作った非営利の非公式アプリです。ゲーム名・キャラ・画像などゲーム関連の権利はKuro Gamesに帰属します。 | 粉丝制作的非营利非官方应用。游戏名称、角色、图片等游戏相关权利归库洛游戏所有。
 mypage_purchase_applied | 구매 정보를 적용했습니다 | Purchase info applied | 購入情報を適用しました | 已应用购买信息

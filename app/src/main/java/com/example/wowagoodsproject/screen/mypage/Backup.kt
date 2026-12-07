@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.component.clipImported
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 
@@ -213,15 +214,15 @@ data class FanGoodsBackup(
             // 그대로 써도 되는지는 불러올 때 withKeptIds 로 거른다.
             fanGoodsId = fanGoodsId ?: 0,
             fanGoodsReleaseDate = fanGoodsReleaseDate.orEmpty(),
-            fanGoodsSeries = fanGoodsSeries.orEmpty(),
+            fanGoodsSeries = clipImported(fanGoodsSeries.orEmpty()),
             // 옛 백업의 숫자 0 은 가격을 안 적은 것이다.
-            fanGoodsPrice = fanGoodsPrice.orEmpty().let { if (it == "0") "" else it },
-            fanGoodsChara = fanGoodsChara.orEmpty(),
-            fanGoodsCategory = fanGoodsCategory.orEmpty(),
+            fanGoodsPrice = fanGoodsPrice.orEmpty().let { if (it == "0") "" else clipImported(it) },
+            fanGoodsChara = clipImported(fanGoodsChara.orEmpty()),
+            fanGoodsCategory = clipImported(fanGoodsCategory.orEmpty()),
             fanGoodsImgPath = imgPath,
-            fanGoodsMemo = fanGoodsMemo.orEmpty(),
+            fanGoodsMemo = clipImported(fanGoodsMemo.orEmpty()),
             fanGoodsPurchaseDate = fanGoodsPurchaseDate.orEmpty(),
-            fanGoodsPurchaseStore = fanGoodsPurchaseStore.orEmpty(),
+            fanGoodsPurchaseStore = clipImported(fanGoodsPurchaseStore.orEmpty()),
             fanGoodsReceiveDate = fanGoodsReceiveDate.orEmpty(),
             fanGoodsQuantity = (fanGoodsQuantity ?: 1).coerceAtLeast(1),
             fanGoodsShippingDate = fanGoodsShippingDate.orEmpty()
@@ -293,14 +294,14 @@ data class BetrayBackup(
             genreId = genreId ?: 0,
             goodsKind = betrayKindOf(goodsKind).name,
             goodsRegDate = goodsRegDate.orEmpty(),
-            goodsSeries = goodsSeries.orEmpty(),
-            goodsPrice = goodsPrice.orEmpty(),
-            goodsChara = goodsChara.orEmpty(),
-            goodsCategory = goodsCategory.orEmpty(),
+            goodsSeries = clipImported(goodsSeries.orEmpty()),
+            goodsPrice = clipImported(goodsPrice.orEmpty()),
+            goodsChara = clipImported(goodsChara.orEmpty()),
+            goodsCategory = clipImported(goodsCategory.orEmpty()),
             goodsImgPath = imgPath,
-            goodsMemo = goodsMemo.orEmpty(),
+            goodsMemo = clipImported(goodsMemo.orEmpty()),
             goodsPurchaseDate = goodsPurchaseDate.orEmpty(),
-            goodsPurchaseStore = goodsPurchaseStore.orEmpty(),
+            goodsPurchaseStore = clipImported(goodsPurchaseStore.orEmpty()),
             goodsReceiveDate = goodsReceiveDate.orEmpty(),
             goodsQuantity = (goodsQuantity ?: 1).coerceAtLeast(1),
             goodsShippingDate = goodsShippingDate.orEmpty()
@@ -735,7 +736,7 @@ object BackupZip {
             // 파일이 있으면 2차창작 시리즈를 파일 것으로 바꾼다(없는 예전 백업이면 그대로 둔다).
             fun restored(path: String?) = path.orEmpty().let { p -> if (p.isNotEmpty()) File(filesDir, File(p).name).absolutePath else "" }
             val entities = backups.filter { !it.seriesNm.isNullOrBlank() }
-                .map { com.example.wowagoodsproject.db.fan.FanSeriesEntity(it.seriesNm!!.trim(), restored(it.seriesImgPath), restored(it.seriesIconPath), it.seriesDate.orEmpty().trim()) }
+                .map { com.example.wowagoodsproject.db.fan.FanSeriesEntity(clipImported(it.seriesNm!!.trim()), restored(it.seriesImgPath), restored(it.seriesIconPath), it.seriesDate.orEmpty().trim()) }
                 // 앱은 대소문자만 다른 시리즈 이름을 따로 두지 않는다(saveSeries 와 같은 기준).
                 .distinctBy { it.seriesNm.lowercase() }
             val dao = App.fanDatabase.fanGoodsDao()
@@ -792,7 +793,7 @@ object BackupZip {
                 .filter { (it.genreId ?: 0) > 0 }.distinctBy { it.genreId }
                 .map {
                     fun restored(path: String?) = path.orEmpty().let { p -> if (p.isNotEmpty()) File(filesDir, File(p).name).absolutePath else "" }
-                    BetrayGenreEntity(it.genreId!!, it.genreNm.orEmpty(), it.genreOrder ?: 0, restored(it.genreImgPath), restored(it.genreIconPath))
+                    BetrayGenreEntity(it.genreId!!, clipImported(it.genreNm.orEmpty()), it.genreOrder ?: 0, restored(it.genreImgPath), restored(it.genreIconPath))
                 }
             val genreIds = genres.map { it.genreId }.toSet()
             val goods = backup.goods.orEmpty().filterNotNull().filter { it.genreId in genreIds }.map { g ->
@@ -801,14 +802,14 @@ object BackupZip {
             }
             val favs = backup.favorites.orEmpty().filterNotNull()
                 .filter { it.genreId in genreIds && !it.charaNm.isNullOrBlank() }
-                .map { BetrayFavoriteEntity(it.genreId!!, it.charaNm!!.trim(), it.favoriteOrder ?: 0) }
+                .map { BetrayFavoriteEntity(it.genreId!!, clipImported(it.charaNm!!.trim()), it.favoriteOrder ?: 0) }
                 .distinctBy { it.genreId to it.charaNm }
             // 직접 추가한 캐릭터. 이 칸이 없는 예전 배신 굿즈 백업이면 비어 있다(전체 복원은 함께 비우고, 장르 합치기는 기기 것을 둔다).
             val charas = backup.charas.orEmpty().filterNotNull()
                 .filter { it.genreId in genreIds && !it.charaNm.isNullOrBlank() && !it.charaNm.contains(',') }
                 .map {
                     val p = it.charaImgPath.orEmpty()
-                    BetrayCharaEntity(it.genreId!!, it.charaNm!!.trim(), if (p.isNotEmpty()) File(filesDir, File(p).name).absolutePath else "")
+                    BetrayCharaEntity(it.genreId!!, clipImported(it.charaNm!!.trim()), if (p.isNotEmpty()) File(filesDir, File(p).name).absolutePath else "")
                 }
                 .distinctBy { it.genreId to it.charaNm }
             // 등록한 시리즈. 이 칸이 없는 예전 백업이면 비어 있다.
@@ -816,7 +817,7 @@ object BackupZip {
                 .filter { it.genreId in genreIds && !it.seriesNm.isNullOrBlank() }
                 .map {
                     fun restored(path: String?) = path.orEmpty().let { p -> if (p.isNotEmpty()) File(filesDir, File(p).name).absolutePath else "" }
-                    com.example.wowagoodsproject.db.betray.BetraySeriesEntity(it.genreId!!, it.seriesNm!!.trim(), restored(it.seriesImgPath), restored(it.seriesIconPath), it.seriesDate.orEmpty().trim())
+                    com.example.wowagoodsproject.db.betray.BetraySeriesEntity(it.genreId!!, clipImported(it.seriesNm!!.trim()), restored(it.seriesImgPath), restored(it.seriesIconPath), it.seriesDate.orEmpty().trim())
                 }
                 .distinctBy { it.genreId to it.seriesNm }
             val dao = App.betrayDatabase.betrayDao()

@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.component
 
+import kotlinx.coroutines.launch
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 
@@ -151,7 +152,18 @@ fun SidePaneHost(state: SidePaneState, modifier: Modifier = Modifier) {
     val shown = frozen[0]
     if (shown.isEmpty()) return
     val top = live.lastOrNull()
-    BackHandler(enabled = top != null) { top?.onDismiss?.value?.invoke() }
+    // 뒤로 가기는 나중에 등록한 처리기가 먼저 받는다. 칸이 열리면 왼쪽 화면이 반쪽 너비로 바뀌며 그 화면의 뒤로 가기
+    // 처리기(시리즈 닫기 등)가 새로 등록돼 이 칸보다 앞서 받는 일이 있었다(상세는 열린 채 시리즈 목록으로 나감).
+    // 칸이 열리고 왼쪽이 다시 그려진 뒤(두 프레임 뒤) 이 처리기를 다시 등록해 늘 맨 앞에 둔다.
+    var backKey by remember { mutableIntStateOf(0) }
+    LaunchedEffect(top?.id) {
+        androidx.compose.runtime.withFrameNanos { }
+        androidx.compose.runtime.withFrameNanos { }
+        backKey++
+    }
+    key(backKey) {
+        BackHandler(enabled = top != null) { top?.onDismiss?.value?.invoke() }
+    }
     Box(modifier = modifier) {
         CompositionLocalProvider(LocalInSidePane provides true) {
             shown.forEach { entry ->
@@ -192,11 +204,22 @@ fun AdaptiveSheet(
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     dragHandle: (@Composable () -> Unit)? = { BottomSheetDefaults.DragHandle() },
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
-    /** 오른쪽 패널 맨 위에 닫기(×) 줄을 둘지. 내용에 제목·닫기가 따로 없는 창(굿즈 상세)이 켠다 */
+    /** 닫기(×)를 둘지: 오른쪽 패널은 맨 위 줄에, 아래 시트는 손잡이 줄 오른쪽 끝에. 내용에 제목·닫기가 따로 없는 창(굿즈 상세)이 켠다 */
     panelCloseButton: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     if (!isSidePanel()) {
+        val scope = rememberCoroutineScope()
+        // 끌어서 닫는 몸짓이 잘 안 먹을 때를 위해 손잡이 줄 오른쪽 끝에 닫기(×)를 둔다(굿즈 상세처럼 닫기가 따로 없는 창).
+        val handle: (@Composable () -> Unit)? = if (panelCloseButton) ({
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Box(modifier = Modifier.align(Alignment.Center)) { dragHandle?.invoke() ?: Spacer(Modifier.height(16.dp)) }
+                IconButton(
+                    onClick = { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } },
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 4.dp)
+                ) { Icon(Icons.Default.Close, contentDescription = tr(R.string.common_close)) }
+            }
+        }) else dragHandle
         ModalBottomSheet(
             onDismissRequest = onDismiss,
             sheetState = sheetState,
@@ -207,7 +230,7 @@ fun AdaptiveSheet(
             // 바깥에서 띄우면 위 여백이 위치와 상관없이 늘 같아 이 고리가 생기지 않는다.
             modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
             contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom) },
-            dragHandle = dragHandle,
+            dragHandle = handle,
             // 앱 전체에서 둥근 박스를 걷어내는 흐름에 맞춰 시트 위 모서리도 각지게 둔다.
             shape = RectangleShape,
             containerColor = containerColor,

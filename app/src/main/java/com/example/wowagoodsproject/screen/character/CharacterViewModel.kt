@@ -31,6 +31,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import com.example.wowagoodsproject.component.GoodsSort
 
 class CharacterViewModel : ViewModel() {
 
@@ -49,6 +53,10 @@ class CharacterViewModel : ViewModel() {
     private val _fanGoods = MutableStateFlow<List<FanGoodsEntity>>(emptyList())
     val fanGoods: StateFlow<List<FanGoodsEntity>> = _fanGoods
 
+    /** 정렬 전 굿즈. 선호 캐릭터(우선순위)가 바뀌어도 다시 정렬되도록 캐릭터 목록과 합쳐 [GoodsSort] 로 늘어놓는다. */
+    private val _rawOfficial = MutableStateFlow<List<GoodsEntity>>(emptyList())
+    private val _rawFan = MutableStateFlow<List<FanGoodsEntity>>(emptyList())
+
     private val _selectedTab = MutableStateFlow(0)
     val selectedTab: StateFlow<Int> = _selectedTab
 
@@ -63,6 +71,16 @@ class CharacterViewModel : ViewModel() {
     }
 
     init {
+        viewModelScope.launch {
+            combine(_rawOfficial, _rawFan, _charaList) { official, fan, charas ->
+                val ranks = GoodsSort.favoriteRanks(charas)
+                val collator = GoodsSort.collator()
+                GoodsSort.official(official, ranks, collator) to GoodsSort.fan(fan, ranks, collator)
+            }.flowOn(Dispatchers.Default).collectLatest { (official, fan) ->
+                _officialGoods.value = official
+                _fanGoods.value = fan
+            }
+        }
         loadCharaList()
         loadCharaGoodsCount()
         observeFanGoods()
@@ -73,9 +91,8 @@ class CharacterViewModel : ViewModel() {
         viewModelScope.launch {
             App.fanDatabase.fanGoodsDao().getAllFlow().collectLatest { allFan ->
                 _selectedChara.value?.let { chara ->
-                    _fanGoods.value = allFan
+                    _rawFan.value = allFan
                         .filter { hasChara(it.fanGoodsChara, chara.charaNm) }
-                        .sortedByDescending { it.fanGoodsId }
                 }
             }
         }
@@ -131,18 +148,18 @@ class CharacterViewModel : ViewModel() {
         viewModelScope.launch {
             // DB 의 LIKE 는 글자 일부도 맞으므로 한 명으로 들어 있는 굿즈만 남긴다.
             val charaGoods = App.database.goodsDao().getByChara(chara.charaNm).filter { hasChara(it.goodsChara, chara.charaNm) }
-            _officialGoods.value = charaGoods
+            _rawOfficial.value = charaGoods
             val seriesList = charaGoods.map { it.goodsSeries }.distinct()
             // 시리즈마다 따로 읽으면 시리즈 수만큼 표를 훑는다. 한 번에(999개씩 나눠) 읽는다.
             _allSeriesGoods.value = seriesList.chunked(900).flatMap { App.database.goodsDao().getBySeriesIn(it) }
-            _fanGoods.value = App.fanDatabase.fanGoodsDao().getByChara(chara.charaNm).filter { hasChara(it.fanGoodsChara, chara.charaNm) }
+            _rawFan.value = App.fanDatabase.fanGoodsDao().getByChara(chara.charaNm).filter { hasChara(it.fanGoodsChara, chara.charaNm) }
         }
     }
     fun clearSelectedChara() {
         _selectedChara.value = null
-        _officialGoods.value = emptyList()
+        _rawOfficial.value = emptyList()
         _allSeriesGoods.value = emptyList()
-        _fanGoods.value = emptyList()
+        _rawFan.value = emptyList()
     }
 
     fun setSelectedTab(tab: Int) {
@@ -207,7 +224,7 @@ class CharacterViewModel : ViewModel() {
                 // 다른 탭·데이터 입력·백그라운드 업데이트로 바뀐 값도 열려 있는 캐릭터 화면에 바로 반영한다.
                 _selectedChara.value?.let { chara ->
                     val charaGoods = allGoods.filter { hasChara(it.goodsChara, chara.charaNm) }
-                    _officialGoods.value = charaGoods
+                    _rawOfficial.value = charaGoods
                     val seriesSet = charaGoods.map { it.goodsSeries }.toSet()
                     _allSeriesGoods.value = allGoods.filter { it.goodsSeries in seriesSet }
                 }

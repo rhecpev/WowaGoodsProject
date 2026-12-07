@@ -57,6 +57,16 @@ fun MainScreen(
     onOpenTargetHandled: () -> Unit = {}
 ) {
     val navController = rememberNavController()
+    // 굿즈 칸의 캐릭터 아이콘(사진·선호 순서)을 캐릭터 DB 에 맞춰 둔다.
+    LaunchedEffect(Unit) {
+        com.example.wowagoodsproject.App.charaDatabase.charaDao().getAllFlow().collect { list ->
+            com.example.wowagoodsproject.component.WuwaCharaIcons.map = list.associate {
+                it.charaNm to com.example.wowagoodsproject.component.CharaIconInfo(
+                    it.charaUrl, if (it.charaIsFavorite) it.charaFavoriteOrder.coerceAtLeast(1) else 0
+                )
+            }
+        }
+    }
     // 데이터 입력·복구가 끝나면 어느 화면에서든 결과 창을 띄운다.
     com.example.wowagoodsproject.screen.mypage.ImportResultHost()
     // 비공식 굿즈 상세의 '이 굿즈 수정' → 수정 화면

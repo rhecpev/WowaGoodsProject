@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -72,24 +73,20 @@ fun SetGoodsDetailDialog(
     val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
     val gottenCount = components.count { it.isGotten }
 
-    val sortedComponents = remember(components, highlightChara, highlightCategory) {
-        components.sortedWith(
-            compareByDescending<GoodsEntity> { component ->
-                when {
-                    (highlightChara != null && hasChara(component.chara, highlightChara)) &&
-                            (highlightCategory != null && component.category == highlightCategory) -> 2
-                    (highlightChara != null && hasChara(component.chara, highlightChara)) ||
-                            (highlightCategory != null && component.category == highlightCategory) -> 1
-                    else -> 0
-                }
-            }.thenByDescending { component ->
-                when (component.status) {
-                    GoodsStatus.GOTTEN -> 2
-                    GoodsStatus.PENDING -> 1
-                    else -> 0
-                }
+    // 구성품 순서: 지금 거르고 있는 캐릭터·카테고리에 맞는 것 먼저 → 굿즈 목록과 같은 순서
+    // (선호 캐릭터 우선순위 → 캐릭터 한 명인 것 → 캐릭터명 → 카테고리). 보유 상태로는 섞지 않아 상태를 바꿔도 줄이 튀지 않는다.
+    val charaIcons = LocalCharaIcons.current ?: WuwaCharaIcons.map
+    val sortedComponents = remember(components, highlightChara, highlightCategory, charaIcons) {
+        val ranks = charaIcons.filterValues { it.favoriteOrder > 0 }.mapValues { it.value.favoriteOrder }
+        GoodsSort.official(components, ranks).sortedByDescending { component ->
+            val charaHit = highlightChara != null && hasChara(component.chara, highlightChara)
+            val categoryHit = highlightCategory != null && component.category == highlightCategory
+            when {
+                charaHit && categoryHit -> 2
+                charaHit || categoryHit -> 1
+                else -> 0
             }
-        )
+        }
     }
 
     val onChangeStatus: (GoodsEntity, GoodsStatus) -> Unit = { comp, target ->
@@ -151,6 +148,9 @@ fun SetGoodsDetailDialog(
         )
     }
 
+    // 화면을 돌리면 아래에 깔린 굿즈 상세가 시트 ↔ 오른쪽 패널로 바뀌며 창을 새로 만들어 이 창 위로 올라온다
+    // (세트 창이 상세 밑에 가려져 다시 눌러도 반응이 없어 보였다). 방향이 바뀌면 이 창도 새로 띄워 맨 위로 올린다.
+    androidx.compose.runtime.key(configuration.orientation) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -182,8 +182,9 @@ fun SetGoodsDetailDialog(
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = tr(R.string.set_bulk_change, components.size),
-                                style = MaterialTheme.typography.labelSmall,
+                                text = tr(R.string.set_bulk_change),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(bottom = 2.dp)
                             )
@@ -211,7 +212,8 @@ fun SetGoodsDetailDialog(
                             selectedId = currentComponent?.goodsId,
                             highlightChara = highlightChara,
                             highlightCategory = highlightCategory,
-                            onSelect = { selectedComponent = it },
+                            onSelect = { selectedComponent = if (selectedComponent?.goodsId == it.goodsId) null else it },
+                            onChangeStatus = onChangeStatus,
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
@@ -242,52 +244,53 @@ fun SetGoodsDetailDialog(
                                     SelectHint(large = true)
                                 }
                             }
-                            if (currentComponent != null) {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                StatusSegmentedButtons(
-                                    current = currentComponent.status,
-                                    onSelect = { onChangeStatus(currentComponent, it) }
-                                )
-                            }
                         }
                     }
                 } else {
-                    if (currentComponent != null) {
-                        SelectedComponentDetail(
-                            comp = currentComponent,
-                            large = false,
-                            onChangeStatus = { onChangeStatus(currentComponent, it) },
-                            onImageClick = { fullImage = it },
-                            onEditPurchase = if (onSavePendingInfo != null) {
-                                { pendingTarget = currentComponent }
-                            } else null
-                        )
-                    } else {
-                        SelectHint(large = false)
+                    // 세로: 고른 구성품 상세가 내용 칸의 위 절반, 구성품 목록·일괄 변경이 아래 절반.
+                    Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                        if (currentComponent != null) {
+                            SelectedComponentDetail(
+                                comp = currentComponent,
+                                large = false,
+                                onChangeStatus = { onChangeStatus(currentComponent, it) },
+                                onImageClick = { fullImage = it },
+                                onEditPurchase = if (onSavePendingInfo != null) {
+                                    { pendingTarget = currentComponent }
+                                } else null
+                            )
+                        } else {
+                            SelectHint(large = false)
+                        }
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
-                    ComponentList(
-                        components = sortedComponents,
-                        selectedId = currentComponent?.goodsId,
-                        highlightChara = highlightChara,
-                        highlightCategory = highlightCategory,
-                        onSelect = { selectedComponent = it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                    )
+                    Column(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        ComponentList(
+                            components = sortedComponents,
+                            selectedId = currentComponent?.goodsId,
+                            highlightChara = highlightChara,
+                            highlightCategory = highlightCategory,
+                            onSelect = { selectedComponent = if (selectedComponent?.goodsId == it.goodsId) null else it },
+                            onChangeStatus = onChangeStatus,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                        )
 
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = tr(R.string.set_bulk_change, components.size),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 6.dp)
-                    )
-                    BulkStatusButtons(components = components, onSelect = onBulkChange)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = tr(R.string.set_bulk_change),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 6.dp)
+                        )
+                        BulkStatusButtons(components = components, onSelect = onBulkChange)
+                    }
                 }
             }
         }
+    }
     }
 }
 
@@ -368,21 +371,34 @@ private fun SetInfoHeader(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
-                text = listOf(DataTr.series(setGoods.series), DataTr.price(setGoods.price)).filter { it.isNotEmpty() }.joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = tr(R.string.detail_set_summary, componentTotal, componentGotten),
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold,
-                color = ownedColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (setGoods.series.isNotEmpty()) CardFieldRow(CardField.SERIES, 14.dp) {
+                Text(
+                    text = DataTr.series(setGoods.series),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (setGoods.price.isNotEmpty()) CardFieldRow(CardField.PRICE, 14.dp) {
+                Text(
+                    text = DataTr.price(setGoods.price),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            CardFieldRow(CardField.ITEMS, 14.dp) {
+                Text(
+                    text = tr(R.string.detail_set_summary, componentTotal, componentGotten),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = ownedColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
@@ -432,61 +448,48 @@ private fun SelectedComponentDetail(
                 innerPadding = 8
             )
             Spacer(modifier = Modifier.height(4.dp))
-            DetailRow(label = tr(R.string.common_character), value = DataTr.chara(comp.chara))
-            DetailRow(label = tr(R.string.common_price), value = DataTr.price(comp.price))
-            if (comp.memo.isNotEmpty()) DetailRow(label = tr(R.string.common_memo), value = DataTr.memo(comp.memo))
+            GoodsCharaChips(comp.chara, modifier = Modifier.padding(vertical = 4.dp))
+            DetailRow(label = tr(R.string.common_category), value = DataTr.category(comp.category), field = CardField.CATEGORY, underline = true)
+            DetailRow(label = tr(R.string.common_price), value = DataTr.price(comp.price), field = CardField.PRICE, underline = true)
+            if (comp.memo.isNotEmpty()) DetailRow(label = tr(R.string.common_memo), value = DataTr.memo(comp.memo), field = CardField.MEMO, underline = true)
             if (comp.status == GoodsStatus.PENDING) {
                 Spacer(modifier = Modifier.height(8.dp))
                 ComponentPurchaseInfo(comp = comp, onEdit = onEditPurchase)
             }
         } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // 세로: 위 절반 칸을 다 쓴다. 위 사진, 아래 굿즈 정보 → (구매예정이면) 구매 정보.
+            // 위에 사진, 아래에 정보(칸을 반씩). 정보가 넘치면 아래 칸만 스크롤.
+            Column(modifier = Modifier.fillMaxSize()) {
                 ZoomableThumb(
                     model = model,
                     onClick = onImageClick,
-                    modifier = Modifier.size(84.dp),
+                    modifier = Modifier.fillMaxWidth().weight(1f),
                     corner = 0,
                     innerPadding = 4
                 )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = DataTr.category(comp.category),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = DataTr.chara(comp.chara),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = DataTr.price(comp.price),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1
-                    )
+                Spacer(modifier = Modifier.height(8.dp))
+                Column(
+                    modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+                ) {
+                    GoodsCharaChips(comp.chara, avatarSize = 32.dp)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    DetailRow(label = tr(R.string.common_category), value = DataTr.category(comp.category), field = CardField.CATEGORY, underline = true)
+                    DetailRow(label = tr(R.string.common_price), value = DataTr.price(comp.price), field = CardField.PRICE, underline = true)
+                    if (comp.memo.isNotEmpty()) DetailRow(label = tr(R.string.common_memo), value = DataTr.memo(comp.memo), field = CardField.MEMO, underline = true)
+                    // 구매예정이면 굿즈 정보 아래에 구매 정보
+                    if (comp.status == GoodsStatus.PENDING) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        ComponentPurchaseInfo(comp = comp, onEdit = onEditPurchase)
+                    }
                 }
             }
-            if (comp.status == GoodsStatus.PENDING) {
-                Spacer(modifier = Modifier.height(8.dp))
-                ComponentPurchaseInfo(comp = comp, onEdit = onEditPurchase)
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            StatusSegmentedButtons(current = comp.status, onSelect = onChangeStatus)
         }
     }
 }
 
 /**
  * 구매예정 구성품의 구매 정보(굿즈 상세 시트와 같은 항목). 제목 줄 오른쪽 '수정'으로 고친다.
- * 정하지 않은 값은 '미정'. 배송은 시작했을 때만 '배송 중 (날짜~)'.
+ * 정하지 않은 값은 '미정'. 배송은 시작했으면 '배송 중 (날짜~)'(오래 걸리면 빨갛게).
  */
 @Composable
 private fun ComponentPurchaseInfo(comp: GoodsEntity, onEdit: (() -> Unit)?) {
@@ -508,12 +511,16 @@ private fun ComponentPurchaseInfo(comp: GoodsEntity, onEdit: (() -> Unit)?) {
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        DetailRow(label = tr(R.string.detail_store), value = comp.purchaseStore.ifEmpty { tr(R.string.detail_undecided) })
-        DetailRow(label = tr(R.string.detail_purchase_date), value = comp.purchaseDate.ifEmpty { tr(R.string.detail_undecided) })
-        DetailRow(label = tr(R.string.detail_receive_date), value = comp.receiveDate.ifEmpty { tr(R.string.detail_undecided) })
+        DetailRow(label = tr(R.string.detail_store), value = comp.purchaseStore.ifEmpty { tr(R.string.detail_undecided) }, field = CardField.STORE, underline = true)
+        DetailRow(label = tr(R.string.detail_purchase_date), value = comp.purchaseDate.ifEmpty { tr(R.string.detail_undecided) }, field = CardField.PURCHASE_DATE, underline = true)
+        DetailRow(label = tr(R.string.detail_receive_date), value = comp.receiveDate.ifEmpty { tr(R.string.detail_undecided) }, field = CardField.RECEIVE_DATE, underline = true,
+            valueColor = if (isReceiveOverdue(comp.receiveDate)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
         DetailRow(
             label = tr(R.string.detail_shipping),
-            value = if (comp.shippingDate.isEmpty()) tr(R.string.detail_before_shipping) else tr(R.string.detail_shipping_since, comp.shippingDate)
+            value = if (comp.shippingDate.isEmpty()) tr(R.string.detail_before_shipping) else tr(R.string.detail_shipping_since, comp.shippingDate),
+            field = CardField.SHIPPING,
+            underline = true,
+            valueColor = if (com.example.wowagoodsproject.PendingGoodsNotifier.isShippingOverdue(comp.shippingDate)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
@@ -526,11 +533,13 @@ private fun ComponentList(
     highlightChara: String?,
     highlightCategory: String?,
     onSelect: (GoodsEntity) -> Unit,
+    /** 고른 구성품 줄 바로 아래에 펼치는 보유 상태 버튼 */
+    onChangeStatus: (GoodsEntity, GoodsStatus) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
         Text(
-            text = tr(R.string.set_items_n, components.size),
+            text = tr(R.string.set_items_n, components.size, components.count { it.isGotten }),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -538,6 +547,24 @@ private fun ComponentList(
         )
         // 구성품이 많아 넘치면 오른쪽 스크롤바로 끌어 옮긴다.
         val listState = rememberLazyListState()
+        // 고른 줄 아래에 상태 버튼이 펼쳐지면 그 버튼까지 보이게 살짝 내린다.
+        LaunchedEffect(selectedId) {
+            val index = components.indexOfFirst { it.goodsId == selectedId }
+            if (index < 0) return@LaunchedEffect
+            if (listState.layoutInfo.visibleItemsInfo.none { it.index == index }) listState.scrollToItem(index)
+            // 버튼 줄은 펼쳐지는 애니메이션으로 자라므로, 다 펼쳐질 때까지(약 0.5초) 매 프레임 줄 아래 끝을 따라간다.
+            // (한 번만 맞추면 펼쳐지기 전 높이로 재서 맨 아래 구성품은 버튼이 화면 밖에 남았다)
+            val start = System.nanoTime()
+            while (System.nanoTime() - start < 500_000_000L) {
+                androidx.compose.runtime.withFrameNanos { }
+                val info = listState.layoutInfo
+                val item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: continue
+                val overflow = item.offset + item.size - info.viewportEndOffset
+                // 줄이 화면보다 크면 위가 잘리지 않게 줄 맨 위까지만 올린다
+                val limit = item.offset.coerceAtLeast(0)
+                if (overflow > 0) listState.dispatchRawDelta(minOf(overflow, limit).toFloat())
+            }
+        }
         Row(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
@@ -598,24 +625,41 @@ private fun ComponentList(
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = DataTr.category(component.category),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = DataTr.price(component.price),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        // 캐릭터(굿즈 상세와 같은 칩, 작게) → 카테고리 → 가격
+                        GoodsCharaChips(component.chara, avatarSize = 28.dp, fitWithCount = true)
+                        CardFieldRow(CardField.CATEGORY, 14.dp) {
+                            Text(
+                                text = DataTr.category(component.category),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        CardFieldRow(CardField.PRICE, 14.dp) {
+                            Text(
+                                text = DataTr.price(component.price),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                     GottenStatusBadge(status = component.status.asGottenStatus())
                 }
+                }
+                // 이 구성품만 보유 상태 바꾸기: 고른 줄 바로 아래에 펼친다(다시 누르면 접힌다).
+                androidx.compose.animation.AnimatedVisibility(visible = isSelected) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f))
+                            .padding(start = 13.dp, end = 8.dp, top = 4.dp, bottom = 8.dp)
+                    ) {
+                        StatusSegmentedButtons(current = component.status, onSelect = { onChangeStatus(component, it) })
+                    }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }

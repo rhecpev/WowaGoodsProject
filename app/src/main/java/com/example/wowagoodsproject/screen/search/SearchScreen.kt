@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.search
 
+import com.example.wowagoodsproject.component.seriesGroupedItems
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 import com.example.wowagoodsproject.i18n.DataTr
@@ -400,8 +401,12 @@ fun SearchScreen(
                     )
                     // 보기 방식을 바꾸면 줌 애니메이션으로 넘긴다(ViewSwitchAnimation.kt)
                     else -> com.example.wowagoodsproject.component.ProvideGoodsCardImageSize(gridColumns) {
+                    val groupedOfficial = remember(shownOfficial) { com.example.wowagoodsproject.component.groupBySeries(shownOfficial) { it.goodsReleaseDate } }
+                    val groupedFan = remember(shownFan) { com.example.wowagoodsproject.component.groupBySeries(shownFan) { it.fanGoodsReleaseDate } }
+                    // 그리드/리스트를 바꿔도 보던 굿즈 자리를 이어 가고, 보유 상태 필터를 바꾸면 맨 위에서 새로 시작한다
+                    val stateOf = com.example.wowagoodsproject.component.rememberGroupedSwitchStates(listOf(groupedOfficial, groupedFan), isGridMode, gridColumns, titled = true, resetKey = statusFilter)
                     com.example.wowagoodsproject.component.GridListSwitch(isGridMode) { grid ->
-                        LazyColumn(modifier = Modifier.fillMaxSize()) {
+                        LazyColumn(modifier = Modifier.fillMaxSize(), state = stateOf(grid)) {
                             val onClick: (GoodsItem) -> Unit = { item ->
                                 if (selection.mode) selection.toggle(item.selectionKey()) else detailViewModel.toggleGoods(item)
                             }
@@ -409,13 +414,13 @@ fun SearchScreen(
                                 if (selection.mode) item.selectionKey() in selection.ids else null
                             }
                             resultSection(
-                                tr(R.string.common_official), shownOfficial, grid, gridColumns,
+                                tr(R.string.common_official), groupedOfficial, grid, gridColumns,
                                 { "official_${it.goodsId}" }, selectedOf, onClick
-                            )
+                            ) { it.goodsReleaseDate }
                             resultSection(
-                                tr(R.string.common_fan), shownFan, grid, gridColumns,
+                                tr(R.string.common_fan), groupedFan, grid, gridColumns,
                                 { "fan_${it.fanGoodsId}" }, selectedOf, onClick
-                            )
+                            ) { it.fanGoodsReleaseDate }
                         }
                     }
                     }
@@ -558,7 +563,9 @@ internal fun <T : GoodsItem> LazyListScope.resultSection(
     key: (T) -> String,
     /** 다중 선택 중이면 이 굿즈가 선택됐는지, 아니면 null */
     selectedOf: (T) -> Boolean?,
-    onClick: (T) -> Unit
+    onClick: (T) -> Unit,
+    /** 시리즈 머리말에 적을 발매일 */
+    dateOf: (T) -> String
 ) {
     if (goods.isEmpty()) return
     item(key = "__header_$title") {
@@ -580,37 +587,9 @@ internal fun <T : GoodsItem> LazyListScope.resultSection(
             )
         }
     }
-    if (isGridMode) {
-        items(goods.chunked(gridColumns), key = { row -> key(row.first()) }) { rowItems ->
-            Row(modifier = Modifier.fillMaxWidth()) {
-                rowItems.forEach { item ->
-                    Box(modifier = Modifier.weight(1f)) {
-                        GoodsGridItem(
-                            official = item !is FanGoodsEntity,
-                            imgPath = item.imgPath,
-                            series = item.series,
-                            chara = item.chara,
-                            category = item.category,
-                            price = item.price,
-                            isGotten = item.isGotten,
-                            gottenStatus = item.status.asGottenStatus(),
-                            memo = item.memo,
-                            quantity = item.quantity,
-                            selected = selectedOf(item),
-                            onClick = { onClick(item) }
-                        )
-                    }
-                }
-                repeat(gridColumns - rowItems.size) {
-                    Box(modifier = Modifier.weight(1f))
-                }
-            }
-            HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-        }
-        return
-    }
-    items(goods, key = key) { item ->
-        GoodsListItem(
+    // 시리즈별로 묶어 머리말 아래 들여 쓴다([goods] 는 groupBySeries 를 거친 목록)
+    seriesGroupedItems(goods, isGridMode, gridColumns, dateOf = dateOf, key = key, keyPrefix = "${title}_") { item ->
+        if (isGridMode) GoodsGridItem(
             official = item !is FanGoodsEntity,
             imgPath = item.imgPath,
             series = item.series,
@@ -622,8 +601,22 @@ internal fun <T : GoodsItem> LazyListScope.resultSection(
             memo = item.memo,
             quantity = item.quantity,
             selected = selectedOf(item),
+            showSeries = false,
+            onClick = { onClick(item) }
+        ) else GoodsListItem(
+            official = item !is FanGoodsEntity,
+            imgPath = item.imgPath,
+            series = item.series,
+            chara = item.chara,
+            category = item.category,
+            price = item.price,
+            isGotten = item.isGotten,
+            gottenStatus = item.status.asGottenStatus(),
+            memo = item.memo,
+            quantity = item.quantity,
+            selected = selectedOf(item),
+            showSeries = false,
             onClick = { onClick(item) }
         )
-        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
     }
 }

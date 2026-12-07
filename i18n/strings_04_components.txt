@@ -18,6 +18,7 @@ dup_add_anyway | 그래도 추가 | Add anyway | それでも追加 | 仍然添�
 dup_title | 같은 굿즈가 이미 있어요 | This item already exists | 同じグッズがすでにあります | 已有相同的周边
 dup_text | 시리즈·캐릭터·카테고리·가격·메모가 모두 같은 굿즈가 %1$d개 있습니다. 그래도 하나 더 추가할까요? | %1$d item(s) with the same series, character, category, price and memo already exist. Add another one anyway? | シリーズ・キャラ・カテゴリー・価格・メモがすべて同じグッズが%1$d個あります。それでも追加しますか？ | 已有%1$d个系列、角色、分类、价格、备注都相同的周边。仍要再添加一个吗？
 common_unclassified | 미분류 | Uncategorized | 未分類 | 未分类
+input_max_length | %1$d자 제한입니다 | Limit: %1$d characters | %1$d文字までです | 最多%1$d个字
 dup_status_gotten_n | 보유 · %1$d개 | Owned · %1$d | 所持 · %1$d個 | 已拥有 · %1$d个
 dup_status_pending_n | 구매예정 · %1$d개 | Planned · %1$d | 購入予定 · %1$d個 | 待购 · %1$d个
 common_status | 상태 | Status | 状態 | 状态

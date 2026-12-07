@@ -303,6 +303,7 @@ fun BetrayCharaEditScreen(
             value = name,
             onValueChange = { viewModel.name.value = it },
             label = tr(R.string.common_name),
+            maxLength = com.example.wowagoodsproject.component.InputLimits.CHARA,
             leadingIcon = { Icon(Icons.Outlined.Groups, contentDescription = null, modifier = Modifier.size(24.dp)) },
             isError = name.contains(','),
             supporting = when {

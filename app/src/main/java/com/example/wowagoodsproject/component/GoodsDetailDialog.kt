@@ -184,6 +184,9 @@ fun GoodsDetailDialog(
         )
     }
 
+    // 태블릿 옆 칸은 목록과 다른 자리에서 그려지므로, 연 화면의 캐릭터 정보(배신 장르 등)를 들고 들어간다.
+    val charaIcons = LocalCharaIcons.current
+    val translateChara = LocalTranslateChara.current
     // 세로: 아래에서 올라오는 시트, 가로: 오른쪽 절반 패널(사진 위 · 정보 아래)
     AdaptiveSheet(
         onDismiss = onDismiss,
@@ -191,6 +194,7 @@ fun GoodsDetailDialog(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         panelCloseButton = true
     ) {
+      androidx.compose.runtime.CompositionLocalProvider(LocalCharaIcons provides charaIcons, LocalTranslateChara provides translateChara) {
         val keepSheet = remember { KeepSheetWhileScrollingConnection() }
         val heroHeight = minOf(260f, LocalConfiguration.current.screenHeightDp * 0.4f).dp
         Column(
@@ -248,6 +252,7 @@ fun GoodsDetailDialog(
                     .verticalScroll(androidx.compose.runtime.key(identity) { rememberScrollState() }, overscrollEffect = null)
             )
         }
+      }
     }
 }
 
@@ -378,7 +383,7 @@ private fun DetailBody(
         ) {
             Text(
                 text = DataTr.series(series, official),
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -388,17 +393,11 @@ private fun DetailBody(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = tr(R.string.detail_go_series),
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(22.dp)
             )
         }
-        Text(
-            text = DataTr.chara(chara),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
+        // 캐릭터: 시리즈 카드처럼 사진 + 이름 칸(선호 우선순위 → 이름순, 선호는 테두리·하트)
+        GoodsCharaChips(chara, modifier = Modifier.padding(top = 4.dp), horizontal = false)
 
         // 세트 구성품이면 어느 세트인지 바로 보이게 캐릭터명 바로 아래에 둔다.
         // 구역(세트 굿즈 / 구매 정보 / 굿즈 정보) 사이는 넓게 띄우고 각자 강조색 제목을 달아, 선이 이어져 한 덩어리로 보이지 않게 한다.
@@ -451,16 +450,16 @@ private fun DetailBody(
             }
         }
         LinedSection {
-            InfoLine(label = tr(R.string.common_price), value = DataTr.price(price, official).ifEmpty { "-" })
+            InfoLine(label = tr(R.string.common_price), value = DataTr.price(price, official).ifEmpty { "-" }, field = CardField.PRICE)
             LineDivider()
-            InfoLine(label = tr(R.string.common_category), value = DataTr.category(category, official).ifEmpty { "-" })
+            InfoLine(label = tr(R.string.common_category), value = DataTr.category(category, official).ifEmpty { "-" }, field = CardField.CATEGORY)
             if (memo.isNotEmpty()) {
                 LineDivider()
-                InfoLine(label = tr(R.string.common_memo), value = DataTr.memo(memo, official))
+                InfoLine(label = tr(R.string.common_memo), value = DataTr.memo(memo, official), field = CardField.MEMO)
             }
             if (readOnly && quantity > 1 && (statusChange?.second ?: status) != GoodsStatus.NOT_GOTTEN) {
                 LineDivider()
-                InfoLine(label = tr(R.string.detail_quantity), value = tr(R.string.common_count, quantity))
+                InfoLine(label = tr(R.string.detail_quantity), value = tr(R.string.common_count, quantity), field = CardField.QUANTITY)
             }
         }
 
@@ -613,16 +612,19 @@ private fun PurchaseInfoSummary(
             }
         }
         LinedSection {
-            InfoLine(label = tr(R.string.detail_store), value = info.purchaseStore.ifEmpty { tr(R.string.detail_undecided) })
+            InfoLine(label = tr(R.string.detail_store), value = info.purchaseStore.ifEmpty { tr(R.string.detail_undecided) }, field = CardField.STORE)
             LineDivider()
-            InfoLine(label = tr(R.string.detail_purchase_date), value = info.purchaseDate.ifEmpty { tr(R.string.detail_undecided) })
+            InfoLine(label = tr(R.string.detail_purchase_date), value = info.purchaseDate.ifEmpty { tr(R.string.detail_undecided) }, field = CardField.PURCHASE_DATE)
             LineDivider()
-            InfoLine(label = tr(R.string.detail_receive_date), value = info.receiveDate.ifEmpty { tr(R.string.detail_undecided) })
+            // 수령예정일이 지났거나 배송이 오래 걸리면 목록처럼 빨갛게
+            InfoLine(label = tr(R.string.detail_receive_date), value = info.receiveDate.ifEmpty { tr(R.string.detail_undecided) }, field = CardField.RECEIVE_DATE, warning = isReceiveOverdue(info.receiveDate))
             if (onToggleShipping != null) {
                 LineDivider()
                 InfoLine(
                     label = tr(R.string.detail_shipping),
-                    value = if (shippingDate.isEmpty()) tr(R.string.detail_before_shipping) else tr(R.string.detail_shipping_since, shippingDate)
+                    value = if (shippingDate.isEmpty()) tr(R.string.detail_before_shipping) else tr(R.string.detail_shipping_since, shippingDate),
+                    field = CardField.SHIPPING,
+                    warning = com.example.wowagoodsproject.PendingGoodsNotifier.isShippingOverdue(shippingDate)
                 )
             }
         }
@@ -678,13 +680,17 @@ private fun LineDivider() {
 }
 
 @Composable
-private fun InfoLine(label: String, value: String) {
+private fun InfoLine(label: String, value: String, field: CardField? = null, warning: Boolean = false) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 12.dp),
         verticalAlignment = Alignment.Top
     ) {
+        if (field != null) {
+            CardFieldIcon(field, 18.dp)
+            Spacer(modifier = Modifier.width(6.dp))
+        }
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
@@ -695,7 +701,7 @@ private fun InfoLine(label: String, value: String) {
             text = value,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = if (warning) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.End,
             modifier = Modifier.weight(1f)
         )
@@ -747,7 +753,7 @@ private fun SetGoodsSummary(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    if (setGoods.price.isNotEmpty()) {
+                    if (setGoods.price.isNotEmpty()) CardFieldRow(CardField.PRICE, 13.dp) {
                         Text(
                             text = DataTr.price(setGoods.price),
                             style = AppStyles.textCardSmall,
@@ -756,7 +762,7 @@ private fun SetGoodsSummary(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Text(
+                    CardFieldRow(CardField.ITEMS, 13.dp) { Text(
                         text = tr(R.string.detail_set_summary, componentTotal, componentGotten),
                         style = AppStyles.textCardSmall,
                         color = when {
@@ -766,7 +772,7 @@ private fun SetGoodsSummary(
                         },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
-                    )
+                    ) }
                 }
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -783,19 +789,32 @@ fun DetailRow(
     label: String,
     value: String,
     valueColor: Color = MaterialTheme.colorScheme.onSurface,
-    onValueClick: (() -> Unit)? = null
+    onValueClick: (() -> Unit)? = null,
+    /** 이름표 앞 아이콘(굿즈 칸과 같은 그림) */
+    field: CardField? = null,
+    /** 줄 아래 얇은 밑줄(굿즈 상세의 정보 줄처럼) */
+    underline: Boolean = false
 ) {
+  Column {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = AppStyles.paddingSmall),
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = label,
-            style = AppStyles.textCardSubtitle,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        // 아이콘과 이름표는 한 덩어리로 왼쪽에(값은 오른쪽 끝)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (field != null) {
+                CardFieldIcon(field, 16.dp)
+                Spacer(modifier = Modifier.width(6.dp))
+            }
+            Text(
+                text = label,
+                style = AppStyles.textCardSubtitle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         Text(
             text = value,
             style = AppStyles.textCardSubtitle.copy(
@@ -811,6 +830,8 @@ fun DetailRow(
                 )
         )
     }
+    if (underline) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+  }
 }
 
 /**
@@ -830,3 +851,7 @@ private fun rememberDetailImageRequest(model: Any?): Any? {
             .build()
     }
 }
+
+/** 수령예정일("yyyy-MM-dd")이 오늘보다 앞이면 true(문자열 비교가 곧 날짜 비교) */
+fun isReceiveOverdue(receiveDate: String): Boolean =
+    receiveDate.isNotEmpty() && receiveDate < java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.KOREA).format(java.util.Date())

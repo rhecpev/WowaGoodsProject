@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.component.limitTyped
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 
@@ -75,7 +76,9 @@ internal fun UnderlineNameField(
     /** 칸을 누르거나 떠날 때(구입처 추천을 열고 닫는 데 쓴다) */
     onFocusChange: (Boolean) -> Unit = {},
     /** true 면 키보드를 띄우지 않는다(가로 화면 가격 칸은 오른쪽 숫자 패드로 적는다) */
-    readOnly: Boolean = false
+    readOnly: Boolean = false,
+    /** 최대 글자 수(InputLimits) */
+    maxLength: Int = Int.MAX_VALUE
 ) {
     var focused by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
@@ -97,7 +100,10 @@ internal fun UnderlineNameField(
         Box(modifier = Modifier.fillMaxWidth().padding(top = if (labelUnderIcon) 0.dp else 20.dp)) {
             BasicTextField(
                 value = field,
-                onValueChange = { v -> field = v; if (v.text != value) onValueChange(v.text) },
+                onValueChange = { raw ->
+                    val v = if (maxLength == Int.MAX_VALUE) raw else raw.limitTyped(field.text, maxLength)
+                    field = v; if (v.text != value) onValueChange(v.text)
+                },
                 singleLine = singleLine,
                 readOnly = readOnly,
                 maxLines = if (singleLine) 1 else 5,
@@ -122,11 +128,14 @@ internal fun UnderlineNameField(
             )
         }
         HorizontalDivider(thickness = if (focused || isError) 2.dp else 1.dp, color = lineColor)
-        if (supporting.isNotEmpty()) {
+        // 글자 수 제한에 닿으면 따로 적은 안내가 없을 때 "50자 제한입니다"
+        val limitText = com.example.wowagoodsproject.component.limitNotice(value, maxLength)
+        val shownSupporting = supporting.ifEmpty { limitText.orEmpty() }
+        if (shownSupporting.isNotEmpty()) {
             Text(
-                supporting,
+                shownSupporting,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (isError) colors.error else colors.onSurfaceVariant,
+                color = if (isError || (supporting.isEmpty() && limitText != null)) colors.error else colors.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp)
             )
         }

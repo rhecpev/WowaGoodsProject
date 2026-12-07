@@ -257,10 +257,10 @@ class AppUpdateAndImportUiTest {
             runCatching { scrollables[i].performScrollToNode(androidx.compose.ui.test.hasText("모든 상태")) }
         }
         compose.waitForIdle()
-        assertTrue(exists("아크릴 / 메모A"))
+        assertTrue(exists("아크릴 · 메모A"))
         compose.onAllNodesWithText("보유").filter(androidx.compose.ui.test.isSelectable() or androidx.compose.ui.test.hasClickAction()).onFirst().performClick()
         compose.waitForIdle()
-        assertFalse("구매예정 아크릴은 빠진다", exists("아크릴 / 메모A"))
+        assertFalse("구매예정 아크릴은 빠진다", exists("아크릴 · 메모A"))
         compose.onNodeWithText("금희 굿즈 확인했어요").performClick()
         compose.waitForIdle()
         assertTrue(exists("금희 확인함", desc = true))

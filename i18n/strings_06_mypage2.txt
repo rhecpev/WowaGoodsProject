@@ -56,6 +56,7 @@ patch_clear_q | 업데이트 이력 %1$d개를 모두 지울까요?\n지운 이�
 patch_empty | 업데이트 이력이 없습니다 | No update history | アップデート履歴はありません | 没有更新记录
 patch_empty_msg | 데이터가 바뀌면 여기에 기록됩니다 | Data changes are recorded here | データが変わるとここに記録されます | 数据变化时会记录在这里
 patch_changes_n | 변경 %1$d건 | %1$d changes | 変更%1$d件 | %1$d项变更
+patch_more_lines | 아래로 내리면 %1$d줄 더 보여요 | %1$d more lines below | 下にスクロールするとあと%1$d行 | 向下滚动还有%1$d行
 common_collapse | 접기 | Collapse | 閉じる | 收起
 common_expand | 펼치기 | Expand | 開く | 展开
 

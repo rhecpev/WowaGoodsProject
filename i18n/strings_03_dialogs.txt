@@ -35,10 +35,10 @@ detail_set_goods | 세트 굿즈 | Set | セットグッズ | 套装周边
 detail_set_summary | 구성품 %1$d개 · %2$d/%1$d 보유 | %1$d items · %2$d/%1$d owned | セット内容%1$d点 · %2$d/%1$d所持 | 共%1$d件 · 已拥有%2$d/%1$d
 detail_set_view | 세트 구성품 보기 | View set items | セット内容を見る | 查看套装内容
 set_pending_n | 구성품 %1$d개 구매예정 | Plan all %1$d items | セット内容%1$d点を購入予定に | 将%1$d件设为待购
-set_bulk_change | 구성품 %1$d개 일괄 변경 | Change all %1$d items | セット内容%1$d点を一括変更 | 批量修改%1$d件
+set_bulk_change | 구성품 일괄 변경 | Change all items | セット内容を一括変更 | 批量修改全部
 set_tap_left | 왼쪽 구성품을 누르면 여기서 보유 상태를 바꿀 수 있어요 | Tap an item on the left to change its status here | 左のアイテムを押すとここで所持状態を変えられます | 点击左侧的周边即可在此修改拥有状态
 set_tap_below | 아래 구성품을 누르면 여기서 보유 상태를 바꿀 수 있어요 | Tap an item below to change its status here | 下のアイテムを押すとここで所持状態を変えられます | 点击下方的周边即可在此修改拥有状态
-set_items_n | 구성품 %1$d | Items %1$d | セット内容 %1$d | 套装内容 %1$d
+set_items_n | 구성품 %2$d/%1$d | Items %2$d/%1$d | セット内容 %2$d/%1$d | 套装内容 %2$d/%1$d
 
 # ===== 필터 (GoodsFilterDialog) =====
 filter_chara_search | 캐릭터 이름 검색 | Search characters | キャラ名で検索 | 搜索角色

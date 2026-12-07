@@ -1,5 +1,7 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.component.asGottenStatus
+import com.example.wowagoodsproject.component.seriesGroupedItems
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 import com.example.wowagoodsproject.i18n.DataTr
@@ -357,7 +359,9 @@ fun PendingGoodsList(
     isFiltered: Boolean = false,
     onToggleShipping: (GoodsItem) -> Unit = {},
     onOpenGoods: (GoodsItem) -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** 굿즈의 발매일(시리즈 머리말·묶음 순서). 배신 굿즈는 시리즈 정보에서 찾아 넘긴다 */
+    dateOf: (GoodsItem) -> String = ::defaultPendingDate
 ) {
     if (items.isEmpty()) {
         Box(
@@ -392,66 +396,80 @@ fun PendingGoodsList(
     Column(modifier = modifier.fillMaxSize()) {
         if (selectionMode && showBulkButtons) PendingBulkButtons(bulk)
 
-        // 보기 방식을 바꾸면 줌 애니메이션으로 넘긴다(ViewSwitchAnimation.kt)
-        com.example.wowagoodsproject.component.GridListSwitch(isGridMode, Modifier.fillMaxWidth().weight(1f)) { grid ->
-            if (grid) {
-            // 시리즈가 바뀌면 새 줄에서 시작하고, 그 줄 위에 이중선을 둔다.
-            val rows = remember(items, gridColumns) { chunkBySeries(items, gridColumns) }
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = AppStyles.paddingMedium,
-                    end = AppStyles.paddingMedium,
-                    top = 4.dp,
-                    bottom = AppStyles.paddingMedium
-                ),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                itemsIndexed(rows, key = { _, row -> pendingKey(row.first()) }) { rowIndex, rowItems ->
-                    if (isSeriesStartRow(rows, rowIndex)) SeriesBoundaryDivider(verticalPadding = 4.dp)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        rowItems.forEach { goods ->
-                            Box(modifier = Modifier.weight(1f)) {
-                                PendingGoodsCard(
-                                    goods = goods,
-                                    isFanGoods = isFanItem(goods),
-                                    selected = if (!selectionMode) null else isSelected(goods),
-                                    onClick = { if (selectionMode) onToggle(goods) else onOpenGoods(goods) }
-                                )
-                            }
-                        }
-                        repeat(gridColumns - rowItems.size) {
-                            Box(modifier = Modifier.weight(1f))
-                        }
-                    }
+        // 다른 굿즈 목록과 같은 칸(시리즈별 묶음 + 굿즈 칸)에 구매 정보를 붙인다:
+        // 리스트는 굿즈 정보 오른쪽에 구입처·구매일·수령일을 세로로 층층이, 그리드는 굿즈 정보 아래에.
+        // 명조 공식 목록과 같은 부품(시리즈 묶음·머리말 고정·사진이 날아가는 보기 전환·자리 잇기)
+        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            com.example.wowagoodsproject.component.GroupedGoodsList(
+                goods = items, isGridMode = isGridMode, gridColumns = gridColumns,
+                onGoodsClick = { goods -> if (selectionMode) onToggle(goods) else onOpenGoods(goods) },
+                idOf = { pendingKey(it) }, dateOf = dateOf, official = { !isFanItem(it) },
+                empty = {},
+                isSelected = if (selectionMode) isSelected else null,
+                listTrailing = { goods -> PendingPurchaseInfo(goods, onToggleShipping = { onToggleShipping(goods) }) },
+                gridFooter = { goods -> PendingPurchaseInfo(goods, onToggleShipping = { onToggleShipping(goods) }) }
+            )
+        }
+    }
+}
+
+/** 굿즈의 발매일(시리즈 머리말·묶음 순서). 배신 굿즈는 부르는 쪽이 시리즈 정보로 넘긴다. */
+private fun defaultPendingDate(goods: GoodsItem): String = when (goods) {
+    is GoodsEntity -> goods.goodsReleaseDate
+    is FanGoodsEntity -> goods.fanGoodsReleaseDate
+    else -> ""
+}
+
+/**
+ * 구매예정 굿즈 칸에 붙는 구매 정보: 구입처 · 구매일 · 수령예정일을 세로로 층층이, 배송 중이면 배송 줄.
+ * 맨 아래 배송 버튼은 누를 때마다 '배송 시작' ↔ '배송 중'(취소)으로 오간다.
+ */
+@Composable
+private fun PendingPurchaseInfo(goods: GoodsItem, onToggleShipping: () -> Unit) {
+    val today = remember { SimpleDateFormat("yyyy-MM-dd", Locale.KOREA).format(Date()) }
+    // 날짜를 "yyyy-MM-dd" 문자열로 저장하므로 문자열 비교가 곧 날짜 비교다.
+    val overdue = goods.receiveDate.isNotEmpty() && goods.receiveDate < today
+    val shipping = goods.shippingDate.isNotEmpty()
+    val shippingOverdue = PendingGoodsNotifier.isShippingOverdue(goods.shippingDate)
+    Column(verticalArrangement = Arrangement.Center) {
+        PurchaseChip(
+            icon = Icons.Default.Storefront,
+            text = goods.purchaseStore.ifEmpty { tr(R.string.pending_filter_no_store) },
+            filled = goods.purchaseStore.isNotEmpty()
+        )
+        PurchaseChip(
+            icon = Icons.Default.CalendarMonth,
+            text = goods.purchaseDate.ifEmpty { tr(R.string.pending_filter_no_purchase_date) },
+            filled = goods.purchaseDate.isNotEmpty()
+        )
+        PurchaseChip(
+            icon = Icons.Default.MoveToInbox,
+            // 지난 날짜는 글자를 덧붙이지 않고 날짜만 빨갛게
+            text = goods.receiveDate.ifEmpty { tr(R.string.pending_filter_no_receive_date) },
+            filled = goods.receiveDate.isNotEmpty(),
+            warning = overdue
+        )
+        // 배송 버튼: 누를 때마다 '배송 시작' ↔ '배송 중' 으로 오간다(배송 중을 누르면 취소). 오래 걸리는 배송은 빨갛게.
+        // 칸을 누르면 상세가 열리므로 따로 눌리는 작은 버튼으로 둔다.
+        TextButton(
+            onClick = onToggleShipping,
+            shape = RectangleShape,
+            contentPadding = PaddingValues(horizontal = 0.dp),
+            colors = ButtonDefaults.textButtonColors(
+                contentColor = when {
+                    shippingOverdue -> MaterialTheme.colorScheme.error
+                    shipping -> AppStyles.colorPending
+                    else -> MaterialTheme.colorScheme.primary
                 }
-            }
-            } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = AppStyles.paddingLarge,
-                    end = AppStyles.paddingLarge,
-                    top = 4.dp,
-                    bottom = AppStyles.paddingMedium
-                )
-            ) {
-                // 줄마다 아래 선이 있어 줄 사이 간격은 두지 않는다. 앞 굿즈와 시리즈가 다르면 그 줄 위에 이중선을 둔다.
-                itemsIndexed(items, key = { _, goods -> pendingKey(goods) }) { index, goods ->
-                    if (isSeriesStart(items, index)) SeriesBoundaryDivider(verticalPadding = 4.dp)
-                    PendingGoodsRow(
-                        goods = goods,
-                        isFanGoods = isFanItem(goods),
-                        selected = if (!selectionMode) null else isSelected(goods),
-                        onClick = { if (selectionMode) onToggle(goods) else onOpenGoods(goods) },
-                        onToggleShipping = { onToggleShipping(goods) }
-                    )
-                }
-            }
-            }
+            ),
+            modifier = Modifier.height(24.dp)
+        ) {
+            Icon(imageVector = Icons.Default.LocalShipping, contentDescription = null, modifier = Modifier.size(12.dp))
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                if (shipping) tr(R.string.pending_filter_shipping) else tr(R.string.pending_start_shipping),
+                style = AppStyles.textCardSmall.copy(fontWeight = FontWeight.SemiBold)
+            )
         }
     }
 }
@@ -468,261 +486,6 @@ private fun pendingKey(goods: GoodsItem): String = when (goods) {
     is FanGoodsEntity -> "fan-${goods.fanGoodsId}"
     is com.example.wowagoodsproject.db.betray.BetrayGoodsEntity -> "betray-${goods.goodsId}"
     else -> goods.hashCode().toString()
-}
-
-/** 카드가 이보다 좁으면(한 줄에 많이 놓았을 때) 글자를 빼고 이미지와 표시만 보여준다. */
-private val PENDING_CARD_COMPACT_WIDTH = 96.dp
-
-/**
- * 그리드 보기의 구매예정 굿즈 카드: 이미지 + 굿즈 정보 + 구입처 / 수령예정일.
- * 배송 중이면 이미지 오른쪽 위에 표시한다. 배송 시작·취소는 카드를 눌러 여는 상세 팝업에서 한다.
- * [selected] 가 null 이 아니면(다중 선택 중) 이미지 왼쪽 위에 선택 표시를 둔다.
- */
-@Composable
-private fun PendingGoodsCard(
-    goods: GoodsItem,
-    isFanGoods: Boolean,
-    selected: Boolean?,
-    onClick: () -> Unit
-) {
-    val encodedPath = encodeGoodsImagePath(goods.imgPath)
-    val today = remember { SimpleDateFormat("yyyy-MM-dd", Locale.KOREA).format(Date()) }
-    val overdue = goods.receiveDate.isNotEmpty() && goods.receiveDate < today
-    val shipping = goods.shippingDate.isNotEmpty()
-    val shippingOverdue = PendingGoodsNotifier.isShippingOverdue(goods.shippingDate)
-
-    BoxWithConstraints {
-        val compact = maxWidth < PENDING_CARD_COMPACT_WIDTH
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick),
-            shape = RectangleShape,
-            color = if (selected == true) MaterialTheme.colorScheme.secondaryContainer
-            else MaterialTheme.colorScheme.surfaceContainer
-        ) {
-            Column {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(4f / 3f)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                ) {
-                    Image(
-                        painter = rememberAsyncImagePainter(
-                            model = if (encodedPath.isNotEmpty()) encodedPath else null
-                        ),
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Fit
-                    )
-                    if (selected != null) {
-                        SelectionMark(
-                            selected = selected,
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .padding(if (compact) 2.dp else 6.dp)
-                        )
-                    }
-                    if (shipping) {
-                        Icon(
-                            imageVector = Icons.Default.LocalShipping,
-                            contentDescription = if (shippingOverdue) tr(R.string.pending_overdue_desc) else tr(R.string.pending_filter_shipping),
-                            tint = Color.White,
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(if (compact) 2.dp else 6.dp)
-                                .background(
-                                    if (shippingOverdue) MaterialTheme.colorScheme.error else AppStyles.colorPending,
-                                    RoundedCornerShape(50)
-                                )
-                                .padding(3.dp)
-                                .size(if (compact) 10.dp else 14.dp)
-                        )
-                    }
-                }
-                if (compact) return@Column
-                Column(
-                    modifier = Modifier.padding(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    Text(
-                        text = DataTr.series(goods.series, !isFanGoods).ifEmpty { if (isFanGoods) tr(R.string.common_fan) else DataTr.category(goods.category) } +
-                                if (goods.quantity > 1) " ×${goods.quantity}" else "",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = listOf(DataTr.chara(goods.chara), DataTr.category(goods.category, !isFanGoods), DataTr.memo(goods.memo, !isFanGoods))
-                            .filter { it.isNotEmpty() }.joinToString(" - "),
-                        style = AppStyles.textCardSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    PurchaseChip(
-                        icon = Icons.Default.Storefront,
-                        text = goods.purchaseStore.ifEmpty { tr(R.string.pending_filter_no_store) },
-                        filled = goods.purchaseStore.isNotEmpty()
-                    )
-                    PurchaseChip(
-                        icon = Icons.Default.MoveToInbox,
-                        text = when {
-                            goods.receiveDate.isEmpty() -> tr(R.string.pending_filter_no_receive_date)
-                            overdue -> tr(R.string.pending_overdue_date, goods.receiveDate)
-                            else -> goods.receiveDate
-                        },
-                        filled = goods.receiveDate.isNotEmpty(),
-                        warning = overdue
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * 썸네일 + 굿즈 정보 + 구입처/구매일/수령예정일(+배송) + 배송 버튼 한 줄.
- * [selected] 가 null 이 아니면(다중 선택 중) 다른 목록처럼 맨 왼쪽에 선택 표시를 둔다.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun PendingGoodsRow(
-    goods: GoodsItem,
-    isFanGoods: Boolean,
-    selected: Boolean?,
-    onClick: () -> Unit,
-    onToggleShipping: () -> Unit
-) {
-    val encodedPath = encodeGoodsImagePath(goods.imgPath)
-    val today = remember { SimpleDateFormat("yyyy-MM-dd", Locale.KOREA).format(Date()) }
-    // 날짜를 "yyyy-MM-dd" 문자열로 저장하므로 문자열 비교가 곧 날짜 비교다.
-    val overdue = goods.receiveDate.isNotEmpty() && goods.receiveDate < today
-    val shipping = goods.shippingDate.isNotEmpty()
-    val shippingOverdue = PendingGoodsNotifier.isShippingOverdue(goods.shippingDate)
-    // 박스 없이 줄만 두고 아래 얇은 선으로 나눈다. 다중 선택으로 고른 줄만 옅게 칠한다.
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                if (selected == true) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
-            )
-            // 평소에는 상세 팝업을 열고, 다중 선택 중에는 선택을 바꾼다.
-            .clickable(onClick = onClick)
-    ) {
-        Row(
-            modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            if (selected != null) {
-                SelectionMark(selected = selected)
-            }
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-            ) {
-                Image(
-                    painter = rememberAsyncImagePainter(
-                        model = if (encodedPath.isNotEmpty()) encodedPath else null
-                    ),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    // 2차창작은 시리즈를 안 적었을 수 있다.
-                    text = DataTr.series(goods.series, !isFanGoods).ifEmpty { if (isFanGoods) tr(R.string.common_fan) else DataTr.category(goods.category) } +
-                            if (goods.quantity > 1) " ×${goods.quantity}" else "",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = listOf(DataTr.chara(goods.chara), DataTr.category(goods.category, !isFanGoods), DataTr.memo(goods.memo, !isFanGoods))
-                        .filter { it.isNotEmpty() }.joinToString(" - "),
-                    style = AppStyles.textCardSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                // 칩 세 개가 한 줄에 안 들어가는 좁은 화면에서는 다음 줄로 넘긴다.
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    itemVerticalAlignment = Alignment.CenterVertically
-                ) {
-                    PurchaseChip(
-                        icon = Icons.Default.Storefront,
-                        text = goods.purchaseStore.ifEmpty { tr(R.string.pending_filter_no_store) },
-                        filled = goods.purchaseStore.isNotEmpty()
-                    )
-                    PurchaseChip(
-                        icon = Icons.Default.CalendarMonth,
-                        text = goods.purchaseDate.ifEmpty { tr(R.string.pending_filter_no_purchase_date) },
-                        filled = goods.purchaseDate.isNotEmpty()
-                    )
-                    PurchaseChip(
-                        icon = Icons.Default.MoveToInbox,
-                        text = when {
-                            goods.receiveDate.isEmpty() -> tr(R.string.pending_filter_no_receive_date)
-                            overdue -> tr(R.string.pending_overdue_date, goods.receiveDate)
-                            else -> goods.receiveDate
-                        },
-                        filled = goods.receiveDate.isNotEmpty(),
-                        warning = overdue
-                    )
-                    if (shipping) {
-                        PurchaseChip(
-                            icon = Icons.Default.LocalShipping,
-                            text = if (shippingOverdue) tr(R.string.pending_shipping_overdue, goods.shippingDate)
-                            else tr(R.string.pending_shipping_since, goods.shippingDate),
-                            filled = true,
-                            warning = shippingOverdue
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(6.dp))
-                // 줄을 누르면 선택이 바뀌므로, 배송 버튼은 따로 눌리는 작은 버튼으로 둔다.
-                if (shipping) {
-                    TextButton(
-                        onClick = onToggleShipping,
-                        shape = RectangleShape,
-                        contentPadding = PaddingValues(horizontal = 4.dp),
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-                        modifier = Modifier.height(30.dp)
-                    ) {
-                        Text(tr(R.string.detail_cancel_shipping), style = AppStyles.textCardSmall.copy(fontWeight = FontWeight.SemiBold))
-                    }
-                } else {
-                    TextButton(
-                        onClick = onToggleShipping,
-                        shape = RectangleShape,
-                        contentPadding = PaddingValues(horizontal = 4.dp),
-                        modifier = Modifier.height(30.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.LocalShipping,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(tr(R.string.pending_start_shipping), style = AppStyles.textCardSmall.copy(fontWeight = FontWeight.SemiBold))
-                    }
-                }
-            }
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    }
 }
 
 @Composable

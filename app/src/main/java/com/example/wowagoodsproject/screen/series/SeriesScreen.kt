@@ -357,6 +357,7 @@ fun SeriesScreen(
                     if (selection.mode && !isLandscape) BulkStatusButtons(bulk)
                     GoodsListContent(
                         goods = filteredGoods,
+                        scrollResetKey = filterType,
                         isGridMode = isGridMode,
                         gridColumns = gridColumns,
                         onGoodsClick = {
@@ -505,7 +506,7 @@ fun SeriesScreen(
                                                         style = AppStyles.textCardTitle
                                                     )
                                                     Text(
-                                                        text = "${series.seriesDate} / ${DataTr.country(series.seriesCountry)}",
+                                                        text = listOf(series.seriesDate, DataTr.country(series.seriesCountry)).filter { it.isNotBlank() }.joinToString(" · "),
                                                         style = AppStyles.textCardSmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                                     )
@@ -582,7 +583,7 @@ fun SeriesScreen(
                                                         style = AppStyles.textCardTitle
                                                     )
                                                     Text(
-                                                        text = "${series.seriesDate} / ${DataTr.country(series.seriesCountry)}",
+                                                        text = listOf(series.seriesDate, DataTr.country(series.seriesCountry)).filter { it.isNotBlank() }.joinToString(" · "),
                                                         style = AppStyles.textCardSmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                                     )
@@ -638,83 +639,7 @@ private val favoriteFirst: Comparator<CharaEntity> =
     compareByDescending<CharaEntity> { it.charaIsFavorite }
         .thenBy { if (it.charaIsFavorite) it.charaFavoriteOrder else 0 }
 
-/**
- * 시리즈 카드 안의 캐릭터 한 칸: 동그란 사진 + 이름 + (보유/전체).
- * 선호 캐릭터는 칸 전체를 칠하지 않고 사진에 강조색 테두리와 하트 배지를 달고 이름을 강조색으로 쓴다.
- * [horizontal] 이 true 면 사진 오른쪽에 글자를, false 면 사진 아래에 글자를 둔다.
- */
+/** 시리즈 카드 안의 캐릭터 한 칸([CharaChip]): 사진 · 이름 · (보유/전체) */
 @Composable
-private fun SeriesCharaChip(chara: CharaEntity, count: Pair<Int, Int>, horizontal: Boolean) {
-    val favorite = chara.charaIsFavorite
-    val avatar: @Composable () -> Unit = {
-        Box {
-            Image(
-                painter = rememberAsyncImagePainter(model = chara.charaUrl.ifEmpty { null }),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .then(
-                        if (favorite) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                        else Modifier
-                    ),
-                contentScale = ContentScale.Crop
-            )
-            if (favorite) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(18.dp)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Favorite,
-                        contentDescription = tr(R.string.common_favorite_chara),
-                        tint = AppStyles.colorFavorite,
-                        modifier = Modifier.size(11.dp)
-                    )
-                }
-            }
-        }
-    }
-    val texts: @Composable (Alignment.Horizontal) -> Unit = { align ->
-        Column(horizontalAlignment = align) {
-            Text(
-                text = DataTr.chara(chara.charaNm),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = AppStyles.textCardSubtitle,
-                fontWeight = if (favorite) FontWeight.Bold else FontWeight.Normal,
-                color = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = "${count.first}/${count.second}",
-                style = AppStyles.textCardSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-    if (horizontal) {
-        Row(
-            modifier = Modifier.padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            avatar()
-            Spacer(modifier = Modifier.width(8.dp))
-            texts(Alignment.Start)
-        }
-    } else {
-        Column(
-            modifier = Modifier
-                .widthIn(min = 56.dp)
-                .padding(vertical = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            avatar()
-            Spacer(modifier = Modifier.height(4.dp))
-            texts(Alignment.CenterHorizontally)
-        }
-    }
-}
+private fun SeriesCharaChip(chara: CharaEntity, count: Pair<Int, Int>, horizontal: Boolean) =
+    com.example.wowagoodsproject.component.CharaChip(chara.charaNm, chara.charaUrl, chara.charaIsFavorite, count, horizontal)
