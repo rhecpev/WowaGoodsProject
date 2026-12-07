@@ -200,6 +200,25 @@ class LandscapeAppShots {
         }
     }
 
+    /** 가로 2번 모드: 구성품 상세에서 세트를 누르면 [메뉴 | 세트 구성품 | 구성품 상세], 닫으면 [메뉴 | 목록 | 굿즈 상세] */
+    private fun runSet(q: String, p: String) {
+        RuntimeEnvironment.setQualifiers(q)
+        compose.setContent { WowaGoodsProjectTheme { MainScreen() } }
+        settle()
+        tap("공식")
+        check(tap("1.0버전"))
+        check(tap("배지", substring = true)); detailOpen("set_from")
+        shot("${p}_20_component_detail")
+        check(tap("세트A", substring = true, last = true))
+        shot("${p}_21_set_panes")
+        check(tap("카드", substring = true, last = true))
+        shot("${p}_22_set_pick")
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }; settle()
+        shot("${p}_23_set_closed")
+    }
+
+    @Test fun 태블릿_가로_세트() = runSet("w1280dp-h800dp-land", "app_tablet")
+
     /** 비공식 굿즈 등록: 시리즈 · 캐릭터 고르기 */
     private fun runFanAdd(q: String, p: String) {
         RuntimeEnvironment.setQualifiers(q)

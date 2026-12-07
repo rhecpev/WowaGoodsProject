@@ -710,6 +710,8 @@
     <string name="rn_3_5_21">Goods details stayed open after going back in landscape</string>
     <string name="rn_3_5_22">Character and series names of other fandom goods were shown with Wuthering Waves translations</string>
     <string name="rn_3_5_23">Scrolling the date wheel back to the original date didn\'t update it</string>
+    <string name="rn_3_5_24">Goods details now show series, a large category, goods info (characters, price, memo), then purchase info. For planned goods, start shipping right from the button next to the category</string>
+    <string name="rn_3_5_25">On tablets in landscape, opening a set shows its items in place of the list and the item details on the right</string>
     <string name="rn_3_4_01">🔔 Update notice</string>
     <string name="rn_3_4_02">When a new version is on the Play Store, you\'ll hear about it when you open the app and in the 5 AM notification, and can update right away</string>
     <string name="rn_3_4_03">🌙 Theme</string>

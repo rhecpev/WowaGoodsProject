@@ -777,6 +777,8 @@
 "rn_3_5_21": "Goods details stayed open after going back in landscape",
 "rn_3_5_22": "Character and series names of other fandom goods were shown with Wuthering Waves translations",
 "rn_3_5_23": "Scrolling the date wheel back to the original date didn't update it",
+"rn_3_5_24": "Goods details now show series, a large category, goods info (characters, price, memo), then purchase info. For planned goods, start shipping right from the button next to the category",
+"rn_3_5_25": "On tablets in landscape, opening a set shows its items in place of the list and the item details on the right",
 "search_clear": "Clear search",
 "search_no_results_query": "No results for \"%1$s\"",
 "search_start": "Search for goods",

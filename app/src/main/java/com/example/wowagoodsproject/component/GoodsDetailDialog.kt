@@ -396,32 +396,24 @@ private fun DetailBody(
                 modifier = Modifier.size(22.dp)
             )
         }
-        // 캐릭터: 시리즈 카드처럼 사진 + 이름 칸(선호 우선순위 → 이름순, 선호는 테두리·하트)
-        GoodsCharaChips(chara, modifier = Modifier.padding(top = 4.dp), horizontal = false)
-
-        // 세트 구성품이면 어느 세트인지 바로 보이게 캐릭터명 바로 아래에 둔다.
-        // 구역(세트 굿즈 / 구매 정보 / 굿즈 정보) 사이는 넓게 띄우고 각자 강조색 제목을 달아, 선이 이어져 한 덩어리로 보이지 않게 한다.
-        if (setGoods != null) {
-            Spacer(modifier = Modifier.height(SECTION_GAP))
-            SetGoodsSummary(
-                setGoods = setGoods,
-                componentTotal = setComponentTotal,
-                componentGotten = setComponentGotten,
-                onClick = onSetClick
+        // 카테고리를 굿즈 이름처럼 크게. 구매예정이면 오른쪽에 배송 시작/배송 중 네모 단추(목록 단추와 같은 동작)
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = DataTr.category(category, official).ifEmpty { "-" },
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
             )
+            if (purchaseInfo != null && onToggleShipping != null) {
+                Spacer(modifier = Modifier.width(12.dp))
+                ShippingToggleBox(shippingDate = shippingDate, onToggle = onToggleShipping)
+            }
         }
 
-        // 구매예정 굿즈는 구매 정보(배송 포함)를 가장 먼저 보고 고치게 굿즈 정보보다 위에 둔다.
-        if (purchaseInfo != null) {
-            Spacer(modifier = Modifier.height(SECTION_GAP))
-            PurchaseInfoSummary(
-                info = purchaseInfo,
-                onEdit = onEditPurchase,
-                shippingDate = shippingDate,
-                onToggleShipping = onToggleShipping
-            )
-        }
-
+        // 굿즈 정보: 캐릭터 · 가격 · 메모(줄마다 밑줄)
         Spacer(modifier = Modifier.height(SECTION_GAP))
         // '굿즈 정보' 제목 오른쪽 끝에 '정보가 틀려요'(공식 굿즈만)를 작은 회색 글자로 붙인다.
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -450,9 +442,21 @@ private fun DetailBody(
             }
         }
         LinedSection {
-            InfoLine(label = tr(R.string.common_price), value = DataTr.price(price, official).ifEmpty { "-" }, field = CardField.PRICE)
+            // 캐릭터: 이름표 아래에 시리즈 카드처럼 사진 + 이름 칸(선호 우선순위 → 이름순, 선호는 테두리·하트)
+            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CardFieldIcon(CardField.CHARA, 18.dp)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = tr(R.string.common_character),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                GoodsCharaChips(chara, modifier = Modifier.padding(top = 8.dp), horizontal = false)
+            }
             LineDivider()
-            InfoLine(label = tr(R.string.common_category), value = DataTr.category(category, official).ifEmpty { "-" }, field = CardField.CATEGORY)
+            InfoLine(label = tr(R.string.common_price), value = DataTr.price(price, official).ifEmpty { "-" }, field = CardField.PRICE)
             if (memo.isNotEmpty()) {
                 LineDivider()
                 InfoLine(label = tr(R.string.common_memo), value = DataTr.memo(memo, official), field = CardField.MEMO)
@@ -461,6 +465,28 @@ private fun DetailBody(
                 LineDivider()
                 InfoLine(label = tr(R.string.detail_quantity), value = tr(R.string.common_count, quantity), field = CardField.QUANTITY)
             }
+        }
+
+        // 구매예정이면 굿즈 정보 바로 아래에 구매 정보
+        if (purchaseInfo != null) {
+            Spacer(modifier = Modifier.height(SECTION_GAP))
+            PurchaseInfoSummary(
+                info = purchaseInfo,
+                onEdit = onEditPurchase,
+                shippingDate = shippingDate,
+                showShipping = onToggleShipping != null
+            )
+        }
+
+        // 세트 구성품이면 어느 세트인지
+        if (setGoods != null) {
+            Spacer(modifier = Modifier.height(SECTION_GAP))
+            SetGoodsSummary(
+                setGoods = setGoods,
+                componentTotal = setComponentTotal,
+                componentGotten = setComponentGotten,
+                onClick = onSetClick
+            )
         }
 
         Spacer(modifier = Modifier.height(SECTION_GAP))
@@ -593,14 +619,15 @@ private fun QuantityInputDialog(initial: Int, onDismiss: () -> Unit, onConfirm: 
 
 /**
  * 구매예정 굿즈의 구입처/구매일/수령예정일. 오른쪽 위 버튼으로 고친다.
- * [onToggleShipping] 이 있으면 배송 상태 줄과 배송 시작/취소 버튼을 함께 보여 준다.
+ * [showShipping] 이면 배송 상태 줄도 보여 준다(배송 시작 단추는 카테고리 오른쪽 [ShippingToggleBox]).
  */
 @Composable
 private fun PurchaseInfoSummary(
     info: PurchaseInfo,
     onEdit: () -> Unit,
     shippingDate: String = "",
-    onToggleShipping: (() -> Unit)? = null
+    /** 배송 줄(배송 전 / 배송 중 (날짜~))을 보일지. 배송 시작 단추는 카테고리 오른쪽에 있다. */
+    showShipping: Boolean = false
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -618,7 +645,7 @@ private fun PurchaseInfoSummary(
             LineDivider()
             // 수령예정일이 지났거나 배송이 오래 걸리면 목록처럼 빨갛게
             InfoLine(label = tr(R.string.detail_receive_date), value = info.receiveDate.ifEmpty { tr(R.string.detail_undecided) }, field = CardField.RECEIVE_DATE, warning = isReceiveOverdue(info.receiveDate))
-            if (onToggleShipping != null) {
+            if (showShipping) {
                 LineDivider()
                 InfoLine(
                     label = tr(R.string.detail_shipping),
@@ -628,24 +655,38 @@ private fun PurchaseInfoSummary(
                 )
             }
         }
-        if (onToggleShipping != null) {
-            Spacer(modifier = Modifier.height(8.dp))
-            if (shippingDate.isEmpty()) {
-                FilledTonalButton(onClick = onToggleShipping, shape = RectangleShape, modifier = Modifier.fillMaxWidth()) {
-                    Icon(
-                        imageVector = Icons.Default.LocalShipping,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(tr(R.string.detail_start_shipping))
-                }
-            } else {
-                OutlinedButton(onClick = onToggleShipping, shape = RectangleShape, modifier = Modifier.fillMaxWidth()) {
-                    Text(tr(R.string.detail_cancel_shipping))
-                }
-            }
-        }
+    }
+}
+
+/**
+ * 카테고리 오른쪽 네모 단추. 누르면 오늘 배송 시작(→ '배송 중'), 다시 누르면 되돌린다(구매예정 목록 단추와 같은 동작·문구).
+ * 배송이 오래 걸리면 빨갛게.
+ */
+@Composable
+private fun ShippingToggleBox(shippingDate: String, onToggle: () -> Unit) {
+    val shipping = shippingDate.isNotEmpty()
+    val color = when {
+        shipping && com.example.wowagoodsproject.PendingGoodsNotifier.isShippingOverdue(shippingDate) -> MaterialTheme.colorScheme.error
+        shipping -> com.example.wowagoodsproject.ui.theme.AppStyles.colorPending
+        else -> MaterialTheme.colorScheme.primary
+    }
+    OutlinedButton(
+        onClick = onToggle,
+        shape = RectangleShape,
+        border = androidx.compose.foundation.BorderStroke(1.dp, color),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = if (shipping) color.copy(alpha = 0.10f) else androidx.compose.ui.graphics.Color.Transparent,
+            contentColor = color
+        ),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+    ) {
+        Icon(Icons.Default.LocalShipping, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            tr(if (shipping) R.string.pending_filter_shipping else R.string.pending_start_shipping),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
 

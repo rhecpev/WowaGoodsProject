@@ -47,6 +47,7 @@ import java.io.File
  *
  * [onSavePendingInfo]/[onBulkSavePending] 을 넘기면 '구매예정'을 고를 때 구매 정보 입력 다이얼로그를 먼저 띄운다.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun SetGoodsDetailDialog(
     setGoods: GoodsEntity,
@@ -146,6 +147,83 @@ fun SetGoodsDetailDialog(
                 onBulkSavePending(edit.applyTo(common))
             }
         )
+    }
+
+    // 가로 2번 모드(메뉴 | 목록 | 상세): 창을 띄우지 않고 [메뉴 | 세트 구성품 | 구성품 상세] 로 바꾼다.
+    // 가운데 칸은 목록 자리를 덮고, 오른쪽 칸에는 고른 구성품 상세를 굿즈 상세 위에 올린다(닫으면 원래 상세로 돌아간다).
+    val inPanes = MiddlePane(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SetInfoHeader(
+                    setGoods = setGoods,
+                    componentTotal = components.size,
+                    componentGotten = gottenCount,
+                    onImageClick = { fullImage = it },
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Default.Close, contentDescription = tr(R.string.common_close))
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Spacer(modifier = Modifier.height(12.dp))
+            ComponentList(
+                components = sortedComponents,
+                selectedId = currentComponent?.goodsId,
+                highlightChara = highlightChara,
+                highlightCategory = highlightCategory,
+                onSelect = { selectedComponent = if (selectedComponent?.goodsId == it.goodsId) null else it },
+                onChangeStatus = onChangeStatus,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = tr(R.string.set_bulk_change),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 6.dp)
+            )
+            BulkStatusButtons(components = components, onSelect = onBulkChange)
+        }
+    }
+    if (inPanes) {
+        // 오른쪽 칸은 단일 굿즈 상세와 똑같은 창(같은 부품)으로 고른 구성품을 보여 준다.
+        // 닫기·뒤로 가기는 세트 전체를 닫는다(가운데 칸도 함께, 아래 깔린 원래 굿즈 상세로 돌아간다).
+        val comp = currentComponent
+        if (comp != null) {
+            GoodsDetailDialog(
+                itemKey = goodsIdentity(comp),
+                imgPath = comp.imgPath,
+                series = comp.series,
+                chara = comp.chara,
+                category = comp.category,
+                price = comp.price,
+                isGotten = comp.isGotten,
+                isPending = comp.status == GoodsStatus.PENDING,
+                memo = comp.goodsMemo,
+                onDismiss = onDismiss,
+                onToggleGotten = { onToggleGotten(comp) },
+                onSetPending = { onSetPending(comp) },
+                onDelete = {},
+                showDelete = false,
+                purchaseInfo = comp.purchaseInfo,
+                onSavePendingInfo = onSavePendingInfo?.let { save -> { info -> save(comp, info) } },
+                quantity = comp.quantity
+            )
+        } else {
+            AdaptiveSheet(onDismiss = onDismiss, panelCloseButton = true) {
+                SelectHint(large = true)
+            }
+        }
+        return
     }
 
     // 화면을 돌리면 아래에 깔린 굿즈 상세가 시트 ↔ 오른쪽 패널로 바뀌며 창을 새로 만들어 이 창 위로 올라온다

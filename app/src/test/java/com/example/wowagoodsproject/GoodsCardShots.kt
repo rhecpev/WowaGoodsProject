@@ -84,7 +84,10 @@ class GoodsCardShots {
     @Test fun setDialogTablet() = setDialog("set_dialog_tablet", "w1280dp-h800dp-land", selected = true)
 
     /** 굿즈 상세: 시리즈명 크기, 캐릭터 칩(이름은 사진 아래), 구매 정보·굿즈 정보 줄 아이콘 */
-    @Test fun detailDialog() {
+    @Test fun detailDialog() = detailShot("detail_dialog", shippingDate = "")
+    @Test fun detailDialogShipping() = detailShot("detail_dialog_shipping", shippingDate = "2026-12-05")
+
+    private fun detailShot(name: String, shippingDate: String) {
         RuntimeEnvironment.setQualifiers("w400dp-h860dp-port")
         compose.setContent {
             WowaGoodsProjectTheme(theme = AppTheme.LIGHT) {
@@ -94,6 +97,7 @@ class GoodsCardShots {
                         imgPath = "", series = "2.5버전 굿즈", chara = "에이메스,치사,카르티시아", category = "아크릴 스탠드", price = "15,000원",
                         isGotten = false, isPending = true, memo = "생일",
                         purchaseInfo = com.example.wowagoodsproject.component.PurchaseInfo("애니메이트", "2026-12-01", "2026-12-20"),
+                        shippingDate = shippingDate, onToggleShipping = {}, onSavePendingInfo = {},
                         onDismiss = {}, onToggleGotten = {}, onSetPending = {}, onDelete = {}
                     )
                 }
@@ -104,7 +108,7 @@ class GoodsCardShots {
         val view = window.decorView
         val bmp = Bitmap.createBitmap(view.width.coerceAtLeast(1), view.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         compose.runOnUiThread { view.draw(Canvas(bmp)) }
-        File("build/layout-shots").apply { mkdirs() }.let { File(it, "detail_dialog.png") }.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File("build/layout-shots").apply { mkdirs() }.let { File(it, "$name.png") }.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     /** 시리즈별 묶음 목록을 시리즈 중간까지 내렸을 때 시리즈 머리말이 맨 위에 고정되는지 */

@@ -28,6 +28,8 @@ rn_3_5_20 | 🛠 고친 점 | 🛠 Fixes | 🛠 修正点 | 🛠 修复
 rn_3_5_21 | 가로 화면에서 뒤로 가기를 눌러도 굿즈 상세가 남아 있던 문제 | Goods details stayed open after going back in landscape | 横画面で戻ってもグッズ詳細が残っていた問題 | 横屏返回后周边详情仍未关闭的问题
 rn_3_5_22 | 다른 장르 굿즈의 캐릭터·시리즈 이름이 명조 번역으로 바뀌어 보이던 문제 | Character and series names of other fandom goods were shown with Wuthering Waves translations | ほかのジャンルのグッズのキャラ・シリーズ名が鳴潮の翻訳で表示されていた問題 | 其他圈子周边的角色和系列名称被显示为鸣潮译名的问题
 rn_3_5_23 | 날짜 휠을 돌렸다가 원래 날짜로 되돌리면 날짜가 바뀌지 않던 문제 | Scrolling the date wheel back to the original date didn't update it | 日付ホイールを元の日付に戻すと反映されなかった問題 | 将日期滚轮滚回原日期时未能更新的问题
+rn_3_5_24 | 굿즈 상세가 시리즈 · 큰 카테고리 · 굿즈 정보(캐릭터·가격·메모) · 구매 정보 순서로 바뀌고, 구매예정이면 카테고리 옆 단추로 바로 배송을 시작해요 | Goods details now show series, a large category, goods info (characters, price, memo), then purchase info. For planned goods, start shipping right from the button next to the category | グッズ詳細がシリーズ・大きなカテゴリ・グッズ情報（キャラ・価格・メモ）・購入情報の順になり、購入予定ならカテゴリ横のボタンからすぐ発送を開始できます | 周边详情改为系列 · 大字类别 · 周边信息（角色、价格、备注）· 购买信息的顺序，待购周边可直接用类别旁的按钮开始发货
+rn_3_5_25 | 태블릿 가로 화면에서 세트를 열면 목록 자리에 구성품이, 오른쪽에 구성품 상세가 나와요 | On tablets in landscape, opening a set shows its items in place of the list and the item details on the right | タブレットの横画面でセットを開くと、一覧の場所に構成品、右側に構成品の詳細が表示されます | 在平板横屏打开套装时，列表位置显示组成品，右侧显示组成品详情
 
 rn_3_4_01 | 🔔 업데이트 알림 | 🔔 Update notice | 🔔 アップデートのお知らせ | 🔔 更新提醒
 rn_3_4_02 | 플레이 스토어에 새 버전이 올라오면 앱을 열 때와 오전 5시 알림으로 알려 주고, 바로 업데이트할 수 있어요 | When a new version is on the Play Store, you'll hear about it when you open the app and in the 5 AM notification, and can update right away | Play ストアに新しいバージョンが出ると、アプリを開いたときと午前5時の通知でお知らせし、すぐにアップデートできます | Play 商店有新版本时，会在打开应用时和早上5点的通知中提示，并可立即更新

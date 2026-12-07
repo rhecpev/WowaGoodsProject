@@ -480,7 +480,11 @@ fun MainScreen(
                 BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxHeight()) {
                     val leftClass = widthSizeClassOf(if (sidePane.isOpen) maxWidth / 2 else maxWidth)
                     Row(modifier = Modifier.fillMaxSize()) {
-                        navHost(Modifier.weight(1f).fillMaxHeight(), leftClass)
+                        // 세트 구성품처럼 목록 자리를 바꾸는 가운데 칸은 왼쪽 화면 위에 겹쳐 그린다
+                        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                            navHost(Modifier.fillMaxSize(), leftClass)
+                            com.example.wowagoodsproject.component.MiddlePaneHost(sidePane, Modifier.matchParentSize())
+                        }
                         val paneAnim = com.example.wowagoodsproject.component.SIDE_PANE_ANIM_MS
                         androidx.compose.animation.AnimatedVisibility(
                             visible = sidePane.isOpen,

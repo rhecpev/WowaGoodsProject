@@ -710,6 +710,8 @@
     <string name="rn_3_5_21">横屏返回后周边详情仍未关闭的问题</string>
     <string name="rn_3_5_22">其他圈子周边的角色和系列名称被显示为鸣潮译名的问题</string>
     <string name="rn_3_5_23">将日期滚轮滚回原日期时未能更新的问题</string>
+    <string name="rn_3_5_24">周边详情改为系列 · 大字类别 · 周边信息（角色、价格、备注）· 购买信息的顺序，待购周边可直接用类别旁的按钮开始发货</string>
+    <string name="rn_3_5_25">在平板横屏打开套装时，列表位置显示组成品，右侧显示组成品详情</string>
     <string name="rn_3_4_01">🔔 更新提醒</string>
     <string name="rn_3_4_02">Play 商店有新版本时，会在打开应用时和早上5点的通知中提示，并可立即更新</string>
     <string name="rn_3_4_03">🌙 主题</string>

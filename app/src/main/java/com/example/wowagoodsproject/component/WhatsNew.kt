@@ -71,7 +71,7 @@ object ReleaseNotes {
             ),
             ReleaseSection(
                 tr(R.string.rn_3_5_14),
-                items = listOf(tr(R.string.rn_3_5_15), tr(R.string.rn_3_5_16), tr(R.string.rn_3_5_17))
+                items = listOf(tr(R.string.rn_3_5_24), tr(R.string.rn_3_5_25), tr(R.string.rn_3_5_15), tr(R.string.rn_3_5_16), tr(R.string.rn_3_5_17))
             ),
             ReleaseSection(
                 tr(R.string.rn_3_5_18),

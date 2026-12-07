@@ -99,10 +99,19 @@ class SidePaneEntry internal constructor(
     internal val content: State<@Composable ColumnScope.() -> Unit>
 )
 
+/** 2번 모드에서 왼쪽 화면(목록 자리)을 덮는 가운데 칸 하나(세트 구성품 목록) */
+class MiddlePaneEntry internal constructor(
+    internal val id: Long,
+    internal val onDismiss: State<() -> Unit>,
+    internal val content: State<@Composable () -> Unit>
+)
+
 /** 2번 모드의 오른쪽 칸. 맨 나중에 연 창이 맨 위 */
 @Stable
 class SidePaneState internal constructor(internal val rootView: android.view.View) {
     internal val entries: SnapshotStateList<SidePaneEntry> = mutableStateListOf()
+    /** 왼쪽 화면을 덮는 가운데 칸들. 맨 나중 것이 맨 위 */
+    internal val middle: SnapshotStateList<MiddlePaneEntry> = mutableStateListOf()
     private var nextId = 0L
     val isOpen: Boolean get() = entries.isNotEmpty()
 
@@ -114,8 +123,12 @@ class SidePaneState internal constructor(internal val rootView: android.view.Vie
     fun closeAllNow() {
         if (!isOpen) return
         closeInstantly = true
+        middle.toList().asReversed().forEach { it.onDismiss.value() }
         entries.toList().asReversed().forEach { it.onDismiss.value() }
     }
+    internal fun pushMiddle(onDismiss: State<() -> Unit>, content: State<@Composable () -> Unit>): MiddlePaneEntry =
+        MiddlePaneEntry(nextId++, onDismiss, content).also { middle.add(it) }
+    internal fun removeMiddle(entry: MiddlePaneEntry) { middle.remove(entry) }
     internal fun push(
         onDismiss: State<() -> Unit>, closeButton: State<Boolean>, color: State<Color>, content: State<@Composable ColumnScope.() -> Unit>
     ): SidePaneEntry {
@@ -186,6 +199,36 @@ fun SidePaneHost(state: SidePaneState, modifier: Modifier = Modifier) {
                     }
                 }
             )
+        }
+    }
+}
+
+/**
+ * 2번 모드(메뉴 | 목록 | 오른쪽 칸)에서 목록 자리를 덮는 가운데 칸을 연다(메뉴 | [content] | 오른쪽 칸).
+ * 2번 모드가 아니면 아무것도 하지 않고 false 를 돌려준다(부르는 쪽이 원래 창을 띄운다).
+ * 뒤로 가기는 받지 않는다: 함께 여는 오른쪽 칸 창이 닫기를 맡는다.
+ */
+@Composable
+fun MiddlePane(onDismiss: () -> Unit, content: @Composable () -> Unit): Boolean {
+    val host = LocalSidePane.current
+    val sameWindow = host != null && LocalView.current.rootView === host.rootView
+    if (!isSidePanel() || host == null || !sameWindow || LocalInSidePane.current) return false
+    val dismiss = rememberUpdatedState(onDismiss)
+    val body = rememberUpdatedState(content)
+    DisposableEffect(host) {
+        val entry = host.pushMiddle(dismiss, body)
+        onDispose { host.removeMiddle(entry) }
+    }
+    return true
+}
+
+/** 앱 틀이 왼쪽 화면 위에 겹쳐 그리는 가운데 칸 */
+@Composable
+fun MiddlePaneHost(state: SidePaneState, modifier: Modifier = Modifier) {
+    val top = state.middle.lastOrNull() ?: return
+    key(top.id) {
+        Surface(shape = RectangleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = modifier) {
+            CompositionLocalProvider(LocalInSidePane provides true) { top.content.value() }
         }
     }
 }
