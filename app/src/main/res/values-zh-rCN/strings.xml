@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- i18n/gen_strings.py 가 i18n/strings*.txt 에서 만든 파일. 직접 고치지 말 것. -->
 <resources>
+    <string name="app_name">wuwa周边坞</string>
     <string name="language_title">语言</string>
     <string name="language_system">跟随系统</string>
     <string name="common_filter">筛选</string>
@@ -64,7 +65,10 @@
     <string name="mypage_version_checking">正在检查新版本...</string>
     <string name="mypage_version_new">新版本 v%1$s 已发布</string>
     <string name="mypage_version_play">通过 Play 商店更新</string>
+    <string name="mypage_version_new_play">新版本已发布，点击更新</string>
     <string name="mypage_guide">使用指南</string>
+    <string name="mypage_report">反馈错误或周边</string>
+    <string name="mypage_report_desc">告诉我们应用错误或缺失、有误的周边</string>
     <string name="guide_prompt_title">欢迎!</string>
     <string name="guide_prompt_body">使用指南介绍了界面、整理周边、待购与提醒以及备份方法。现在看看吗?\n\n之后也可以在 我的 → 应用信息 → 使用指南 中查看。</string>
     <string name="guide_prompt_open">查看指南</string>
@@ -72,6 +76,9 @@
     <string name="mypage_version_latest">已是最新版本</string>
     <string name="mypage_release_notes">更新内容</string>
     <string name="mypage_theme">主题</string>
+    <string name="mypage_theme_power_save">省电模式时使用深色主题</string>
+    <string name="mypage_theme_power_save_desc">保留所选主题，仅在省电模式期间切换为深色</string>
+    <string name="mypage_theme_power_save_active">当前处于省电模式，正在使用深色主题</string>
     <string name="mypage_group_user_data">用户数据</string>
     <string name="mypage_group_app_info">应用信息</string>
     <string name="mypage_app_notice">粉丝制作的非营利非官方应用。游戏名称、角色、图片等游戏相关权利归库洛游戏所有。</string>
@@ -143,10 +150,27 @@
     <string name="appupd_channel_desc">有新版本时通知你</string>
     <string name="appupd_notif_title">新版本 %1$s 已发布</string>
     <string name="appupd_notif_text">点击下载并安装（当前 v%1$s）</string>
+    <string name="appupd_notif_text_migrate">点击查看如何迁移到新应用（当前 v%1$s）</string>
+    <string name="appupd_notif_text_page">点击通过 Play 商店或下载页面更新（当前 v%1$s）</string>
+    <string name="appupd_notif_title_play">新版本已发布</string>
+    <string name="appupd_notif_text_play">点击通过 Play 商店更新（当前 v%1$s）</string>
     <string name="appupd_available">有可用更新</string>
     <string name="appupd_will_install">将下载并打开安装界面。</string>
     <string name="appupd_use_release_page">请从发布页面下载此版本。</string>
     <string name="appupd_release_page">发布页面</string>
+    <string name="appupd_via_play">请在 Play 商店更新。会直接覆盖安装当前应用。</string>
+    <string name="appupd_play_inapp">Play 商店已发布新版本。点击「更新」即可下载安装，之后应用会重新打开。</string>
+    <string name="appupd_open_play">Play 商店</string>
+    <string name="migrate_title">请迁移到新应用</string>
+    <string name="migrate_text">此应用将不再更新。今后 Play 商店和 GitHub 会发布同一个新应用，无论从哪里安装都能继续更新。\n\n1. 安装新应用。\n2. 在此处点「迁移数据」，拥有记录和照片会转到新应用。\n3. 新应用导入完成后，即可卸载此应用。</string>
+    <string name="migrate_installed">新应用已安装。请点「迁移数据」。</string>
+    <string name="migrate_not_installed">尚未安装新应用。请先点「获取新应用」安装。</string>
+    <string name="migrate_get_app">获取新应用</string>
+    <string name="migrate_transfer">迁移数据</string>
+    <string name="migrate_exporting">正在准备数据</string>
+    <string name="migrate_sent">新应用导入完成后，即可卸载此应用</string>
+    <string name="migrate_failed">无法迁移数据：%1$s</string>
+    <string name="migrate_new_app_outdated">新应用版本过旧。请更新到最新版本后重试</string>
     <string name="appupd_later">稍后</string>
     <string name="appupd_downloading">正在下载 %1$s</string>
     <string name="appupd_need_permission">需要安装权限</string>
@@ -192,6 +216,7 @@
     <string name="detail_quantity">数量</string>
     <string name="detail_edit_this">编辑此周边</string>
     <string name="detail_delete_this">删除此周边</string>
+    <string name="detail_report_wrong">报告信息有误</string>
     <string name="detail_quantity_minus">减少数量</string>
     <string name="detail_quantity_plus">增加数量</string>
     <string name="detail_quantity_input">输入数量</string>
@@ -644,6 +669,20 @@
     <string name="whatsnew_after">本版本</string>
     <string name="whatsnew_after_desc">本版本界面</string>
     <string name="whatsnew_before_desc">之前版本界面</string>
+    <string name="rn_3_4_01">🔔 更新提醒</string>
+    <string name="rn_3_4_02">Play 商店有新版本时，会在打开应用时和早上5点的通知中提示，并可立即更新</string>
+    <string name="rn_3_4_03">🌙 主题</string>
+    <string name="rn_3_4_04">在我的页面的主题中开启“省电模式时使用深色主题”，仅在省电模式期间切换为深色主题</string>
+    <string name="rn_3_4_05">📮 反馈</string>
+    <string name="rn_3_4_06">可通过我的页面应用信息中的“反馈错误或周边”告诉我们应用错误或缺失的周边，也可通过周边详情底部的“报告信息有误”反馈该周边的错误信息</string>
+    <string name="rn_3_3_01">📱 界面</string>
+    <string name="rn_3_3_02">应用名称改为「wuwa周边坞」</string>
+    <string name="rn_3_3_03">横屏筛选中，标签移到上方，所选内容不再被截断</string>
+    <string name="rn_3_3_04">较长的名称在标签页和列表中最多显示两行</string>
+    <string name="rn_3_3_05">修复了向上拖动周边详情时界面抖动的问题</string>
+    <string name="rn_3_3_06">🔄 更新 · 迁移</string>
+    <string name="rn_3_3_07">从 GitHub 安装的应用有新版本时，也会引导到 Play 商店或发布页面</string>
+    <string name="rn_3_3_08">可以导入从旧版 GitHub 应用通过「迁移数据」发送的拥有记录和照片</string>
     <string name="rn_3_2_01">🌐 多语言</string>
     <string name="rn_3_2_02">支持韩语、英语、日语和简体中文。我的 → 语言</string>
     <string name="rn_3_2_03">官方周边的角色、系列、种类和价格也会以所选语言显示</string>

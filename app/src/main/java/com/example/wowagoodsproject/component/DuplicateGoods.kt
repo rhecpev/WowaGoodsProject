@@ -104,7 +104,7 @@ private fun DuplicateGoodsCard(g: GoodsItem) {
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 DetailLine(tr(R.string.common_series), DataTr.series(g.series, false).ifBlank { tr(R.string.common_unclassified) })
-                DetailLine(tr(R.string.common_character), charaNames(g.chara).joinToString(", ") { DataTr.chara(it) })
+                DetailLine(tr(R.string.common_character), charaNames(g.chara).joinToString(com.example.wowagoodsproject.i18n.DataTr.CHARA_SEPARATOR) { DataTr.chara(it) })
                 DetailLine(tr(R.string.common_category), DataTr.category(g.category, false))
                 DetailLine(tr(R.string.common_price), DataTr.price(g.price, false))
                 DetailLine(tr(R.string.common_memo), DataTr.memo(g.memo, false))

@@ -200,6 +200,13 @@ fun AdaptiveSheet(
         ModalBottomSheet(
             onDismissRequest = onDismiss,
             sheetState = sheetState,
+            // 시트가 상태바 뒤까지 올라가지 않게 위쪽을 상태바 아래로 고정한다.
+            // 기본값은 시트가 화면 맨 위까지 올라가고, 맨 위에 가까워질수록 안쪽 위 여백(상태바 높이)이 생긴다.
+            // 긴 시트(화면을 꽉 채우는 상세)는 여백 → 시트 높이 → 펼친 위치 → 여백이 서로 바뀌며,
+            // 사진을 누른 채 위로 끌면 손가락 아래 내용이 움직여 시트가 위아래로 계속 오갔다.
+            // 바깥에서 띄우면 위 여백이 위치와 상관없이 늘 같아 이 고리가 생기지 않는다.
+            modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
+            contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom) },
             dragHandle = dragHandle,
             // 앱 전체에서 둥근 박스를 걷어내는 흐름에 맞춰 시트 위 모서리도 각지게 둔다.
             shape = RectangleShape,

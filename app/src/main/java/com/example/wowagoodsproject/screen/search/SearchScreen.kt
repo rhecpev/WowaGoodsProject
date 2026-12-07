@@ -480,21 +480,37 @@ internal fun FilterPicker(
 ) {
     val selected = value != null
     // 검색창과 같은 밑줄형: 박스 없이 '이름  값 ▾' 한 줄과 아래 밑줄. 고르면 값과 밑줄이 강조색이 된다.
-    Column(modifier = modifier.clickable(onClick = onClick)) {
+    // 가로 화면의 왼쪽 열(140dp)처럼 좁으면 이름표를 위에 작게 두고 값은 아래 한 줄을 다 쓴다
+    // (한 줄에 두면 "カテゴリー"·"Category" 와 지우기 버튼이 자리를 차지해 고른 값이 "P…" 로 잘렸다).
+    BoxWithConstraints(modifier = modifier) {
+    val narrow = maxWidth < 150.dp // 가로 화면 열은 140dp, 세로 화면 휴대폰(360dp~)의 버튼은 156dp 이상
+    Column(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        if (narrow) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 4.dp, top = 6.dp)
+            )
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp)
+                .height(if (narrow) 40.dp else 48.dp)
                 .padding(start = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1
-            )
-            Spacer(modifier = Modifier.width(8.dp))
+            if (!narrow) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            }
             Text(
                 text = value?.let { DataTr.any(it) } ?: tr(R.string.common_all),
                 style = MaterialTheme.typography.bodyLarge,
@@ -526,6 +542,7 @@ internal fun FilterPicker(
             thickness = if (selected) 2.dp else 1.dp,
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
         )
+    }
     }
 }
 

@@ -36,6 +36,12 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
 import com.example.wowagoodsproject.ui.theme.AppStyles
+import com.google.android.play.core.appupdate.AppUpdateInfo
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.appupdate.AppUpdateOptions
+import com.google.android.play.core.install.model.AppUpdateType
+import com.google.android.play.core.install.model.UpdateAvailability
+import com.google.android.play.core.ktx.requestAppUpdateInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,11 +65,26 @@ import java.net.URL
  * 릴리즈에 APK 가 없으면 예전처럼 릴리즈 페이지를 연다.
  * 업데이트 APK 는 기기에 깔린 앱과 같은 키로 서명돼 있어야 덮어 설치된다.
  *
- * 플레이 빌드([selfUpdate] = false)는 이 모든 것을 하지 않는다. 업데이트는 플레이 스토어가 맡고(플레이 정책),
- * '현재 버전'을 누르면 플레이 스토어의 이 앱 페이지를 연다.
+ * 플레이 빌드([selfUpdate] = false, com.wuwagoods.app)는 플레이에도, 깃허브 릴리즈에도(플레이가 서명한 범용 APK) 같은 파일로 나간다.
+ * 스스로 받아 설치하지 않는다(플레이 정책). 어디서 깔았느냐에 따라 업데이트 길을 고른다([Route]).
+ *  1. 플레이 스토어로 깔았으면: 깃허브는 보지 않고 플레이 인앱 업데이트로 플레이에 새 버전이 있는지 확인한다([checkPlay]).
+ *     있으면 같은 '새 버전' 창을 띄우고, '업데이트'를 누르면 플레이의 업데이트 화면이 앱 위에 떠 받아 설치한다
+ *     (자동 업데이트를 꺼 둔 사용자도 알게 된다). 버전 이름은 플레이가 알려 주지 않아 보이지 않는다.
+ *  2. 깃허브 APK 로 깔았고 기기에 플레이 스토어가 있고 앱이 스토어에 공개돼 있으면: 새 버전을 알리고 스토어 페이지로 보낸다
+ *     (서명이 같아 플레이가 그대로 덮어 업데이트한다).
+ *  3. 그 밖에는: 새 버전을 알리고 깃허브 릴리즈 페이지를 연다. 받아서 설치하는 것은 사용자가 한다.
+ *
+ * 옛 깃허브판(github 빌드, com.example.wowagoodsproject)은 마지막 버전이다. 새 버전이 나오면 업데이트 대신
+ * '새 앱으로 옮기기'([State.Migrate])를 띄운다: 새 앱 받기(스토어가 되면 스토어, 아니면 릴리즈 APK 를 받아 설치) →
+ * 데이터 옮기기(백업 zip 을 만들어 새 앱의 불러오기 확인 창으로 바로 넘긴다).
  */
 object AppUpdater {
 
+    /** 앞으로 쓰는 앱(플레이·깃허브 공통). 옛 깃허브판이 옮겨 갈 곳. */
+    const val NEW_PACKAGE = "com.wuwagoods.app"
+    private const val PLAY_STORE_PACKAGE = "com.android.vending"
+    /** 옛 깃허브판이 새 앱에 백업 zip 을 넘길 때 쓰는 동작(새 앱 MainActivity 가 받는다) */
+    const val ACTION_IMPORT_BACKUP = "com.wuwagoods.action.IMPORT_BACKUP"
     private const val RELEASE_API = "https://api.github.com/repos/rhecpev/WowaGoodsProject/releases/latest"
     const val RELEASE_PAGE = "https://github.com/rhecpev/WowaGoodsProject/releases/latest"
     internal const val CHANNEL_ID = "app_update"
@@ -80,11 +101,28 @@ object AppUpdater {
         val display: String get() = "v" + versionOf(tag)
     }
 
+    /** 새 버전을 어디로 받는지 */
+    enum class Route {
+        /** 앱이 받아 설치 화면까지 띄운다(옛 깃허브판) */
+        INSTALL,
+        /** 플레이 스토어 페이지를 연다 */
+        PLAY,
+        /** 깃허브 릴리즈 페이지를 연다 */
+        PAGE
+    }
+
     sealed interface State {
         data object Idle : State
         data object Checking : State
         /** 새 버전이 있다(받을지 묻는다) */
-        data class Available(val release: Release) : State
+        data class Available(val release: Release, val route: Route = Route.INSTALL, val playInfo: AppUpdateInfo? = null) : State
+        /**
+         * 옛 깃허브판: 새 앱으로 옮겨 달라고 안내한다. [playListed] 면 새 앱을 플레이 스토어에서 받고,
+         * 아니면 [release] 의 APK 를 받아 설치한다.
+         */
+        data class Migrate(val release: Release, val playListed: Boolean) : State
+        /** 옛 깃허브판: 새 앱에 넘길 백업 zip 을 만드는 중 */
+        data class Exporting(val fraction: Float) : State
         data class Downloading(val release: Release, val fraction: Float) : State
         /** 받았는데 '출처를 알 수 없는 앱 설치' 허용이 필요하다 */
         data class NeedPermission(val release: Release, val file: File) : State
@@ -94,12 +132,142 @@ object AppUpdater {
         data class Failed(val release: Release?, val message: String, val file: File? = null) : State
     }
 
-    /** 이 빌드가 깃허브 릴리즈로 스스로 업데이트하는지(github 빌드 true, play 빌드 false). */
+    /** 이 빌드가 깃허브 릴리즈로 스스로 업데이트하는지(옛 깃허브판 true, play 빌드 false). */
     val selfUpdate: Boolean get() = BuildConfig.SELF_UPDATE
 
-    /** 플레이 스토어의 이 앱 페이지를 연다. 플레이 스토어 앱을 못 열면 웹 페이지로 연다. */
-    fun openStorePage(context: Context) {
-        val id = context.packageName
+    /** 플레이 스토어로 설치했는지. 그러면 플레이가 업데이트를 맡으니 앱은 새 버전을 확인하지 않는다. */
+    fun installedFromPlay(context: Context): Boolean = runCatching {
+        val pm = context.packageManager
+        val installer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) pm.getInstallSourceInfo(context.packageName).installingPackageName
+        else @Suppress("DEPRECATION") pm.getInstallerPackageName(context.packageName)
+        installer == PLAY_STORE_PACKAGE
+    }.getOrDefault(false)
+
+    /** 깃허브 릴리즈로 새 버전을 확인하는지. 플레이로 깐 플레이 빌드만 확인하지 않는다. */
+    val checksRelease: Boolean by lazy { selfUpdate || !installedFromPlay(App.appContext) }
+
+    /** 플레이로 깐 앱: 플레이에 올라온 새 버전(없으면 null). 마이페이지 '현재 버전' 줄이 본다. */
+    private val _playUpdate = MutableStateFlow<AppUpdateInfo?>(null)
+    val playUpdate: StateFlow<AppUpdateInfo?> = _playUpdate
+
+    /**
+     * 플레이에 이 앱의 새 버전이 있는지 플레이 스토어에 묻는다(플레이로 깐 앱만 답을 받는다).
+     * 플레이 업데이트 화면이 도중에 멈춘 것(DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS)도 새 버전으로 본다.
+     * 확인하지 못하면(플레이 스토어 없음·인터넷 등) null.
+     */
+    suspend fun checkPlay(context: Context): AppUpdateInfo? {
+        val info = try {
+            AppUpdateManagerFactory.create(context.applicationContext).requestAppUpdateInfo()
+        } catch (e: CancellationException) {
+            throw e // 멈추는 중이면 '새 버전 없음'으로 이어 가지 않는다
+        } catch (e: Exception) {
+            null
+        }
+        val available = info?.takeIf {
+            it.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE ||
+                it.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS
+        }
+        _playUpdate.value = available
+        return available
+    }
+
+    /** 플레이 새 버전 안내 창 상태. 버전 이름은 플레이가 주지 않아 비워 둔다(창이 버전 줄을 감춘다). */
+    private fun playState(info: AppUpdateInfo): State =
+        State.Available(Release(tag = "", notes = "", apkUrl = null, apkName = "", apkSize = -1L), Route.PLAY, playInfo = info)
+
+    /** 앱을 켤 때: 플레이에 새 버전이 있으면 안내 창을 띄운다(이번 실행에서 '나중에'로 닫은 버전은 다시 묻지 않는다). */
+    suspend fun offerPlay(context: Context) {
+        if (checksRelease) return
+        val info = checkPlay(context) ?: return
+        val key = "play:${info.availableVersionCode()}"
+        if (key == offeredTag || alreadyOffered(context, key)) return
+        if (_state.value is State.Idle) {
+            offeredTag = key
+            markOffered(context, key)
+            _state.value = playState(info)
+        }
+    }
+
+    /**
+     * 플레이 업데이트 화면을 앱 위에 띄운다(전체 화면: 받기 → 설치 → 앱 다시 시작). 플레이가 이 방식을 허락하지 않거나
+     * 띄우지 못하면 플레이 스토어의 앱 페이지를 연다.
+     */
+    fun startPlayUpdate(activityContext: Context, info: AppUpdateInfo) {
+        val activity = activityContext.findActivity()
+        val appContext = activityContext.applicationContext
+        val started = activity != null && info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE) && runCatching {
+            AppUpdateManagerFactory.create(activity.applicationContext)
+                .startUpdateFlow(info, activity, AppUpdateOptions.defaultOptions(AppUpdateType.IMMEDIATE))
+                // 띄운 뒤에 실패해도(이미 쓴 info, 플레이 내부 오류) 스토어 페이지로 넘긴다. 사용자가 닫은 것은 실패가 아니다.
+                .addOnFailureListener { openStorePage(appContext) }
+            true
+        }.getOrDefault(false)
+        if (!started) openStorePage(activityContext)
+    }
+
+    private fun Context.findActivity(): android.app.Activity? {
+        var c: Context? = this
+        while (c is android.content.ContextWrapper) {
+            if (c is android.app.Activity) return c
+            c = c.baseContext
+        }
+        return null
+    }
+
+    /** 기기에 플레이 스토어가 있고 켜져 있는지 */
+    fun playStoreUsable(context: Context): Boolean = runCatching {
+        context.packageManager.getApplicationInfo(PLAY_STORE_PACKAGE, 0).enabled
+    }.getOrDefault(false)
+
+    /** 새 앱이 이 기기에 깔려 있는지(옛 깃허브판이 '데이터 옮기기'를 보일지 정한다) */
+    fun newAppInstalled(context: Context): Boolean = runCatching {
+        context.packageManager.getPackageInfo(NEW_PACKAGE, 0); true
+    }.getOrDefault(false)
+
+    /**
+     * 앱이 플레이 스토어에 공개돼 있는지. 비공개 테스트 중에는 스토어 웹 페이지가 404 라 테스터가 아니면 못 받는다.
+     * 확인하지 못하면(인터넷 등) false 로 보고 깃허브로 보낸다.
+     */
+    suspend fun listedOnPlay(packageName: String = NEW_PACKAGE): Boolean {
+        // 앱을 켜 둔 동안은 한 번 확인한 값을 쓴다. 구글 접속이 느린 곳에서 시작 창이 매번 늦어지지 않게 시간도 짧게 둔다.
+        listedCache[packageName]?.let { return it }
+        val listed = withContext(Dispatchers.IO) {
+            runCatching {
+                val conn = (URL("https://play.google.com/store/apps/details?id=$packageName&hl=en").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 4_000; readTimeout = 4_000; instanceFollowRedirects = true
+                }
+                try { conn.responseCode == 200 } finally { conn.disconnect() }
+            }.getOrDefault(false)
+        }
+        listedCache[packageName] = listed
+        return listed
+    }
+    private val listedCache = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+    /** 새 버전을 어디로 받을지(플레이 빌드를 깃허브 APK 로 깐 경우) */
+    private suspend fun routeFor(context: Context): Route = when {
+        selfUpdate -> Route.INSTALL
+        playStoreUsable(context) && listedOnPlay(context.packageName) -> Route.PLAY
+        else -> Route.PAGE
+    }
+
+    /** 새 버전 [r] 을 알리는 창 상태. 옛 깃허브판은 업데이트 대신 새 앱으로 옮기기를 안내한다. */
+    private suspend fun stateFor(context: Context, r: Release): State =
+        if (selfUpdate) State.Migrate(r, playListed = playStoreUsable(context) && listedOnPlay(NEW_PACKAGE))
+        else State.Available(r, routeFor(context))
+
+    /** 화면에 돌아올 때마다 바뀐다. 옮기기 창이 새 앱 설치 여부를 다시 보게 한다. */
+    private val _resumeTick = MutableStateFlow(0)
+    val resumeTick: StateFlow<Int> = _resumeTick
+    fun onResume() {
+        awaitingReturn = false
+        _resumeTick.value++
+    }
+    /** 데이터를 새 앱으로 넘기고 아직 이 앱으로 돌아오지 않았는지 */
+    @Volatile private var awaitingReturn = false
+
+    /** 플레이 스토어의 앱 페이지([id], 기본은 이 앱)를 연다. 플레이 스토어 앱을 못 열면 웹 페이지로 연다. */
+    fun openStorePage(context: Context, id: String = context.packageName) {
         val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$id"))
             .setPackage("com.android.vending")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -163,9 +331,18 @@ object AppUpdater {
     fun checkNow(activityContext: Context, toastIfLatest: Boolean = true, onChecked: (String) -> Unit = {}) {
         // 앱 수명 scope 에서 쓰므로 액티비티를 붙잡지 않게 앱 context 로 토스트를 띄운다.
         val context = activityContext.applicationContext
-        // 플레이 빌드는 플레이 스토어가 업데이트를 맡는다.
-        if (!selfUpdate) {
-            openStorePage(context)
+        // 플레이로 깐 플레이 빌드는 깃허브 대신 플레이에 묻는다. 새 버전이면 안내 창, 아니면(확인 못 함 포함) 스토어 페이지.
+        if (!checksRelease) {
+            if (_state.value !is State.Idle && _state.value !is State.Failed) return
+            _state.value = State.Checking
+            scope.launch {
+                val info = checkPlay(context)
+                if (info != null) _state.value = playState(info)
+                else {
+                    _state.value = State.Idle
+                    openStorePage(context)
+                }
+            }
             return
         }
         // 이미 창이 떠 있으면(받을지 묻는 중·설치 허용 안내 등) 다시 확인해 덮어쓰지 않는다. 실패 창에서는 다시 확인해도 된다.
@@ -177,7 +354,7 @@ object AppUpdater {
                 val r = UpdateManager.refreshAppUpdate()
                 offeredTag = r.tag
                 onChecked(r.tag)
-                if (r.isNewer) _state.value = State.Available(r)
+                if (r.isNewer) _state.value = stateFor(context, r)
                 else {
                     _state.value = State.Idle
                     if (toastIfLatest) Toast.makeText(context, tr(R.string.appupd_latest_toast, BuildConfig.VERSION_NAME), Toast.LENGTH_SHORT).show()
@@ -197,12 +374,32 @@ object AppUpdater {
     /** 이번 실행에서 이미 안내한 버전. '나중에'로 닫으면 화면이 다시 만들어져도 그날은 다시 묻지 않는다. */
     private var offeredTag: String? = null
 
-    fun offer(release: Release) {
-        if (!selfUpdate) return
+    /**
+     * 앱을 켤 때 새 버전 창은 버전마다 한 번만 띄운다(매번 뜨면 귀찮다). 그 뒤로는 마이페이지 '현재 버전' 줄의
+     * '업데이트' 표시와 '현재 버전'을 눌렀을 때만 보인다. 옛 깃허브판의 '새 앱으로 옮기기'는 옮겨야 하므로 매번 띄운다.
+     */
+    private const val PREF_OFFERED = "app_update_offered_version"
+
+    private fun alreadyOffered(context: Context, key: String): Boolean =
+        context.getSharedPreferences("wowa_prefs", Context.MODE_PRIVATE).getString(PREF_OFFERED, null) == key
+
+    private fun markOffered(context: Context, key: String) {
+        context.getSharedPreferences("wowa_prefs", Context.MODE_PRIVATE).edit().putString(PREF_OFFERED, key).apply()
+    }
+
+    suspend fun offer(release: Release) {
+        if (!checksRelease) return
         if (release.tag == offeredTag) return
+        if (!selfUpdate && alreadyOffered(App.appContext, release.tag)) return
         if (_state.value is State.Idle && release.isNewer) {
             offeredTag = release.tag
-            _state.value = State.Available(release)
+            val next = stateFor(App.appContext, release)
+            // 스토어 공개 여부를 확인하는 사이 다른 창이 떴으면 덮어쓰지 않는다.
+            // '안내함' 기록은 창을 실제로 띄웠을 때만 남긴다(못 띄웠으면 다음에 앱을 켤 때 다시 안내).
+            if (_state.value is State.Idle) {
+                _state.value = next
+                if (!selfUpdate) markOffered(App.appContext, release.tag)
+            }
         }
     }
 
@@ -326,7 +523,54 @@ object AppUpdater {
             .setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
-        _state.value = State.Idle
+        // 옛 깃허브판이 받는 것은 새 앱이다. 설치하고 돌아오면 바로 '데이터 옮기기'를 누를 수 있게 옮기기 창을 다시 둔다.
+        _state.value = if (selfUpdate) State.Migrate(release, playListed = false) else State.Idle
+    }
+
+    /**
+     * 옛 깃허브판 → 새 앱: 전체 백업 zip 을 앱 캐시에 만들어 새 앱의 불러오기 확인 창으로 바로 넘긴다.
+     * 새 앱이 무엇이 바뀌는지 보여 주고, 사용자가 고른 것만 불러온다(평소 불러오기와 같다).
+     */
+    fun transferData(activityContext: Context) {
+        val context = activityContext.applicationContext
+        if (_state.value is State.Exporting) return
+        // 새 앱으로 넘긴 뒤 이 앱으로 돌아오기 전까지는 다시 보내지 않는다(새 앱이 아직 앞 파일을 읽고 있다).
+        if (awaitingReturn) return
+        // 새 앱이 깔려 있어도 옮기기를 받는 기능이 없는 예전 버전(플레이 3.2 등)이면 보내지 않고 업데이트부터 안내한다.
+        // 받는 쪽 필터가 content 주소를 요구하니 가짜 content 주소로 찾는다(주소 없이 type 만 주면 맞지 않는다).
+        val probe = Intent(ACTION_IMPORT_BACKUP).setPackage(NEW_PACKAGE)
+            .setDataAndType(Uri.parse("content://${context.packageName}.provider/probe.zip"), "application/zip")
+        if (context.packageManager.resolveActivity(probe, 0) == null) {
+            Toast.makeText(context, tr(R.string.migrate_new_app_outdated), Toast.LENGTH_LONG).show()
+            return
+        }
+        val back = _state.value
+        _state.value = State.Exporting(0f)
+        job?.cancel()
+        job = scope.launch {
+            try {
+                val dir = File(context.cacheDir, "migrate").apply { mkdirs() }
+                // 지난번에 만든 파일은 새 앱이 이미 다 읽었다.
+                dir.listFiles()?.forEach { it.delete() }
+                val zip = File(dir, "wuwa_transfer_${System.currentTimeMillis()}.zip")
+                com.example.wowagoodsproject.screen.mypage.BackupZip.write(zip, { f -> _state.value = State.Exporting(f) })
+                val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", zip)
+                val intent = Intent(ACTION_IMPORT_BACKUP)
+                    .setPackage(NEW_PACKAGE)
+                    .setDataAndType(uri, "application/zip")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(intent)
+                awaitingReturn = true
+                _state.value = State.Idle
+                Toast.makeText(context, tr(R.string.migrate_sent), Toast.LENGTH_LONG).show()
+            } catch (e: CancellationException) {
+                _state.value = back
+                throw e
+            } catch (e: Exception) {
+                _state.value = back
+                Toast.makeText(context, tr(R.string.migrate_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     /** [url] 을 [target] 에 받는다. 다 받은 뒤에야 이름을 바꿔, 반쯤 받은 파일을 완성본으로 착각하지 않게 한다. */
@@ -374,7 +618,10 @@ object AppUpdater {
         // 받는 중에 액티비티만 다시 만들어진 경우(다크 모드·언어 변경 등) 쓰고 있는 .part 를 지우면 안 된다.
         if (_state.value is State.Downloading) return
         val dir = File(context.cacheDir, "update")
+        // 옛 깃허브판이 받는 것은 새 앱(다른 패키지)이라 설치해도 '지난 버전'이 되지 않는다. 새 앱이 깔렸으면 다 지운다.
+        val newAppDone = selfUpdate && newAppInstalled(context)
         dir.listFiles()?.forEach { f ->
+            if (newAppDone && !f.name.endsWith(".part")) { f.delete(); return@forEach }
             val version = f.name.removePrefix("wowa_").removeSuffix(".apk").removeSuffix(".part")
             if (f.name.endsWith(".part") || !isNewerVersion(version, BuildConfig.VERSION_NAME)) f.delete()
         }
@@ -384,7 +631,17 @@ object AppUpdater {
     // 알림 권한은 위에서 PendingGoodsNotifier.hasPermission 으로 확인하고, notify 는 runCatching 으로 감싼다.
     @SuppressLint("MissingPermission")
     suspend fun notifyIfNew(context: Context) {
-        if (!selfUpdate) return
+        val prefs = context.getSharedPreferences("wowa_prefs", Context.MODE_PRIVATE)
+        // 플레이로 깐 앱은 플레이에 묻는다. 버전 이름을 모르니 버전 코드로 한 번만 알린다.
+        // 알림을 누르면 앱이 다시 확인해 플레이 업데이트 창을 띄운다(MainActivity → checkNow).
+        if (!checksRelease) {
+            val info = checkPlay(context) ?: return
+            val key = "play:${info.availableVersionCode()}"
+            if (prefs.getString(PREF_NOTIFIED, null) == key) return
+            if (!PendingGoodsNotifier.hasPermission(context)) return
+            postNotification(context, prefs, key, tr(R.string.appupd_notif_title_play), tr(R.string.appupd_notif_text_play, BuildConfig.VERSION_NAME))
+            return
+        }
         val r = try {
             fetchLatest()
         } catch (e: CancellationException) {
@@ -393,9 +650,18 @@ object AppUpdater {
             return
         }
         if (!r.isNewer) return
-        val prefs = context.getSharedPreferences("wowa_prefs", Context.MODE_PRIVATE)
         if (prefs.getString(PREF_NOTIFIED, null) == r.tag) return
         if (!PendingGoodsNotifier.hasPermission(context)) return
+        // 옛 깃허브판은 새 앱으로 옮기기 안내, 깃허브 APK 로 깐 플레이판은 스토어·다운로드 페이지로 보낸다.
+        val text = when {
+            selfUpdate -> tr(R.string.appupd_notif_text_migrate, BuildConfig.VERSION_NAME)
+            else -> tr(R.string.appupd_notif_text_page, BuildConfig.VERSION_NAME)
+        }
+        postNotification(context, prefs, r.tag, tr(R.string.appupd_notif_title, r.display), text)
+    }
+
+    /** 새 버전 알림을 띄우고, 띄웠으면 [key] 를 알린 버전으로 적는다(같은 버전은 한 번만). */
+    private fun postNotification(context: Context, prefs: android.content.SharedPreferences, key: String, title: String, text: String) {
         ensureChannel(context)
         val open = PendingIntent.getActivity(
             context, NOTIFICATION_ID, OpenTarget.intentFor(context, OpenTarget.AppUpdate),
@@ -403,14 +669,14 @@ object AppUpdater {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(tr(R.string.appupd_notif_title, r.display))
-            .setContentText(tr(R.string.appupd_notif_text, BuildConfig.VERSION_NAME))
+            .setContentTitle(title)
+            .setContentText(text)
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
         // 띄우지 못했으면 다음 날 다시 알리도록 기록하지 않는다.
         runCatching { NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification) }
-            .onSuccess { prefs.edit().putString(PREF_NOTIFIED, r.tag).apply() }
+            .onSuccess { prefs.edit().putString(PREF_NOTIFIED, key).apply() }
     }
 
     /** 새 버전 알림 채널을 지금 언어 이름으로 등록한다(이미 있으면 이름·설명만 바뀐다). */
@@ -429,7 +695,56 @@ fun AppUpdateDialogs() {
     val context = LocalContext.current
     val state by AppUpdater.state.collectAsState()
     when (val s = state) {
-        is AppUpdater.State.Available -> AlertDialog(
+        is AppUpdater.State.Available -> if (s.route != AppUpdater.Route.INSTALL) {
+            // 플레이 빌드를 깃허브 APK 로 깐 경우: 앱이 받지 않고 스토어나 릴리즈 페이지로 보낸다.
+            val toPlay = s.route == AppUpdater.Route.PLAY
+            AlertDialog(
+                shape = RectangleShape,
+                onDismissRequest = { AppUpdater.dismiss() },
+                title = { Text(tr(R.string.appupd_available)) },
+                text = {
+                    Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                        // 플레이가 알려 준 새 버전은 버전 이름을 모른다(줄을 감춘다).
+                        if (s.playInfo == null) {
+                            Text("v${BuildConfig.VERSION_NAME} → ${s.release.display}")
+                            Spacer(modifier = Modifier.height(AppStyles.paddingSmall))
+                        }
+                        Text(
+                            when {
+                                s.playInfo != null -> tr(R.string.appupd_play_inapp)
+                                toPlay -> tr(R.string.appupd_via_play)
+                                else -> tr(R.string.appupd_use_release_page)
+                            },
+                            style = AppStyles.textCardSmall
+                        )
+                        if (s.release.notes.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(AppStyles.paddingSmall))
+                            Text(s.release.notes.trim(), style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val info = s.playInfo
+                        when {
+                            info != null -> AppUpdater.startPlayUpdate(context, info)
+                            toPlay -> AppUpdater.openStorePage(context)
+                            else -> AppUpdater.openReleasePage(context)
+                        }
+                        AppUpdater.dismiss()
+                    }) {
+                        Text(
+                            when {
+                                s.playInfo != null -> tr(R.string.common_update)
+                                toPlay -> tr(R.string.appupd_open_play)
+                                else -> tr(R.string.appupd_release_page)
+                            }
+                        )
+                    }
+                },
+                dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { Text(tr(R.string.appupd_later)) } }
+            )
+        } else AlertDialog(
             shape = RectangleShape,
             onDismissRequest = { AppUpdater.dismiss() },
             title = { Text(tr(R.string.appupd_available)) },
@@ -453,6 +768,50 @@ fun AppUpdateDialogs() {
                 }
             },
             dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { Text(tr(R.string.appupd_later)) } }
+        )
+        is AppUpdater.State.Migrate -> {
+            // 새 앱을 깔고 돌아오면(화면 복귀) 다시 확인해 '데이터 옮기기'로 바꾼다.
+            val tick by AppUpdater.resumeTick.collectAsState()
+            val installed = androidx.compose.runtime.remember(tick, s) { AppUpdater.newAppInstalled(context) }
+            AlertDialog(
+                shape = RectangleShape,
+                onDismissRequest = { AppUpdater.dismiss() },
+                title = { Text(tr(R.string.migrate_title)) },
+                text = {
+                    Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                        Text(tr(R.string.migrate_text))
+                        Spacer(modifier = Modifier.height(AppStyles.paddingSmall))
+                        Text(
+                            if (installed) tr(R.string.migrate_installed) else tr(R.string.migrate_not_installed),
+                            style = AppStyles.textCardSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        when {
+                            installed -> AppUpdater.transferData(context)
+                            s.playListed -> AppUpdater.openStorePage(context, AppUpdater.NEW_PACKAGE)
+                            else -> AppUpdater.downloadAndInstall(context, s.release)
+                        }
+                    }) { Text(if (installed) tr(R.string.migrate_transfer) else tr(R.string.migrate_get_app)) }
+                },
+                dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { Text(tr(R.string.appupd_later)) } }
+            )
+        }
+        is AppUpdater.State.Exporting -> AlertDialog(
+            shape = RectangleShape,
+            onDismissRequest = {},
+            title = { Text(tr(R.string.migrate_exporting)) },
+            text = {
+                Column {
+                    LinearProgressIndicator(progress = { s.fraction }, modifier = Modifier.fillMaxWidth())
+                    Spacer(modifier = Modifier.height(AppStyles.paddingSmall))
+                    Text("${(s.fraction * 100).toInt()}%", style = AppStyles.textCardSmall)
+                }
+            },
+            confirmButton = {}
         )
         is AppUpdater.State.Downloading -> AlertDialog(
             shape = RectangleShape,

@@ -15,6 +15,7 @@ detail_goods_info | 굿즈 정보 | Goods info | グッズ情報 | 周边信息
 detail_quantity | 수량 | Quantity | 数量 | 数量
 detail_edit_this | 이 굿즈 수정 | Edit this item | このグッズを編集 | 编辑此周边
 detail_delete_this | 이 굿즈 삭제 | Delete this item | このグッズを削除 | 删除此周边
+detail_report_wrong | 정보가 틀려요 | Report wrong info | 情報の誤りを報告 | 报告信息有误
 detail_quantity_minus | 수량 줄이기 | Decrease quantity | 数量を減らす | 减少数量
 detail_quantity_plus | 수량 늘리기 | Increase quantity | 数量を増やす | 增加数量
 detail_quantity_input | 수량 입력 | Enter quantity | 数量を入力 | 输入数量

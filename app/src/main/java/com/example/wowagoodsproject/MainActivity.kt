@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         AppUpdater.inForeground = true
+        AppUpdater.onResume()
     }
 
     override fun onPause() {
@@ -103,7 +104,13 @@ class MainActivity : ComponentActivity() {
                 if (resolved != App.getThemeMode()) App.setThemeMode(resolved)
                 mutableIntStateOf(resolved)
             }
-            val appTheme = AppTheme.fromId(themeMode)
+            // '절전 모드일 때 다크 테마'를 켜 두면 절전 모드인 동안만 다크로 그린다(고른 테마는 그대로 저장).
+            remember { com.example.wowagoodsproject.ui.theme.PowerSaveDark.load(context) }
+            val darkOnPowerSave by com.example.wowagoodsproject.ui.theme.PowerSaveDark.enabled.collectAsState()
+            val powerSave by com.example.wowagoodsproject.ui.theme.rememberPowerSaveMode()
+            val appTheme = com.example.wowagoodsproject.ui.theme.PowerSaveDark.apply(
+                AppTheme.fromId(themeMode), darkOnPowerSave, powerSave
+            )
 
             WowaGoodsProjectTheme(theme = appTheme) {
                 var isReady by remember { mutableStateOf(false) }
@@ -144,6 +151,8 @@ class MainActivity : ComponentActivity() {
                         isReady = true
                         // 새 버전이면 APK 주소까지 읽어 둔 것으로 받을지 묻는다.
                         UpdateManager.checkAppUpdate()?.let { AppUpdater.offer(it) }
+                        // 플레이로 깐 앱은 깃허브 대신 플레이에 새 버전을 묻는다.
+                        AppUpdater.offerPlay(context)
                         appUpdateChecked = true
                     }
                 }

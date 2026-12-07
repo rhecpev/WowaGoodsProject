@@ -252,7 +252,8 @@ fun BetrayGoodsBrowser(
                 picked.filter { it.shippingDate.isEmpty() }.forEach { viewModel.setShipping(it, d) }
                 selection.clear()
                 Toast.makeText(context, tr(R.string.mypage_shipping_marked), Toast.LENGTH_SHORT).show()
-            }
+            },
+            onSetStatus = { status -> bulk.onApply(status, null) }
         )
         SidePanelLayout(
             sidePanel = isLandscape,

@@ -537,7 +537,7 @@ internal fun StepGoodsForm(
                                         GoodsStep.SERIES -> series.ifEmpty { DataTr.series(UNCATEGORIZED) }
                                         GoodsStep.CATEGORY -> DataTr.category(category, false).ifBlank { tr(R.string.required_input) }
                                         GoodsStep.PRICE -> DataTr.price(price, false).ifBlank { tr(R.string.required_input) }
-                                        GoodsStep.CHARA -> charas.joinToString(", ") { DataTr.chara(it) }
+                                        GoodsStep.CHARA -> charas.joinToString(com.example.wowagoodsproject.i18n.DataTr.CHARA_SEPARATOR) { DataTr.chara(it) }
                                         GoodsStep.MEMO -> memo
                                         GoodsStep.STATUS -> when (status) {
                                             GoodsStatus.GOTTEN -> tr(R.string.dup_status_gotten_n, quantity)

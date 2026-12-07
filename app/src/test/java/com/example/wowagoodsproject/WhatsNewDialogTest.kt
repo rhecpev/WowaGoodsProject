@@ -10,6 +10,7 @@ import com.example.wowagoodsproject.component.ReleaseNotes
 import com.example.wowagoodsproject.component.WhatsNewDialog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,6 +25,12 @@ class WhatsNewDialogTest {
 
     @get:Rule
     val compose = createComposeRule()
+
+    // 변경점 문구는 앱 context 로 번역한다. 다른 테스트가 먼저 채워 두지 않아도 돌게 직접 둔다.
+    @Before
+    fun setUp() {
+        App.appContext = RuntimeEnvironment.getApplication()
+    }
 
     private fun runPaging(qualifiers: String) {
         RuntimeEnvironment.setQualifiers(qualifiers)
@@ -40,7 +47,8 @@ class WhatsNewDialogTest {
             compose.onNodeWithText("다음").performClick()
             compose.waitForIdle()
         }
-        compose.onNodeWithText("${sections.size} / ${sections.size}").assertIsDisplayed()
+        // 한 페이지뿐이면 쪽 번호를 감춘다(WhatsNewDialog)
+        if (sections.size > 1) compose.onNodeWithText("${sections.size} / ${sections.size}").assertIsDisplayed()
         compose.onNodeWithText("확인").performClick()
         assertTrue(dismissed)
     }

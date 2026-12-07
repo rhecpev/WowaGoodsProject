@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Feedback
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -126,6 +127,7 @@ fun GoodsDetailDialog(
         { q -> shownQuantity = q; save(q) }
     }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     val onSelectStatus: (GoodsStatus) -> Unit = { target ->
         if (target == GoodsStatus.PENDING && onSavePendingInfo != null) {
@@ -230,6 +232,10 @@ fun GoodsDetailDialog(
                 showDelete = showDelete && !readOnly,
                 onDeleteClick = { showDeleteConfirm = true },
                 onEditClick = if (readOnly) null else onEdit?.let { e -> { onDismiss(); e() } },
+                // 공식 굿즈만: 그 굿즈 정보를 채운 제보 폼을 연다(직접 적은 굿즈는 사용자가 고치면 된다).
+                onReportClick = if (readOnly || !official) null else {
+                    { ReportForm.openForGoods(context, series, chara, category, price, imgPath) }
+                },
                 onSeriesClick = onSeriesClick,
                 readOnly = readOnly,
                 statusChange = statusChange,
@@ -238,7 +244,8 @@ fun GoodsDetailDialog(
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .nestedScroll(keepSheet)
-                    .verticalScroll(androidx.compose.runtime.key(identity) { rememberScrollState() })
+                    // 끝에서 더 끌 때 내용이 늘어나는 효과(오버스크롤)를 끈다. 시트 안에서는 시트와 같이 출렁여 움찔거려 보인다.
+                    .verticalScroll(androidx.compose.runtime.key(identity) { rememberScrollState() }, overscrollEffect = null)
             )
         }
     }
@@ -287,13 +294,17 @@ internal class KeepSheetWhileScrollingConnection : NestedScrollConnection {
 
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
         if (consumed.y != 0f) contentScrolled = true
-        return if (contentScrolled) available else Offset.Zero
+        // 위로 끄는 남은 움직임(available.y < 0)은 시트에 넘기지 않는다. 시트는 이미 끝까지 올라와 있어
+        // 더 올라갈 데가 없는데, 넘기면 시트가 제자리에서 움찔거린다.
+        return if (contentScrolled || available.y < 0f) available else Offset.Zero
     }
 
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
         val scrolled = contentScrolled
         contentScrolled = false
-        return if (scrolled) available else Velocity.Zero
+        // 위로 튕긴 남은 속도도 시트에 넘기지 않는다. 넘기면 끝까지 올라온 시트가 그 속도로 위로 튀었다가
+        // 돌아오며 움찔거린다(시트 정착 애니메이션이 스프링이라 속도만큼 넘쳐 나간다).
+        return if (scrolled || available.y < 0f) available else Velocity.Zero
     }
 }
 
@@ -351,6 +362,7 @@ private fun DetailBody(
     onDeleteClick: () -> Unit,
     onEditClick: (() -> Unit)?,
     onSeriesClick: (String) -> Unit,
+    onReportClick: (() -> Unit)? = null,
     readOnly: Boolean = false,
     statusChange: Pair<GoodsStatus?, GoodsStatus?>? = null,
     beforeQuantity: Int = quantity,
@@ -412,7 +424,32 @@ private fun DetailBody(
         }
 
         Spacer(modifier = Modifier.height(SECTION_GAP))
-        SectionTitle(tr(R.string.detail_goods_info))
+        // '굿즈 정보' 제목 오른쪽 끝에 '정보가 틀려요'(공식 굿즈만)를 작은 회색 글자로 붙인다.
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            SectionTitle(tr(R.string.detail_goods_info), modifier = Modifier.weight(1f))
+            if (onReportClick != null) {
+                Row(
+                    modifier = Modifier
+                        .padding(bottom = 6.dp)
+                        .clickable(onClick = onReportClick)
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Feedback,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        tr(R.string.detail_report_wrong),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
         LinedSection {
             InfoLine(label = tr(R.string.common_price), value = DataTr.price(price, official).ifEmpty { "-" })
             LineDivider()

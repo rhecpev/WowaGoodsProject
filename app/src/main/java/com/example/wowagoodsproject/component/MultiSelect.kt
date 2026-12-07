@@ -196,7 +196,7 @@ fun BulkStatusBar(
 
 /** 박스 없는 동작 버튼: 색 글자만 있고 누르는 영역은 칸 전체. 잠기면 흐리게 보인다. */
 @Composable
-private fun LineActionButton(
+internal fun LineActionButton(
     label: String,
     color: Color,
     enabled: Boolean,

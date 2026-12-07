@@ -79,8 +79,6 @@ def main() -> int:
         out = ['<?xml version="1.0" encoding="utf-8"?>',
                "<!-- i18n/gen_strings.py 가 i18n/strings*.txt 에서 만든 파일. 직접 고치지 말 것. -->",
                "<resources>"]
-        if folder == "values":
-            out.append('    <string name="app_name" translatable="false">WuwaGoods</string>')
         for key in order:
             if key in web_only:
                 continue
@@ -93,7 +91,7 @@ def main() -> int:
         # 영어는 values/(기본)와 values-en/ 둘 다 쓴다. 앱이 영어를 입혔을 때 영어 전용 폴더가 없으면
         # 기기 언어로 넘어가는 롬이 있다(레노버 중국 내수 롬은 중국어가 나왔다).
         for target in ([folder, "values-en"] if folder == "values" else [folder]):
-            lines = out if target == folder else [l for l in out if 'name="app_name"' not in l]
+            lines = out
             os.makedirs(os.path.join(RES, target), exist_ok=True)
             with open(os.path.join(RES, target, "strings.xml"), "w", encoding="utf-8", newline="\n") as f:
                 f.write("\n".join(lines) + "\n")

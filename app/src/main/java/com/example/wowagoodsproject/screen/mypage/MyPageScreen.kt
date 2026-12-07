@@ -48,6 +48,8 @@ import androidx.compose.material.icons.filled.Diversity3
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.BatterySaver
+import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.History
@@ -151,6 +153,8 @@ fun MyPageScreen(
     val showFilterDialog by viewModel.showFilterDialog.collectAsState()
     val selectedGoods by detailViewModel.selectedGoods.collectAsState()
     val latestVersion by viewModel.latestVersion.collectAsState()
+    // 플레이로 깐 앱: 플레이에 올라온 새 버전(앱을 켤 때·'현재 버전'을 누를 때 확인한다)
+    val playUpdate by com.example.wowagoodsproject.AppUpdater.playUpdate.collectAsState()
     val isImporting by viewModel.isImporting.collectAsState()
     val importProgress by viewModel.importProgress.collectAsState()
     val isExporting by viewModel.isExporting.collectAsState()
@@ -760,14 +764,16 @@ fun MyPageScreen(
             }
             val versionRow: @Composable () -> Unit = {
                 val latest = latestVersion
-                val selfUpdate = com.example.wowagoodsproject.AppUpdater.selfUpdate
-                val hasNewVersion = selfUpdate && latest != null && isNewerVersion(latest, BuildConfig.VERSION_NAME)
+                // 플레이로 깐 플레이 빌드만 새 버전을 확인하지 않는다(플레이가 업데이트를 맡는다).
+                val checksRelease = com.example.wowagoodsproject.AppUpdater.checksRelease
+                val hasNewVersion = if (checksRelease) latest != null && isNewerVersion(latest, BuildConfig.VERSION_NAME)
+                else playUpdate != null
                 SettingsRow(
                     icon = Icons.Default.Info,
                     title = tr(R.string.mypage_version, BuildConfig.VERSION_NAME),
                     subtitle = when {
-                        // 플레이 빌드: 누르면 플레이 스토어 페이지가 열린다.
-                        !selfUpdate -> tr(R.string.mypage_version_play)
+                        // 플레이로 깐 앱: 플레이에 새 버전이 있으면 알리고(누르면 업데이트 창), 없으면 플레이가 업데이트한다고만 적는다.
+                        !checksRelease -> if (hasNewVersion) tr(R.string.mypage_version_new_play) else tr(R.string.mypage_version_play)
                         latest == null -> tr(R.string.mypage_version_checking)
                         hasNewVersion -> tr(R.string.mypage_version_new, latest.trim().removePrefix("v").removePrefix("V"))
                         else -> tr(R.string.mypage_version_latest)
@@ -836,6 +842,25 @@ fun MyPageScreen(
                             }
                         }
                     }
+                    // 절전 모드일 때 다크 테마: 고른 테마는 그대로 두고 절전 모드인 동안만 다크로 그린다.
+                    run {
+                        val darkOnPowerSave by com.example.wowagoodsproject.ui.theme.PowerSaveDark.enabled.collectAsState()
+                        val powerSave by com.example.wowagoodsproject.ui.theme.rememberPowerSaveMode()
+                        val toggle = { com.example.wowagoodsproject.ui.theme.PowerSaveDark.set(context, !darkOnPowerSave) }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        SettingsRow(
+                            icon = Icons.Default.BatterySaver,
+                            title = tr(R.string.mypage_theme_power_save),
+                            subtitle = if (darkOnPowerSave && powerSave && !AppTheme.fromId(selectedThemeMode).isDark)
+                                tr(R.string.mypage_theme_power_save_active)
+                            else tr(R.string.mypage_theme_power_save_desc),
+                            showChevron = false,
+                            onClick = toggle,
+                            trailing = {
+                                Switch(checked = darkOnPowerSave, onCheckedChange = { toggle() })
+                            }
+                        )
+                    }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
             }
@@ -844,8 +869,9 @@ fun MyPageScreen(
             val appInfoBlock: @Composable () -> Unit = {
                 var expanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
                 val latest = latestVersion
-                val hasNewVersion = com.example.wowagoodsproject.AppUpdater.selfUpdate &&
+                val hasNewVersion = if (com.example.wowagoodsproject.AppUpdater.checksRelease)
                     latest != null && isNewerVersion(latest, BuildConfig.VERSION_NAME)
+                else playUpdate != null
                 // 펼칠 때 늘어나는 만큼 화면이 따라 내려가게 한다(앱 정보는 맨 아래라 펼친 내용이 화면 밖에 생긴다).
                 val bringIntoView = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
                 val followScope = rememberCoroutineScope()
@@ -906,6 +932,14 @@ fun MyPageScreen(
                             versionRow()
                             SettingsDivider()
                             guideRow()
+                            SettingsDivider()
+                            // 오류·굿즈 제보: 앱 버전과 기기 정보를 미리 채운 구글 폼을 연다.
+                            SettingsRow(
+                                icon = Icons.Default.Feedback,
+                                title = tr(R.string.mypage_report),
+                                subtitle = tr(R.string.mypage_report_desc),
+                                onClick = { com.example.wowagoodsproject.component.ReportForm.open(context) }
+                            )
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             Spacer(modifier = Modifier.height(8.dp))
                             AppNotice()
@@ -1015,6 +1049,13 @@ fun MyPageScreen(
                         selectedPendingOfficialIds = emptySet()
                         selectedPendingFanIds = emptySet()
                         Toast.makeText(context, tr(R.string.mypage_shipping_marked), Toast.LENGTH_SHORT).show()
+                    },
+                    onSetStatus = { official, fan, status ->
+                        if (official.isNotEmpty()) viewModel.applyOfficialStatus(official, status)
+                        if (fan.isNotEmpty()) viewModel.applyFanStatus(fan, status)
+                        selectedPendingOfficialIds = emptySet()
+                        selectedPendingFanIds = emptySet()
+                        Toast.makeText(context, bulkStatusMessage(official.size + fan.size, status), Toast.LENGTH_SHORT).show()
                     }
                 )
                 // 가로 화면에서는 구매 정보 필터를 왼쪽 세로 줄로 옮겨 목록이 쓸 높이를 넓힌다.

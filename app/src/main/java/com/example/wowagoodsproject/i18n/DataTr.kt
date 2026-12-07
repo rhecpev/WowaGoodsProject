@@ -141,16 +141,17 @@ object DataTr {
     }
 
     /** 캐릭터 이름. "감심,카멜리아" 처럼 여러 명이면 한 명씩 바꾼다. */
-    fun chara(value: String): String {
-        val t = current() ?: return value
-        return charaIn(t, value)
-    }
+    fun chara(value: String): String = charaIn(current(), value)
 
-    private fun charaIn(t: Table, value: String): String {
+    /** 화면에 여러 캐릭터를 늘어놓을 때 쓰는 구분자. 저장값은 그대로 쉼표다. */
+    const val CHARA_SEPARATOR = " · "
+
+    private fun charaIn(t: Table?, value: String): String {
         if (value.isEmpty()) return value
-        t.chara[value]?.let { return it }
+        t?.chara?.get(value)?.let { return it }
         if (!value.contains(',')) return value
-        return value.split(',').joinToString(", ") { name -> t.chara[name.trim()] ?: name.trim() }
+        return value.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+            .joinToString(CHARA_SEPARATOR) { name -> t?.chara?.get(name) ?: name }
     }
 
     private val VERSION_SERIES = Regex("""^([\d.~&]+)버전$""")

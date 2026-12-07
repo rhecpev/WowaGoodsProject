@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /**
@@ -256,10 +257,13 @@ fun LineTab(
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             color = labelColor,
-            maxLines = 1
+            // 세로 줄(가로 화면, 폭 124dp)에서는 "No purchase date" 같은 긴 이름이 개수를 밀어내지 않게 줄을 바꾼다
+            maxLines = if (vertical) 2 else 1,
+            overflow = TextOverflow.Ellipsis,
+            // 세로 줄에서는 이름이 남는 폭을 모두 쓰고, 개수는 오른쪽 끝에 붙는다
+            modifier = if (vertical) Modifier.weight(1f) else Modifier
         )
         if (count != null) {
-            if (vertical) Spacer(modifier = Modifier.weight(1f))
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = "$count",

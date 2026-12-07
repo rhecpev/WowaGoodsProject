@@ -231,6 +231,10 @@ fun MainScreen(
         val target = openTarget ?: return@LaunchedEffect
         if (target is OpenTarget.News) {
             if (navController.currentDestination?.route != "news") openNews()
+        } else if (target is OpenTarget.ImportBackup) {
+            // 옛 깃허브판이 넘겨 준 백업: 마이페이지로 가서 평소 불러오기처럼 무엇이 바뀌는지 보여 주고 고른 것만 불러온다.
+            navigateToTab(BottomNavItem.MyPage.route)
+            myPageViewModel.inspectImport(context, target.uri)
         } else if (target is OpenTarget.BetrayGoods) {
             // 배신 굿즈: 배신 굿즈 화면을 열고, 그 장르 → 시리즈 → 상세 순으로 화면이 받아 연다.
             val goods = App.betrayDatabase.betrayDao().goodsById(target.id)

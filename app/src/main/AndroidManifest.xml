@@ -18,6 +18,14 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- 안드로이드 11+ 는 다른 앱이 깔려 있는지 보거나 그 앱을 콕 집어 열려면 미리 적어 둬야 한다.
+         - com.android.vending: 플레이 스토어를 쓸 수 있는지(업데이트를 플레이로 보낼지)
+         - com.wuwagoods.app: 옛 깃허브판이 새 앱 설치 여부를 보고, 데이터를 넘겨 줄 때 -->
+    <queries>
+        <package android:name="com.android.vending" />
+        <package android:name="com.wuwagoods.app" />
+    </queries>
+
     <application
         android:name=".App"
         android:allowBackup="true"
@@ -57,6 +65,13 @@
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- 옛 깃허브판(com.example.wowagoodsproject)이 '데이터 옮기기'로 백업 zip 을 넘겨 준다.
+                 받으면 마이페이지 불러오기 확인 창(무엇이 바뀌는지 보여 주고 고른 것만 불러옴)을 띄운다. -->
+            <intent-filter>
+                <action android:name="com.wuwagoods.action.IMPORT_BACKUP" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:mimeType="application/zip" />
             </intent-filter>
         </activity>
         <provider

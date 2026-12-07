@@ -185,7 +185,7 @@ private fun ColumnScope.SummaryStep(
                 SummaryRow(
                     tr(R.string.common_favorite_chara),
                     tr(R.string.common_n_people, preview.favorites.size),
-                    preview.favorites.joinToString(", ") { DataTr.chara(it) }.ifEmpty { tr(R.string.common_none) }
+                    preview.favorites.joinToString(com.example.wowagoodsproject.i18n.DataTr.CHARA_SEPARATOR) { DataTr.chara(it) }.ifEmpty { tr(R.string.common_none) }
                 )
             }
             if (genres.isNotEmpty()) {

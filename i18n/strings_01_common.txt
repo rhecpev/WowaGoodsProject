@@ -1,5 +1,7 @@
 # 키 | 한국어 | English | 日本語 | 简体中文
 # ===== 공통 =====
+# 앱 이름(홈 화면 아이콘 아래·첫 화면). 게임의 데이터 스테이션(에코 수집) 이름을 언어별 공식 용어로 따왔다.
+app_name | wuwa 굿즈 스테이션 | wuwa Goods Bank | wuwaグッズドック | wuwa周边坞
 language_title | 언어 | Language | 言語 | 语言
 language_system | 시스템 | System | システム | 跟随系统
 common_filter | 필터 | Filter | フィルター | 筛选
@@ -65,7 +67,10 @@ mypage_version | 현재 버전 v%1$s | Current version v%1$s | 現在のバー�
 mypage_version_checking | 최신 버전 확인 중... | Checking for updates... | 最新バージョンを確認中... | 正在检查新版本...
 mypage_version_new | 새 버전 v%1$s 이 나왔습니다 | New version v%1$s is available | 新バージョン v%1$s が公開されました | 新版本 v%1$s 已发布
 mypage_version_play | Play 스토어에서 업데이트돼요 | Updates come from the Play Store | Play ストアでアップデートされます | 通过 Play 商店更新
+mypage_version_new_play | 새 버전이 나왔어요. 눌러서 업데이트해 주세요 | A new version is available. Tap to update | 新しいバージョンが出ました。タップしてアップデートしてください | 新版本已发布，点击更新
 mypage_guide | 사용 가이드 | User guide | 使い方ガイド | 使用指南
+mypage_report | 오류·굿즈 제보 | Report a bug or goods | 不具合・グッズの報告 | 反馈错误或周边
+mypage_report_desc | 앱 오류나 빠진·틀린 굿즈를 알려 주세요 | Tell us about bugs or missing or wrong goods | アプリの不具合や抜け・誤りのあるグッズを教えてください | 告诉我们应用错误或缺失、有误的周边
 guide_prompt_title | 처음 오셨네요! | Welcome! | ようこそ! | 欢迎!
 guide_prompt_body | 화면 구성, 굿즈 정리, 구매예정·알림, 백업 방법을 사용 가이드에 모아 두었어요. 지금 볼까요?\n\n나중에 마이페이지 → 앱 정보 → 사용 가이드에서도 볼 수 있어요. | The user guide covers the screens, organizing goods, planned goods and reminders, and backups. Take a look now?\n\nYou can also open it later from My Page → App info → User guide. | 画面の見方、グッズの整理、購入予定と通知、バックアップの方法を使い方ガイドにまとめました。今見ますか?\n\nあとからマイページ → アプリ情報 → 使い方ガイドでも見られます。 | 使用指南介绍了界面、整理周边、待购与提醒以及备份方法。现在看看吗?\n\n之后也可以在 我的 → 应用信息 → 使用指南 中查看。
 guide_prompt_open | 가이드 보기 | Open guide | ガイドを見る | 查看指南
@@ -73,6 +78,9 @@ guide_cannot_open | 브라우저를 열 수 없어요 | Couldn't open a browser 
 mypage_version_latest | 최신 버전입니다 | You\'re on the latest version | 最新バージョンです | 已是最新版本
 mypage_release_notes | 변경점 | What\'s new | 変更点 | 更新内容
 mypage_theme | 테마 | Theme | テーマ | 主题
+mypage_theme_power_save | 절전 모드일 때 다크 테마 | Dark theme in battery saver | 省電力モード中はダークテーマ | 省电模式时使用深色主题
+mypage_theme_power_save_desc | 고른 테마는 그대로 두고 절전 모드인 동안만 어둡게 바꿔요 | Keeps your theme and switches to dark only while battery saver is on | 選んだテーマはそのままで、省電力モード中だけ暗くします | 保留所选主题，仅在省电模式期间切换为深色
+mypage_theme_power_save_active | 지금 절전 모드라 다크 테마로 보여요 | Battery saver is on, so the dark theme is in use | 省電力モード中のためダークテーマで表示中です | 当前处于省电模式，正在使用深色主题
 mypage_group_user_data | 유저 데이터 | User data | ユーザーデータ | 用户数据
 mypage_group_app_info | 앱 정보 | App info | アプリ情報 | 应用信息
 mypage_app_notice | 팬이 만든 비영리 비공식 앱입니다. 게임 이름·캐릭터·이미지 등 게임 관련 권리는 Kuro Games에 있습니다. | An unofficial, non-commercial fan-made app. All game-related rights, including the game name, characters and images, belong to Kuro Games. | ファンが作った非営利の非公式アプリです。ゲーム名・キャラ・画像などゲーム関連の権利はKuro Gamesに帰属します。 | 粉丝制作的非营利非官方应用。游戏名称、角色、图片等游戏相关权利归库洛游戏所有。

@@ -54,10 +54,27 @@ appupd_channel | 앱 업데이트 | App updates | アプリのアップデート
 appupd_channel_desc | 새 버전이 나오면 알려 줍니다 | Notifies you when a new version is out | 新しいバージョンが出たらお知らせします | 有新版本时通知你
 appupd_notif_title | 새 버전 %1$s이 나왔어요 | New version %1$s is out | 新バージョン %1$s が出ました | 新版本 %1$s 已发布
 appupd_notif_text | 눌러서 바로 받아 설치하세요 (지금 v%1$s) | Tap to download and install (current v%1$s) | タップしてダウンロード・インストール（現在 v%1$s） | 点击下载并安装（当前 v%1$s）
+appupd_notif_text_migrate | 눌러서 새 앱으로 옮기는 방법을 보세요 (지금 v%1$s) | Tap to see how to move to the new app (current v%1$s) | タップして新しいアプリへの移行方法を確認（現在 v%1$s） | 点击查看如何迁移到新应用（当前 v%1$s）
+appupd_notif_text_page | 눌러서 플레이 스토어나 다운로드 페이지에서 업데이트하세요 (지금 v%1$s) | Tap to update from the Play Store or the download page (current v%1$s) | タップして Play ストアかダウンロードページからアップデート（現在 v%1$s） | 点击通过 Play 商店或下载页面更新（当前 v%1$s）
+appupd_notif_title_play | 새 버전이 나왔어요 | A new version is out | 新しいバージョンが出ました | 新版本已发布
+appupd_notif_text_play | 눌러서 플레이 스토어로 업데이트하세요 (지금 v%1$s) | Tap to update from the Play Store (current v%1$s) | タップして Play ストアからアップデート（現在 v%1$s） | 点击通过 Play 商店更新（当前 v%1$s）
 appupd_available | 업데이트 가능 | Update available | アップデートがあります | 有可用更新
 appupd_will_install | 받아서 바로 설치 화면을 띄울게요. | It will download and open the installer. | ダウンロードしてインストール画面を開きます。 | 将下载并打开安装界面。
 appupd_use_release_page | 이 버전은 릴리즈 페이지에서 받아 주세요. | Please download this version from the release page. | このバージョンはリリースページからダウンロードしてください。 | 请从发布页面下载此版本。
 appupd_release_page | 릴리즈 페이지 | Release page | リリースページ | 发布页面
+appupd_via_play | 플레이 스토어에서 업데이트해 주세요. 지금 쓰는 앱에 그대로 덮어 설치돼요. | Please update from the Play Store. It installs over the app you use now. | Play ストアからアップデートしてください。今のアプリにそのまま上書きされます。 | 请在 Play 商店更新。会直接覆盖安装当前应用。
+appupd_play_inapp | 플레이 스토어에 새 버전이 올라왔어요. '업데이트'를 누르면 받아서 설치한 뒤 앱을 다시 열어요. | A new version is on the Play Store. Tap Update to download and install it, then the app reopens. | Play ストアに新しいバージョンが公開されました。「アップデート」を押すとダウンロードしてインストールし、アプリを開き直します。 | Play 商店已发布新版本。点击「更新」即可下载安装，之后应用会重新打开。
+appupd_open_play | 플레이 스토어 | Play Store | Play ストア | Play 商店
+migrate_title | 새 앱으로 옮겨 주세요 | Please move to the new app | 新しいアプリへ移行してください | 请迁移到新应用
+migrate_text | 이 앱은 더 이상 업데이트되지 않아요. 앞으로는 플레이 스토어와 깃허브에 같은 새 앱이 올라가서, 어느 쪽으로 받아도 이어서 업데이트돼요.\n\n1. 새 앱을 설치해요.\n2. 이 창에서 '데이터 옮기기'를 누르면 보유 기록과 사진이 새 앱으로 넘어가요.\n3. 새 앱에서 불러오기를 마치면 이 앱은 지워도 돼요. | This app will no longer be updated. From now on the same new app is published on both the Play Store and GitHub, so it keeps updating wherever you get it.\n\n1. Install the new app.\n2. Tap 'Move data' here to send your records and photos to the new app.\n3. Once the new app finishes importing, you can uninstall this one. | このアプリは今後アップデートされません。これからは Play ストアと GitHub に同じ新しいアプリが公開され、どちらから入れても引き続きアップデートされます。\n\n1. 新しいアプリをインストールします。\n2. この画面で「データを移す」を押すと、所持記録と写真が新しいアプリへ移ります。\n3. 新しいアプリで読み込みが終わったら、このアプリは削除して大丈夫です。 | 此应用将不再更新。今后 Play 商店和 GitHub 会发布同一个新应用，无论从哪里安装都能继续更新。\n\n1. 安装新应用。\n2. 在此处点「迁移数据」，拥有记录和照片会转到新应用。\n3. 新应用导入完成后，即可卸载此应用。
+migrate_installed | 새 앱이 설치돼 있어요. '데이터 옮기기'를 눌러 주세요. | The new app is installed. Tap 'Move data'. | 新しいアプリがインストールされています。「データを移す」を押してください。 | 新应用已安装。请点「迁移数据」。
+migrate_not_installed | 새 앱이 아직 없어요. '새 앱 받기'로 먼저 설치해 주세요. | The new app isn't installed yet. Install it first with 'Get new app'. | 新しいアプリがまだありません。「新しいアプリを入手」から先にインストールしてください。 | 尚未安装新应用。请先点「获取新应用」安装。
+migrate_get_app | 새 앱 받기 | Get new app | 新しいアプリを入手 | 获取新应用
+migrate_transfer | 데이터 옮기기 | Move data | データを移す | 迁移数据
+migrate_exporting | 옮길 데이터를 준비하는 중 | Preparing your data | 移すデータを準備中 | 正在准备数据
+migrate_sent | 새 앱에서 불러오기를 마치면 이 앱은 지워도 돼요 | Once the new app finishes importing, you can uninstall this app | 新しいアプリで読み込みが終わったら、このアプリは削除して大丈夫です | 新应用导入完成后，即可卸载此应用
+migrate_failed | 데이터를 옮기지 못했어요: %1$s | Couldn't move data: %1$s | データを移せませんでした: %1$s | 无法迁移数据：%1$s
+migrate_new_app_outdated | 새 앱이 예전 버전이에요. 새 앱을 최신으로 업데이트한 뒤 다시 눌러 주세요 | The new app is out of date. Update it, then try again | 新しいアプリが古いバージョンです。最新にアップデートしてからもう一度お試しください | 新应用版本过旧。请更新到最新版本后重试
 appupd_later | 나중에 | Later | 後で | 稍后
 appupd_downloading | %1$s 받는 중 | Downloading %1$s | %1$s ダウンロード中 | 正在下载 %1$s
 appupd_need_permission | 설치 허용이 필요해요 | Install permission needed | インストールの許可が必要です | 需要安装权限

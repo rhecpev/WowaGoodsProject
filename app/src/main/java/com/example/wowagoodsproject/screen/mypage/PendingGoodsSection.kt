@@ -47,6 +47,9 @@ import com.example.wowagoodsproject.component.PurchaseInfo
 import com.example.wowagoodsproject.component.PurchaseInfoDialog
 import com.example.wowagoodsproject.component.PurchaseInfoEdit
 import com.example.wowagoodsproject.component.SelectionMark
+import com.example.wowagoodsproject.component.GoodsStatus
+import com.example.wowagoodsproject.component.LineActionButton
+import com.example.wowagoodsproject.component.statusColor
 import com.example.wowagoodsproject.component.encodeGoodsImagePath
 import com.example.wowagoodsproject.db.fan.FanGoodsEntity
 import com.example.wowagoodsproject.db.official.GoodsEntity
@@ -64,7 +67,9 @@ class PendingBulk(
     val onSelectAll: () -> Unit,
     val onClearSelection: () -> Unit,
     val onStartShipping: () -> Unit,
-    val onEditPurchase: () -> Unit
+    val onEditPurchase: () -> Unit,
+    /** 고른 굿즈를 보유 / 미보유로 한 번에 바꾼다 */
+    val onSetStatus: (GoodsStatus) -> Unit
 )
 
 /**
@@ -73,6 +78,7 @@ class PendingBulk(
  *
  * @param onApply 고른 굿즈에 구입처/구매일/수령예정일을 한 번에 적어 넣는다.
  * @param onStartShipping 고른 굿즈 중 아직 배송 전인 것들을 오늘 날짜로 배송 시작한다.
+ * @param onSetStatus 고른 굿즈를 보유 / 미보유로 바꾼다.
  */
 @Composable
 fun rememberPendingBulk(
@@ -83,7 +89,8 @@ fun rememberPendingBulk(
     onSelectAll: () -> Unit,
     onClearSelection: () -> Unit,
     onApply: (officialIds: Set<Int>, fanIds: Set<Int>, edit: PurchaseInfoEdit) -> Unit,
-    onStartShipping: (officialIds: Set<Int>, fanIds: Set<Int>) -> Unit
+    onStartShipping: (officialIds: Set<Int>, fanIds: Set<Int>) -> Unit,
+    onSetStatus: (official: List<GoodsEntity>, fan: List<FanGoodsEntity>, status: GoodsStatus) -> Unit
 ): PendingBulk {
     // 필터로 가려진 굿즈가 선택에 남아 있어도 화면에 보이는 것만 다룬다.
     val visibleOfficial = officialGoods.filter { it.goodsId in selectedOfficialIds }
@@ -96,7 +103,8 @@ fun rememberPendingBulk(
         onSelectAll = onSelectAll,
         onClearSelection = onClearSelection,
         onApply = { edit -> onApply(officialIds, fanIds, edit) },
-        onStartShipping = { onStartShipping(officialIds, fanIds) }
+        onStartShipping = { onStartShipping(officialIds, fanIds) },
+        onSetStatus = { status -> onSetStatus(visibleOfficial, visibleFan, status) }
     )
 }
 
@@ -114,7 +122,8 @@ fun rememberPendingBulkFor(
     onSelectAll: () -> Unit,
     onClearSelection: () -> Unit,
     onApply: (edit: PurchaseInfoEdit) -> Unit,
-    onStartShipping: () -> Unit
+    onStartShipping: () -> Unit,
+    onSetStatus: (GoodsStatus) -> Unit
 ): PendingBulk {
     var showPurchaseDialog by remember { mutableStateOf(false) }
 
@@ -145,7 +154,8 @@ fun rememberPendingBulkFor(
         onClearSelection = onClearSelection,
         // 이미 배송 중인 굿즈는 시작일을 그대로 두고, 배송 전인 것만 오늘로 시작한다(부르는 쪽이 처리).
         onStartShipping = onStartShipping,
-        onEditPurchase = { showPurchaseDialog = true }
+        onEditPurchase = { showPurchaseDialog = true },
+        onSetStatus = onSetStatus
     )
 }
 
@@ -177,7 +187,48 @@ fun PendingBulkSlot(bulk: PendingBulk, vertical: Boolean) {
         TextButton(onClick = if (bulk.allSelected) bulk.onClearSelection else bulk.onSelectAll) {
             Text(if (bulk.allSelected) tr(R.string.multi_deselect_all) else tr(R.string.multi_select_all))
         }
+        PendingBulkStatusButtons(bulk, vertical = true)
         PendingBulkActionButtons(bulk, buttonModifier = Modifier.fillMaxWidth())
+    }
+}
+
+/**
+ * 보유 / 미보유 일괄 변경. 다른 목록의 일괄 변경 줄([com.example.wowagoodsproject.component.BulkStatusBar])과
+ * 같은 모양(박스 없는 상태 색 글자, 칸 사이 얇은 선)이다. 구매예정은 이미 그 상태라 뺀다.
+ */
+@Composable
+private fun PendingBulkStatusButtons(bulk: PendingBulk, vertical: Boolean) {
+    val buttons = listOf(
+        GoodsStatus.GOTTEN to tr(R.string.common_status_gotten),
+        GoodsStatus.NOT_GOTTEN to tr(R.string.common_status_none)
+    )
+    if (vertical) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        buttons.forEach { (status, label) ->
+            LineActionButton(
+                label = label,
+                color = statusColor(status),
+                enabled = bulk.selectedCount > 0,
+                onClick = { bulk.onSetStatus(status) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+        return
+    }
+    Row(modifier = Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+        buttons.forEachIndexed { index, (status, label) ->
+            if (index > 0) {
+                VerticalDivider(modifier = Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            }
+            LineActionButton(
+                label = label,
+                color = statusColor(status),
+                enabled = bulk.selectedCount > 0,
+                onClick = { bulk.onSetStatus(status) },
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }
 
@@ -188,11 +239,11 @@ private fun PendingBulkButtons(bulk: PendingBulk) {
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
-        Row(
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            PendingBulkActionButtons(bulk, buttonModifier = Modifier.weight(1f))
+        Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
+            PendingBulkStatusButtons(bulk, vertical = false)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PendingBulkActionButtons(bulk, buttonModifier = Modifier.weight(1f))
+            }
         }
     }
 }

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- i18n/gen_strings.py 가 i18n/strings*.txt 에서 만든 파일. 직접 고치지 말 것. -->
 <resources>
+    <string name="app_name">wuwaグッズドック</string>
     <string name="language_title">言語</string>
     <string name="language_system">システム</string>
     <string name="common_filter">フィルター</string>
@@ -64,7 +65,10 @@
     <string name="mypage_version_checking">最新バージョンを確認中...</string>
     <string name="mypage_version_new">新バージョン v%1$s が公開されました</string>
     <string name="mypage_version_play">Play ストアでアップデートされます</string>
+    <string name="mypage_version_new_play">新しいバージョンが出ました。タップしてアップデートしてください</string>
     <string name="mypage_guide">使い方ガイド</string>
+    <string name="mypage_report">不具合・グッズの報告</string>
+    <string name="mypage_report_desc">アプリの不具合や抜け・誤りのあるグッズを教えてください</string>
     <string name="guide_prompt_title">ようこそ!</string>
     <string name="guide_prompt_body">画面の見方、グッズの整理、購入予定と通知、バックアップの方法を使い方ガイドにまとめました。今見ますか?\n\nあとからマイページ → アプリ情報 → 使い方ガイドでも見られます。</string>
     <string name="guide_prompt_open">ガイドを見る</string>
@@ -72,6 +76,9 @@
     <string name="mypage_version_latest">最新バージョンです</string>
     <string name="mypage_release_notes">変更点</string>
     <string name="mypage_theme">テーマ</string>
+    <string name="mypage_theme_power_save">省電力モード中はダークテーマ</string>
+    <string name="mypage_theme_power_save_desc">選んだテーマはそのままで、省電力モード中だけ暗くします</string>
+    <string name="mypage_theme_power_save_active">省電力モード中のためダークテーマで表示中です</string>
     <string name="mypage_group_user_data">ユーザーデータ</string>
     <string name="mypage_group_app_info">アプリ情報</string>
     <string name="mypage_app_notice">ファンが作った非営利の非公式アプリです。ゲーム名・キャラ・画像などゲーム関連の権利はKuro Gamesに帰属します。</string>
@@ -143,10 +150,27 @@
     <string name="appupd_channel_desc">新しいバージョンが出たらお知らせします</string>
     <string name="appupd_notif_title">新バージョン %1$s が出ました</string>
     <string name="appupd_notif_text">タップしてダウンロード・インストール（現在 v%1$s）</string>
+    <string name="appupd_notif_text_migrate">タップして新しいアプリへの移行方法を確認（現在 v%1$s）</string>
+    <string name="appupd_notif_text_page">タップして Play ストアかダウンロードページからアップデート（現在 v%1$s）</string>
+    <string name="appupd_notif_title_play">新しいバージョンが出ました</string>
+    <string name="appupd_notif_text_play">タップして Play ストアからアップデート（現在 v%1$s）</string>
     <string name="appupd_available">アップデートがあります</string>
     <string name="appupd_will_install">ダウンロードしてインストール画面を開きます。</string>
     <string name="appupd_use_release_page">このバージョンはリリースページからダウンロードしてください。</string>
     <string name="appupd_release_page">リリースページ</string>
+    <string name="appupd_via_play">Play ストアからアップデートしてください。今のアプリにそのまま上書きされます。</string>
+    <string name="appupd_play_inapp">Play ストアに新しいバージョンが公開されました。「アップデート」を押すとダウンロードしてインストールし、アプリを開き直します。</string>
+    <string name="appupd_open_play">Play ストア</string>
+    <string name="migrate_title">新しいアプリへ移行してください</string>
+    <string name="migrate_text">このアプリは今後アップデートされません。これからは Play ストアと GitHub に同じ新しいアプリが公開され、どちらから入れても引き続きアップデートされます。\n\n1. 新しいアプリをインストールします。\n2. この画面で「データを移す」を押すと、所持記録と写真が新しいアプリへ移ります。\n3. 新しいアプリで読み込みが終わったら、このアプリは削除して大丈夫です。</string>
+    <string name="migrate_installed">新しいアプリがインストールされています。「データを移す」を押してください。</string>
+    <string name="migrate_not_installed">新しいアプリがまだありません。「新しいアプリを入手」から先にインストールしてください。</string>
+    <string name="migrate_get_app">新しいアプリを入手</string>
+    <string name="migrate_transfer">データを移す</string>
+    <string name="migrate_exporting">移すデータを準備中</string>
+    <string name="migrate_sent">新しいアプリで読み込みが終わったら、このアプリは削除して大丈夫です</string>
+    <string name="migrate_failed">データを移せませんでした: %1$s</string>
+    <string name="migrate_new_app_outdated">新しいアプリが古いバージョンです。最新にアップデートしてからもう一度お試しください</string>
     <string name="appupd_later">後で</string>
     <string name="appupd_downloading">%1$s ダウンロード中</string>
     <string name="appupd_need_permission">インストールの許可が必要です</string>
@@ -192,6 +216,7 @@
     <string name="detail_quantity">数量</string>
     <string name="detail_edit_this">このグッズを編集</string>
     <string name="detail_delete_this">このグッズを削除</string>
+    <string name="detail_report_wrong">情報の誤りを報告</string>
     <string name="detail_quantity_minus">数量を減らす</string>
     <string name="detail_quantity_plus">数量を増やす</string>
     <string name="detail_quantity_input">数量を入力</string>
@@ -644,6 +669,20 @@
     <string name="whatsnew_after">今回のバージョン</string>
     <string name="whatsnew_after_desc">今回のバージョンの画面</string>
     <string name="whatsnew_before_desc">以前のバージョンの画面</string>
+    <string name="rn_3_4_01">🔔 アップデートのお知らせ</string>
+    <string name="rn_3_4_02">Play ストアに新しいバージョンが出ると、アプリを開いたときと午前5時の通知でお知らせし、すぐにアップデートできます</string>
+    <string name="rn_3_4_03">🌙 テーマ</string>
+    <string name="rn_3_4_04">マイページのテーマで「省電力モード中はダークテーマ」をオンにすると、省電力モード中だけダークテーマになります</string>
+    <string name="rn_3_4_05">📮 報告</string>
+    <string name="rn_3_4_06">マイページのアプリ情報にある「不具合・グッズの報告」からアプリの不具合や抜けているグッズを、グッズ詳細の一番下の「情報の誤りを報告」からそのグッズの誤りを報告できます</string>
+    <string name="rn_3_3_01">📱 画面</string>
+    <string name="rn_3_3_02">アプリ名が「wuwaグッズドック」になりました</string>
+    <string name="rn_3_3_03">横画面のフィルターで、選んだ値が切れないよう項目名を上に移しました</string>
+    <string name="rn_3_3_04">長い名前がタブや一覧で2行まで表示されます</string>
+    <string name="rn_3_3_05">グッズ詳細を上にドラッグしたときに画面がぶれる問題を直しました</string>
+    <string name="rn_3_3_06">🔄 アップデート・移行</string>
+    <string name="rn_3_3_07">GitHub から入れたアプリも、新しいバージョンが出ると Play ストアかリリースページへ案内します</string>
+    <string name="rn_3_3_08">以前の GitHub 版から「データを移す」で送った所持記録と写真を読み込めます</string>
     <string name="rn_3_2_01">🌐 多言語</string>
     <string name="rn_3_2_02">韓国語・英語・日本語・簡体字中国語に対応しました。マイページ → 言語</string>
     <string name="rn_3_2_03">公式グッズのキャラ・シリーズ・種類・価格も選んだ言語で表示されます</string>

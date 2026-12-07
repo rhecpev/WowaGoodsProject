@@ -5,6 +5,20 @@ whatsnew_after | 이번 버전 | This version | 今回のバージョン | 本�
 whatsnew_after_desc | 이번 버전 화면 | This version's screen | 今回のバージョンの画面 | 本版本界面
 whatsnew_before_desc | 이전 버전 화면 | Previous version's screen | 以前のバージョンの画面 | 之前版本界面
 
+rn_3_4_01 | 🔔 업데이트 알림 | 🔔 Update notice | 🔔 アップデートのお知らせ | 🔔 更新提醒
+rn_3_4_02 | 플레이 스토어에 새 버전이 올라오면 앱을 열 때와 오전 5시 알림으로 알려 주고, 바로 업데이트할 수 있어요 | When a new version is on the Play Store, you'll hear about it when you open the app and in the 5 AM notification, and can update right away | Play ストアに新しいバージョンが出ると、アプリを開いたときと午前5時の通知でお知らせし、すぐにアップデートできます | Play 商店有新版本时，会在打开应用时和早上5点的通知中提示，并可立即更新
+rn_3_4_03 | 🌙 테마 | 🌙 Theme | 🌙 テーマ | 🌙 主题
+rn_3_4_04 | 마이페이지 테마에 '절전 모드일 때 다크 테마'를 켜면, 절전 모드인 동안만 다크 테마로 바뀌어요 | Turn on 'Dark theme in battery saver' under My Page theme to switch to the dark theme only while battery saver is on | マイページのテーマで「省電力モード中はダークテーマ」をオンにすると、省電力モード中だけダークテーマになります | 在我的页面的主题中开启“省电模式时使用深色主题”，仅在省电模式期间切换为深色主题
+rn_3_4_05 | 📮 제보 | 📮 Reports | 📮 報告 | 📮 反馈
+rn_3_4_06 | 마이페이지 앱 정보의 '오류·굿즈 제보'로 앱 오류나 빠진 굿즈를, 굿즈 상세 맨 아래 '정보가 틀려요'로 그 굿즈의 틀린 정보를 알려 주실 수 있어요 | Use 'Report a bug or goods' in My Page > App info for bugs or missing goods, and 'Report wrong info' at the bottom of a goods detail for wrong info on that item | マイページのアプリ情報にある「不具合・グッズの報告」からアプリの不具合や抜けているグッズを、グッズ詳細の一番下の「情報の誤りを報告」からそのグッズの誤りを報告できます | 可通过我的页面应用信息中的“反馈错误或周边”告诉我们应用错误或缺失的周边，也可通过周边详情底部的“报告信息有误”反馈该周边的错误信息
+rn_3_3_01 | 📱 화면 | 📱 Screens | 📱 画面 | 📱 界面
+rn_3_3_02 | 앱 이름이 'wuwa 굿즈 스테이션'으로 바뀌었어요 | The app is now called 'wuwa Goods Bank' | アプリ名が「wuwaグッズドック」になりました | 应用名称改为「wuwa周边坞」
+rn_3_3_03 | 가로 화면의 필터에서 고른 값이 잘리지 않게 이름표를 위로 올렸어요 | In landscape, filter labels moved up so the selected value isn't cut off | 横画面のフィルターで、選んだ値が切れないよう項目名を上に移しました | 横屏筛选中，标签移到上方，所选内容不再被截断
+rn_3_3_04 | 긴 이름이 탭과 목록에서 두 줄까지 보여요 | Long names now wrap to two lines in tabs and lists | 長い名前がタブや一覧で2行まで表示されます | 较长的名称在标签页和列表中最多显示两行
+rn_3_3_05 | 굿즈 상세 창을 위로 끌 때 창이 움찔거리던 문제를 고쳤어요 | Fixed the goods details sheet jittering when dragged up | グッズ詳細を上にドラッグしたときに画面がぶれる問題を直しました | 修复了向上拖动周边详情时界面抖动的问题
+rn_3_3_06 | 🔄 업데이트 · 옮기기 | 🔄 Updates & moving | 🔄 アップデート・移行 | 🔄 更新 · 迁移
+rn_3_3_07 | 깃허브에서 받은 앱도 새 버전이 나오면 플레이 스토어나 릴리즈 페이지로 안내해요 | If you got the app from GitHub, new versions now point you to the Play Store or the release page | GitHub から入れたアプリも、新しいバージョンが出ると Play ストアかリリースページへ案内します | 从 GitHub 安装的应用有新版本时，也会引导到 Play 商店或发布页面
+rn_3_3_08 | 예전 깃허브판에서 '데이터 옮기기'로 보낸 보유 기록과 사진을 불러올 수 있어요 | You can import records and photos sent with 'Move data' from the old GitHub version | 以前の GitHub 版から「データを移す」で送った所持記録と写真を読み込めます | 可以导入从旧版 GitHub 应用通过「迁移数据」发送的拥有记录和照片
 rn_3_2_01 | 🌐 다국어 | 🌐 Languages | 🌐 多言語 | 🌐 多语言
 rn_3_2_02 | 한국어 · English · 日本語 · 简体中文 을 지원해요. 마이페이지 → 언어 | Now in Korean, English, Japanese and Simplified Chinese. My Page → Language | 韓国語・英語・日本語・簡体字中国語に対応しました。マイページ → 言語 | 支持韩语、英语、日语和简体中文。我的 → 语言
 rn_3_2_03 | 공식 굿즈의 캐릭터 · 시리즈 · 종류 · 가격도 고른 언어로 보여요 | Official goods show characters, series, categories and prices in your language | 公式グッズのキャラ・シリーズ・種類・価格も選んだ言語で表示されます | 官方周边的角色、系列、种类和价格也会以所选语言显示

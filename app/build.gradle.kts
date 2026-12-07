@@ -21,16 +21,22 @@ android {
         minSdk = 24
         targetSdk = 36
         // 업데이트 테스트용 APK 는 명령줄로 버전을 올려 만든다: -PappVersionCode=19 -PappVersionName=3.0.1
-        versionCode = (project.findProperty("appVersionCode") as String?)?.toInt() ?: 20
-        versionName = (project.findProperty("appVersionName") as String?) ?: "3.2"
+        versionCode = (project.findProperty("appVersionCode") as String?)?.toInt() ?: 22
+        versionName = (project.findProperty("appVersionName") as String?) ?: "3.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // 배포 경로별 빌드(flavor).
-    //  - github: 깃허브 릴리즈 APK. 지금까지 깔린 앱과 같은 패키지 이름이라 그대로 덮어 업데이트된다. 앱 자체 업데이트를 쓴다.
-    //  - play: 구글 플레이(AAB). 플레이는 com.example 로 시작하는 이름을 받지 않아 패키지 이름이 다르다(한 번 올리면 못 바꿈).
-    //          업데이트는 플레이가 맡으므로 자체 업데이트·APK 설치 권한·정각 알람 권한이 없다(src/play/AndroidManifest.xml).
+    //  - play: 앞으로의 앱(com.wuwagoods.app). 플레이에 AAB 를 올리고, 깃허브 릴리즈에는 플레이 콘솔
+    //          'App Bundle 탐색기 → 다운로드 → 서명된 범용 APK'를 올린다. 두 곳이 같은 패키지·같은 서명이라
+    //          어느 쪽으로 깔아도 서로 덮어 업데이트되고 데이터가 이어진다. 스스로 받아 설치하지 않는다(플레이 정책):
+    //          플레이로 깔았으면 플레이가, 깃허브로 깔았으면 새 버전을 알리고 스토어(공개돼 있으면)나 릴리즈 페이지로 보낸다.
+    //          자체 업데이트·APK 설치 권한·정각 알람 권한이 없다(src/play/AndroidManifest.xml).
+    //  - github: 옛 깃허브판(com.example.wowagoodsproject)의 마지막 버전용. 새 버전이 나오면 업데이트 대신
+    //          '새 앱으로 옮기기'(새 앱 받기 → 데이터 옮기기)를 띄운다(AppUpdater.State.Migrate).
+    //          순서: 이 빌드를 깃허브 최신 릴리즈로 먼저 내 옛 사용자가 받게 한 뒤, 그다음 릴리즈부터 play 범용 APK 를 올린다.
+    //          (그 전에 play APK 를 최신으로 올리면 옛 버전의 자체 업데이트가 새 앱을 옆에 따로 깔아 데이터가 안 넘어간다)
     //  코드 패키지(namespace)는 둘 다 com.example.wowagoodsproject 그대로다.
     //  테스트: :app:testGithubDebugUnitTest / :app:testPlayDebugUnitTest. 플레이 업로드: :app:bundlePlayRelease
     flavorDimensions += "distribution"
@@ -119,5 +125,10 @@ dependencies {
     implementation(libs.gson)
     implementation("io.coil-kt:coil-gif:2.6.0")
     implementation("androidx.work:work-runtime-ktx:2.9.0")
+    // 플레이로 깐 앱이 플레이에 새 버전이 올라왔는지 확인하고, 앱 안에서 플레이 업데이트 화면을 띄운다(AppUpdater.checkPlay).
+    // 권한을 더하지 않는다. 깃허브판은 확인 결과가 늘 '플레이 설치 아님'이라 부르지 않는다.
+    implementation("com.google.android.play:app-update-ktx:2.1.0")
+    // app-update 가 옛 fragment 1.1.0 을 끌어와 릴리스 lint(InvalidFragmentVersionForActivityResult)가 막는다. 1.3 이상으로 올려 둔다.
+    implementation("androidx.fragment:fragment:1.8.5")
 
 }

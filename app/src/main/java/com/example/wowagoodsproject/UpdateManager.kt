@@ -201,8 +201,8 @@ object UpdateManager {
     private var appUpdateResult: Pair<String, AppUpdater.Release?>? = null
 
     suspend fun checkAppUpdate(): AppUpdater.Release? = appUpdateLock.withLock {
-        // 플레이 빌드는 깃허브 릴리즈를 확인하지 않는다(플레이 스토어가 업데이트를 맡는다).
-        if (!AppUpdater.selfUpdate) return@withLock null
+        // 플레이로 깐 플레이 빌드는 깃허브 릴리즈를 확인하지 않는다(플레이 스토어가 업데이트를 맡는다).
+        if (!AppUpdater.checksRelease) return@withLock null
         val today = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.getDefault()).format(java.util.Date())
         appUpdateResult?.takeIf { it.first == today }?.let { return@withLock it.second }
         try {

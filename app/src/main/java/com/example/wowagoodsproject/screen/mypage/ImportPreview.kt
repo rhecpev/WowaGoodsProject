@@ -339,8 +339,8 @@ object ImportPreviewer {
             sections += ImportSection(
                 favRows = favRows(now, file, App.charaDatabase.charaDao().getAll().map { it.charaNm }, avatarOf),
                 part = ImportPart.FAVORITES, now = tr(R.string.common_n_people, now.size), file = tr(R.string.common_n_people, file.size), changed = now != file,
-                details = if (now == file) listOf(now.joinToString(", ") { DataTr.chara(it) }.ifEmpty { tr(R.string.common_none) })
-                else listOf(tr(R.string.import_now_list, now.joinToString(", ") { DataTr.chara(it) }.ifEmpty { tr(R.string.common_none) }), tr(R.string.import_file_list, file.joinToString(", ") { DataTr.chara(it) }.ifEmpty { tr(R.string.common_none) }))
+                details = if (now == file) listOf(now.joinToString(com.example.wowagoodsproject.i18n.DataTr.CHARA_SEPARATOR) { DataTr.chara(it) }.ifEmpty { tr(R.string.common_none) })
+                else listOf(tr(R.string.import_now_list, now.joinToString(com.example.wowagoodsproject.i18n.DataTr.CHARA_SEPARATOR) { DataTr.chara(it) }.ifEmpty { tr(R.string.common_none) }), tr(R.string.import_file_list, file.joinToString(com.example.wowagoodsproject.i18n.DataTr.CHARA_SEPARATOR) { DataTr.chara(it) }.ifEmpty { tr(R.string.common_none) }))
             )
         }
 

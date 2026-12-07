@@ -167,7 +167,9 @@ private fun VerticalTab(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .heightIn(min = 44.dp)
+            // 스크롤 열 안이라 높이 상한이 없다 → 내용 높이로 정해 줘야 고른 칸의 오른쪽 선(fillMaxHeight)이 그려진다
+            .height(IntrinsicSize.Min)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -177,10 +179,11 @@ private fun VerticalTab(
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = if (selected) MaterialTheme.colorScheme.primary
             else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+            // 폭이 88dp 라 영어 "Official (285)" 같은 이름은 한 줄에 안 들어간다 → 두 줄까지
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 8.dp)
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
         )
         if (selected) {
             Box(

@@ -17,11 +17,16 @@ sealed interface OpenTarget {
     /** 새 버전 알림: 앱을 열고 바로 업데이트 확인 */
     data object AppUpdate : OpenTarget
 
+    /** 옛 깃허브판이 '데이터 옮기기'로 넘겨 준 백업 zip. 마이페이지의 불러오기 확인 창을 연다. */
+    data class ImportBackup(val uri: android.net.Uri) : OpenTarget
+
     fun putInto(intent: Intent): Intent = when (this) {
         is Goods -> intent.putExtra(EXTRA_KIND, KIND_GOODS).putExtra(EXTRA_IS_FAN, isFan).putExtra(EXTRA_ID, id)
         is BetrayGoods -> intent.putExtra(EXTRA_KIND, KIND_BETRAY_GOODS).putExtra(EXTRA_ID, id)
         News -> intent.putExtra(EXTRA_KIND, KIND_NEWS)
         AppUpdate -> intent.putExtra(EXTRA_KIND, KIND_APP_UPDATE)
+        // 알림으로 만들지 않는다(다른 앱이 ACTION_IMPORT_BACKUP 으로 보낸다).
+        is ImportBackup -> intent.setAction(AppUpdater.ACTION_IMPORT_BACKUP).setData(uri)
     }
 
     companion object {
@@ -35,6 +40,13 @@ sealed interface OpenTarget {
 
         /** 인텐트에서 꺼낸 뒤 지워, 화면을 돌려 액티비티가 다시 만들어져도 또 열리지 않게 한다. */
         fun takeFrom(intent: Intent?): OpenTarget? {
+            if (intent?.action == AppUpdater.ACTION_IMPORT_BACKUP) {
+                val uri = intent.data?.takeIf { it.scheme == "content" }
+                // 화면을 돌려 다시 만들어져도 또 불러오기 창을 띄우지 않게 비운다.
+                intent.action = null
+                intent.data = null
+                return uri?.let { ImportBackup(it) }
+            }
             val kind = intent?.getStringExtra(EXTRA_KIND) ?: return null
             val target = when (kind) {
                 KIND_GOODS -> Goods(intent.getBooleanExtra(EXTRA_IS_FAN, false), intent.getIntExtra(EXTRA_ID, 0))

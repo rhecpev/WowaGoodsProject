@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- i18n/gen_strings.py 가 i18n/strings*.txt 에서 만든 파일. 직접 고치지 말 것. -->
 <resources>
+    <string name="app_name">wuwa Goods Bank</string>
     <string name="language_title">Language</string>
     <string name="language_system">System</string>
     <string name="common_filter">Filter</string>
@@ -64,7 +65,10 @@
     <string name="mypage_version_checking">Checking for updates...</string>
     <string name="mypage_version_new">New version v%1$s is available</string>
     <string name="mypage_version_play">Updates come from the Play Store</string>
+    <string name="mypage_version_new_play">A new version is available. Tap to update</string>
     <string name="mypage_guide">User guide</string>
+    <string name="mypage_report">Report a bug or goods</string>
+    <string name="mypage_report_desc">Tell us about bugs or missing or wrong goods</string>
     <string name="guide_prompt_title">Welcome!</string>
     <string name="guide_prompt_body">The user guide covers the screens, organizing goods, planned goods and reminders, and backups. Take a look now?\n\nYou can also open it later from My Page → App info → User guide.</string>
     <string name="guide_prompt_open">Open guide</string>
@@ -72,6 +76,9 @@
     <string name="mypage_version_latest">You\'re on the latest version</string>
     <string name="mypage_release_notes">What\'s new</string>
     <string name="mypage_theme">Theme</string>
+    <string name="mypage_theme_power_save">Dark theme in battery saver</string>
+    <string name="mypage_theme_power_save_desc">Keeps your theme and switches to dark only while battery saver is on</string>
+    <string name="mypage_theme_power_save_active">Battery saver is on, so the dark theme is in use</string>
     <string name="mypage_group_user_data">User data</string>
     <string name="mypage_group_app_info">App info</string>
     <string name="mypage_app_notice">An unofficial, non-commercial fan-made app. All game-related rights, including the game name, characters and images, belong to Kuro Games.</string>
@@ -143,10 +150,27 @@
     <string name="appupd_channel_desc">Notifies you when a new version is out</string>
     <string name="appupd_notif_title">New version %1$s is out</string>
     <string name="appupd_notif_text">Tap to download and install (current v%1$s)</string>
+    <string name="appupd_notif_text_migrate">Tap to see how to move to the new app (current v%1$s)</string>
+    <string name="appupd_notif_text_page">Tap to update from the Play Store or the download page (current v%1$s)</string>
+    <string name="appupd_notif_title_play">A new version is out</string>
+    <string name="appupd_notif_text_play">Tap to update from the Play Store (current v%1$s)</string>
     <string name="appupd_available">Update available</string>
     <string name="appupd_will_install">It will download and open the installer.</string>
     <string name="appupd_use_release_page">Please download this version from the release page.</string>
     <string name="appupd_release_page">Release page</string>
+    <string name="appupd_via_play">Please update from the Play Store. It installs over the app you use now.</string>
+    <string name="appupd_play_inapp">A new version is on the Play Store. Tap Update to download and install it, then the app reopens.</string>
+    <string name="appupd_open_play">Play Store</string>
+    <string name="migrate_title">Please move to the new app</string>
+    <string name="migrate_text">This app will no longer be updated. From now on the same new app is published on both the Play Store and GitHub, so it keeps updating wherever you get it.\n\n1. Install the new app.\n2. Tap \'Move data\' here to send your records and photos to the new app.\n3. Once the new app finishes importing, you can uninstall this one.</string>
+    <string name="migrate_installed">The new app is installed. Tap \'Move data\'.</string>
+    <string name="migrate_not_installed">The new app isn\'t installed yet. Install it first with \'Get new app\'.</string>
+    <string name="migrate_get_app">Get new app</string>
+    <string name="migrate_transfer">Move data</string>
+    <string name="migrate_exporting">Preparing your data</string>
+    <string name="migrate_sent">Once the new app finishes importing, you can uninstall this app</string>
+    <string name="migrate_failed">Couldn\'t move data: %1$s</string>
+    <string name="migrate_new_app_outdated">The new app is out of date. Update it, then try again</string>
     <string name="appupd_later">Later</string>
     <string name="appupd_downloading">Downloading %1$s</string>
     <string name="appupd_need_permission">Install permission needed</string>
@@ -192,6 +216,7 @@
     <string name="detail_quantity">Quantity</string>
     <string name="detail_edit_this">Edit this item</string>
     <string name="detail_delete_this">Delete this item</string>
+    <string name="detail_report_wrong">Report wrong info</string>
     <string name="detail_quantity_minus">Decrease quantity</string>
     <string name="detail_quantity_plus">Increase quantity</string>
     <string name="detail_quantity_input">Enter quantity</string>
@@ -644,6 +669,20 @@
     <string name="whatsnew_after">This version</string>
     <string name="whatsnew_after_desc">This version\'s screen</string>
     <string name="whatsnew_before_desc">Previous version\'s screen</string>
+    <string name="rn_3_4_01">🔔 Update notice</string>
+    <string name="rn_3_4_02">When a new version is on the Play Store, you\'ll hear about it when you open the app and in the 5 AM notification, and can update right away</string>
+    <string name="rn_3_4_03">🌙 Theme</string>
+    <string name="rn_3_4_04">Turn on \'Dark theme in battery saver\' under My Page theme to switch to the dark theme only while battery saver is on</string>
+    <string name="rn_3_4_05">📮 Reports</string>
+    <string name="rn_3_4_06">Use \'Report a bug or goods\' in My Page &gt; App info for bugs or missing goods, and \'Report wrong info\' at the bottom of a goods detail for wrong info on that item</string>
+    <string name="rn_3_3_01">📱 Screens</string>
+    <string name="rn_3_3_02">The app is now called \'wuwa Goods Bank\'</string>
+    <string name="rn_3_3_03">In landscape, filter labels moved up so the selected value isn\'t cut off</string>
+    <string name="rn_3_3_04">Long names now wrap to two lines in tabs and lists</string>
+    <string name="rn_3_3_05">Fixed the goods details sheet jittering when dragged up</string>
+    <string name="rn_3_3_06">🔄 Updates &amp; moving</string>
+    <string name="rn_3_3_07">If you got the app from GitHub, new versions now point you to the Play Store or the release page</string>
+    <string name="rn_3_3_08">You can import records and photos sent with \'Move data\' from the old GitHub version</string>
     <string name="rn_3_2_01">🌐 Languages</string>
     <string name="rn_3_2_02">Now in Korean, English, Japanese and Simplified Chinese. My Page → Language</string>
     <string name="rn_3_2_03">Official goods show characters, series, categories and prices in your language</string>

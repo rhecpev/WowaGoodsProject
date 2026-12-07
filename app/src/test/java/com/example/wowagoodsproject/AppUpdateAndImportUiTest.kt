@@ -92,6 +92,44 @@ class AppUpdateAndImportUiTest {
     }
 
     @Test
+    fun 깃허브_APK로_깐_플레이판은_스토어나_릴리즈_페이지로_보낸다() {
+        showDialogs()
+        compose.runOnIdle { AppUpdater.setState(AppUpdater.State.Available(release, AppUpdater.Route.PLAY)) }
+        compose.waitForIdle()
+        assertTrue(exists("업데이트 가능") && exists("플레이 스토어"))
+        assertFalse("앱이 직접 받지 않는다", exists("업데이트"))
+        compose.runOnIdle { AppUpdater.setState(AppUpdater.State.Available(release, AppUpdater.Route.PAGE)) }
+        compose.waitForIdle()
+        assertTrue(exists("릴리즈 페이지"))
+        assertFalse(exists("플레이 스토어"))
+    }
+
+    @Test
+    fun 옛_깃허브판은_새_앱으로_옮기기를_안내한다() {
+        showDialogs()
+        compose.runOnIdle { AppUpdater.setState(AppUpdater.State.Migrate(release, playListed = false)) }
+        compose.waitForIdle()
+        assertTrue(exists("새 앱으로 옮겨 주세요"))
+        // 새 앱이 없으면 먼저 받으라 하고, 있으면 데이터를 옮기게 한다(play 빌드 테스트는 앱 자신이 새 앱이다).
+        val installed = AppUpdater.newAppInstalled(TestDb.context)
+        assertEquals(!installed, exists("새 앱 받기"))
+        assertEquals(installed, exists("데이터 옮기기"))
+        compose.runOnIdle { AppUpdater.setState(AppUpdater.State.Exporting(0.5f)) }
+        compose.waitForIdle()
+        assertTrue(exists("옮길 데이터를 준비하는 중") && exists("50%"))
+    }
+
+    @Test
+    fun 옛_앱이_넘긴_백업은_불러오기로_열고_한_번만_쓴다() {
+        val uri = android.net.Uri.parse("content://com.example.wowagoodsproject.provider/cache/migrate/a.zip")
+        val intent = android.content.Intent(AppUpdater.ACTION_IMPORT_BACKUP).setData(uri)
+        assertEquals(OpenTarget.ImportBackup(uri), OpenTarget.takeFrom(intent))
+        assertEquals("화면을 다시 만들어도 또 열지 않는다", null, OpenTarget.takeFrom(intent))
+        val file = android.content.Intent(AppUpdater.ACTION_IMPORT_BACKUP).setData(android.net.Uri.parse("file:///sdcard/a.zip"))
+        assertEquals("content 주소만 받는다", null, OpenTarget.takeFrom(file))
+    }
+
+    @Test
     fun 받는_중_설치_허용_실패_창이_그려진다() {
         showDialogs()
         compose.runOnIdle { AppUpdater.setState(AppUpdater.State.Downloading(release, 0.42f)) }
