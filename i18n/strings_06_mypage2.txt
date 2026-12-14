@@ -17,6 +17,13 @@ changed_delete_record | 기록 삭제 | Delete record | 記録を削除 | 删除
 changed_checked | 확인함 | Checked | 確認済み | 已确认
 changed_go | 바로가기 | Go | 移動 | 前往
 changed_restore | 이전 상태로 되돌리기 | Restore previous status | 以前の状態に戻す | 恢复之前的状态
+changed_connect_other | 다른 굿즈에 연결 | Link to another item | 別のグッズにつなぐ | 关联到其他周边
+changed_pick_title | 연결할 굿즈 고르기 | Choose an item to link | つなぐグッズを選ぶ | 选择要关联的周边
+changed_pick_search | 시리즈·캐릭터·종류로 찾기 | Search by series, character or type | シリーズ・キャラ・種類で検索 | 按系列、角色、种类搜索
+changed_pending_line | 구매예정 %1$d개 %2$s | Pre-ordered ×%1$d %2$s | 購入予定 %1$d個 %2$s | 预购 %1$d个 %2$s
+changed_received_line | 받은 구매 %1$d개 %2$s | Received ×%1$d %2$s | 受け取った購入 %1$d個 %2$s | 已收到 %1$d个 %2$s
+changed_delete_purchase_title | 구매예정도 함께 지울까요? | Delete the pre-order too? | 購入予定も一緒に削除しますか？ | 也删除预购吗？
+changed_delete_purchase_body | 이 기록에 걸려 있던 구매 정보가 함께 지워집니다. 남기려면 먼저 굿즈에 연결하세요. | The purchase info kept with this record will be deleted too. To keep it, link it to an item first. | この記録に残っている購入情報も削除されます。残すには先にグッズにつないでください。 | 此记录中保留的购买信息也会一并删除。若要保留，请先关联到周边。
 changed_qty_suffix | · %1$d개 | · %1$d | · %1$d個 | · %1$d个
 changed_was | 원래 %1$s | Was %1$s | 元は%1$s | 原为%1$s
 changed_was_goods | %1$s이던 굿즈 | Was %1$s | %1$sだったグッズ | 原为%1$s的周边

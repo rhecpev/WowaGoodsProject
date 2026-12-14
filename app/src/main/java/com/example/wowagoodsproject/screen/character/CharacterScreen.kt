@@ -15,7 +15,6 @@ import com.example.wowagoodsproject.component.SidePanelLayout
 import com.example.wowagoodsproject.component.BulkStatusArea
 import com.example.wowagoodsproject.component.GridColumnsBar
 import com.example.wowagoodsproject.component.rememberGridColumns
-import com.example.wowagoodsproject.component.bulkStatusMessage
 import com.example.wowagoodsproject.component.rememberGoodsSelection
 import com.example.wowagoodsproject.component.swipeToChangeTab
 import com.example.wowagoodsproject.component.purchaseInfo
@@ -106,8 +105,14 @@ fun CharacterScreen(
     filterViewModel: FilterViewModel = viewModel(),
     listModeViewModel: ListModeViewModel = viewModel(),
     onNavigateToSeries: (String) -> Unit = {},
+    /** 공식 굿즈의 시리즈로 옮겨 그 굿즈 상세를 띄운다(세트 창의 구성품 시리즈명). */
+    onOpenGoodsInSeries: (GoodsEntity) -> Unit = { onNavigateToSeries(it.goodsSeries) },
     /** 비공식 굿즈의 시리즈 이름을 누르면 비공식 탭의 그 시리즈로 간다 */
-    onNavigateToFanSeries: (String) -> Unit = {}
+    onNavigateToFanSeries: (String) -> Unit = {},
+    /** 있으면 캐릭터 목록 위 제목 줄에 뒤로 가기 화살표(홈에서 들어왔을 때) */
+    onBack: (() -> Unit)? = null,
+    /** 뒤로 가기(기기 뒤로·제목 줄 화살표)로 캐릭터를 닫은 뒤. 홈에서 연 캐릭터면 홈으로 돌아간다 */
+    onCharaClosed: (() -> Unit)? = null
 ) {
     val charaList by viewModel.charaList.collectAsState()
     val selectedChara by viewModel.selectedChara.collectAsState()
@@ -255,7 +260,11 @@ fun CharacterScreen(
         }
     }
 
-    BackHandler(enabled = selectedChara != null) { closeChara() }
+    val backFromChara: () -> Unit = {
+        closeChara()
+        onCharaClosed?.invoke()
+    }
+    BackHandler(enabled = selectedChara != null) { backFromChara() }
     // 나중에 등록한 BackHandler 가 먼저 받으므로, 선택 중이면 뒤로가기는 선택만 끝낸다.
     BackHandler(enabled = selection.mode) { selection.exit() }
 
@@ -284,7 +293,7 @@ fun CharacterScreen(
     // 세트 다이얼로그에서 상태를 바꿔도 아래에 깔린 굿즈 상세가 최신 값을 보여주도록 다시 조회한다.
     val displayedGoods = selectedGoods?.let { selected ->
         when (selected) {
-            is GoodsEntity -> allSeriesGoods.find { it.goodsId == selected.goodsId } ?: selected
+            is GoodsEntity -> allSeriesGoods.find { it.goodsUid == selected.goodsUid } ?: selected
             is FanGoodsEntity -> fanGoods.find { it.fanGoodsId == selected.fanGoodsId } ?: selected
             else -> selected
         }
@@ -304,8 +313,18 @@ fun CharacterScreen(
             category = goods.category,
             price = goods.price,
             isGotten = goods.isGotten,
+            goodsStatus = goods.status,
+            isWish = goods.isWish,
+            onToggleWish = { com.example.wowagoodsproject.db.toggleGoodsWish(goods) },
+            isExcluded = goods.isExcluded,
+            onToggleExcluded = { com.example.wowagoodsproject.db.toggleGoodsExcluded(goods) },
+            extraPurchase = com.example.wowagoodsproject.db.extraPurchaseOf(goods),
+            onSetStatus = { s -> com.example.wowagoodsproject.db.setGoodsStatus(goods, s) },
             memo = (goods as? GoodsEntity)?.goodsMemo ?: (goods as? FanGoodsEntity)?.fanGoodsMemo
             ?: "",
+            categoryTr = goods.categoryTr,
+            memoTr = goods.memoTr,
+            priceTr = goods.priceTr,
             setGoods = parentSet,
             setComponentTotal = setComponents.size,
             setComponentGotten = setComponents.count { it.isGotten },
@@ -365,6 +384,14 @@ fun CharacterScreen(
                 viewModel.bulkSetOfficialStatus(setGoods, GoodsStatus.PENDING, info)
                 selectedSetGoods = null
                 setDialogComponent = null
+            },
+            onQuantityChange = { component, q -> viewModel.setOfficialQuantity(component, q) },
+            // 태블릿 칸 보기에서 구성품 시리즈명: 세트를 닫고 그 구성품 상세를 띄운 채 시리즈로 옮겨 간다.
+            onSeriesClick = { component ->
+                selectedSetGoods = null
+                setDialogComponent = null
+                detailViewModel.dismissDialog()
+                onOpenGoodsInSeries(component)
             }
         )
     }
@@ -372,7 +399,7 @@ fun CharacterScreen(
     Column(modifier = Modifier.fillMaxSize()) {
         val chara = selectedChara
         if (chara == null) {
-            TopBar(title = tr(R.string.tab_by_chara))
+            TopBar(title = tr(R.string.tab_by_chara), onBack = onBack)
 
             // 가로 화면에서는 이름 검색과 전체/선호 버튼을 왼쪽 세로 줄로 옮겨 목록이 쓸 높이를 넓힌다.
             SidePanelLayout(
@@ -525,7 +552,7 @@ fun CharacterScreen(
             TopBar(
                 title = DataTr.chara(chara.charaNm),
                 subtitle = tr(R.string.chara_official_owned, count.first, count.second),
-                onBack = closeChara,
+                onBack = backFromChara,
                 actions = {
                     TopBarAction(
                         icon = Icons.Default.FilterList,
@@ -549,18 +576,17 @@ fun CharacterScreen(
             )
 
             // 다중 선택으로 고른 굿즈와 일괄 변경 동작. 보고 있는 탭(공식/2차창작)의 것만 다룬다.
-            val pickedOfficial = selection.visible(filteredOfficialGoods) { it.goodsId }
+            val pickedOfficial = selection.visible(filteredOfficialGoods) { it.goodsUid }
             val pickedFan = selection.visible(filteredFanGoods) { it.fanGoodsId }
             val bulk = if (selectedTab == 0) {
                 BulkSelection(
                     selectedItems = pickedOfficial,
                     allSelected = filteredOfficialGoods.isNotEmpty() && pickedOfficial.size == filteredOfficialGoods.size,
-                    onSelectAll = { selection.selectAll(filteredOfficialGoods.map { it.goodsId }) },
+                    onSelectAll = { selection.selectAll(filteredOfficialGoods.map { it.goodsUid }) },
                     onClearSelection = { selection.clear() },
                     onApply = { status, edit ->
                         viewModel.applyOfficialStatus(pickedOfficial, status, edit)
                         selection.clear()
-                        Toast.makeText(context, bulkStatusMessage(pickedOfficial.size, status), Toast.LENGTH_SHORT).show()
                     }
                 )
             } else {
@@ -572,7 +598,6 @@ fun CharacterScreen(
                     onApply = { status, edit ->
                         viewModel.applyFanStatus(pickedFan, status, edit)
                         selection.clear()
-                        Toast.makeText(context, bulkStatusMessage(pickedFan.size, status), Toast.LENGTH_SHORT).show()
                     }
                 )
             }
@@ -623,9 +648,10 @@ fun CharacterScreen(
                                     isGridMode = isGridMode,
                                     gridColumns = gridColumns,
                                     onGoodsClick = {
-                                        if (selection.mode) selection.toggle(it.goodsId) else detailViewModel.toggleGoods(it)
+                                        if (selection.mode) selection.toggle(it.goodsUid) else detailViewModel.toggleGoods(it)
                                     },
-                                    selectedIds = if (selection.mode) selection.ids else null
+                                    selectedIds = if (selection.mode) selection.ids else null,
+                                    onToggleWish = { g -> com.example.wowagoodsproject.db.toggleGoodsWish(g) }
                                 )
                             }
 
@@ -639,7 +665,8 @@ fun CharacterScreen(
                                     onGoodsClick = {
                                         if (selection.mode) selection.toggle(it.fanGoodsId) else detailViewModel.toggleGoods(it)
                                     },
-                                    selectedIds = if (selection.mode) selection.ids else null
+                                    selectedIds = if (selection.mode) selection.ids else null,
+                                    onToggleWish = { g -> com.example.wowagoodsproject.db.toggleGoodsWish(g) }
                                 )
                             }
                         }

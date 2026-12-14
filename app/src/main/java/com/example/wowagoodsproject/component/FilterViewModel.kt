@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 enum class FilterType {
-    ALL, GOTTEN, NOT_GOTTEN, PENDING
+    ALL, GOTTEN, NOT_GOTTEN, WISH, PENDING, EXCLUDED
 }
 class FilterViewModel : ViewModel() {
 
@@ -52,8 +52,10 @@ class FilterViewModel : ViewModel() {
         val filtered = when (type) {
             FilterType.ALL -> list
             FilterType.GOTTEN -> list.filter { it.isGotten }
-            FilterType.NOT_GOTTEN -> list.filter { it.status == GoodsStatus.NOT_GOTTEN }
+            FilterType.NOT_GOTTEN -> list.filter { it.status == GoodsStatus.NOT_GOTTEN && !it.isExcluded }
             FilterType.PENDING -> list.filter { it.status == GoodsStatus.PENDING }
+            FilterType.WISH -> list.filter { it.isWish }
+            FilterType.EXCLUDED -> list.filter { it.isExcluded }
         }
         return Pair(list, filtered)
     }

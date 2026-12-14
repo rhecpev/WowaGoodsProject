@@ -21,7 +21,7 @@ class GoodsSortTest {
     @After fun tearDown() = TestDb.tearDown()
 
     private fun g(id: Int, chara: String, date: String, series: String = "S", category: String = "키링") =
-        GoodsEntity(goodsId = id, goodsChara = chara, goodsReleaseDate = date, goodsSeries = series, goodsCategory = category)
+        GoodsEntity(goodsUid = id, goodsChara = chara, goodsReleaseDate = date, goodsSeries = series, goodsCategory = category)
 
     private val charas = listOf(
         CharaEntity(charaNm = "카멜리아", charaIsFavorite = true, charaFavoriteOrder = 2),
@@ -29,31 +29,40 @@ class GoodsSortTest {
         CharaEntity(charaNm = "장리")
     )
 
-    @Test fun favoritePriorityThenSingleThenDate() {
+    @Test fun seriesDateFirstThenFavoriteSingleThenFavoriteMultiThenRest() {
         val ranks = GoodsSort.favoriteRanks(charas)
-        val list = listOf(
-            g(1, "장리", "2026-05-01"),
-            g(2, "카멜리아", "2026-01-01"),
-            g(3, "금희,장리", "2026-03-01"),
-            g(4, "금희", "2025-01-01"),
-            g(5, "금희", "2026-02-01"),
-            g(6, "장리", "2026-06-01", series = "B"),
-            g(7, "장리", "2026-06-01", series = "A")
-        )
-        val sorted = GoodsSort.official(list, ranks, GoodsSort.collator(Locale.KOREAN)).map { it.goodsId }
-        // 금희(1순위) 단일 최신순 → 금희 섞인 굿즈 → 카멜리아(2순위) → 선호 아님(발매일 최신순, 같은 날은 시리즈명)
-        assertEquals(listOf(5, 4, 3, 2, 7, 6, 1), sorted)
+        // 시리즈 날짜: 굿즈 발매일과 달라도 시리즈 날짜로 묶는다
+        com.example.wowagoodsproject.component.WuwaSeriesDates.official = mapOf("2주년" to "2026-03-01", "1주년" to "2025-07-01")
+        try {
+            val list = listOf(
+                g(1, "장리", "2025-07-01", series = "1주년"),
+                g(2, "카멜리아", "2026-01-01", series = "2주년"),
+                g(3, "금희,장리", "2026-03-01", series = "2주년"),
+                g(4, "금희", "2025-07-01", series = "1주년"),
+                g(5, "금희", "2026-02-01", series = "2주년"),
+                g(6, "장리", "2026-06-01", series = "2주년"),
+                g(7, "기염", "2026-06-01", series = "2주년"),
+                g(8, "장리,기염", "2026-07-01", series = "2주년"),
+                g(9, "금희", "2026-03-01", series = "2주년", category = "포카")
+            )
+            val sorted = GoodsSort.official(list, ranks, GoodsSort.collator(Locale.KOREAN)).map { it.goodsUid }
+            // 2주년(최신 시리즈): 선호 단일(금희 키링·포카 → 카멜리아) → 선호 여러 명 → 나머지 단일(가나다) → 나머지 여러 명
+            // 1주년: 선호 단일(금희) → 나머지 단일(장리)
+            assertEquals(listOf(5, 9, 2, 3, 7, 6, 8, 4, 1), sorted)
+        } finally {
+            com.example.wowagoodsproject.component.WuwaSeriesDates.official = emptyMap()
+        }
     }
 
     @Test fun namesFollowLanguageRules() {
         val list = listOf(g(1, "x", "2026-01-01", series = "Zeta"), g(2, "x", "2026-01-01", series = "alpha"), g(3, "x", "2026-01-01", series = "Éclair"))
         val sorted = GoodsSort.sort(list, emptyMap(), GoodsSort.collator(Locale.ENGLISH), { it.goodsChara }, { it.goodsReleaseDate }, { it.goodsSeries }, { it.goodsCategory })
         // 대소문자·악센트를 글자 코드 순이 아니라 영어 사전 순으로
-        assertEquals(listOf(2, 3, 1), sorted.map { it.goodsId })
+        assertEquals(listOf(2, 3, 1), sorted.map { it.goodsUid })
         val ja = listOf(g(1, "x", "2026-01-01", series = "さくら"), g(2, "x", "2026-01-01", series = "アイス"))
         val jaSorted = GoodsSort.sort(ja, emptyMap(), GoodsSort.collator(Locale.JAPANESE), { it.goodsChara }, { it.goodsReleaseDate }, { it.goodsSeries }, { it.goodsCategory })
         // 히라가나·가타카나를 같은 오십음 순으로(あ < さ)
-        assertEquals(listOf(2, 1), jaSorted.map { it.goodsId })
+        assertEquals(listOf(2, 1), jaSorted.map { it.goodsUid })
     }
 
     @Test fun eightThousandGoodsSortQuickly() {

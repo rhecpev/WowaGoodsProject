@@ -36,7 +36,6 @@ import com.example.wowagoodsproject.component.GridColumnsBar
 import com.example.wowagoodsproject.component.ListModeViewModel
 import com.example.wowagoodsproject.component.SearchField
 import com.example.wowagoodsproject.component.SidePanelLayout
-import com.example.wowagoodsproject.component.bulkStatusMessage
 import com.example.wowagoodsproject.component.purchaseInfo
 import com.example.wowagoodsproject.component.rememberGoodsSelection
 import com.example.wowagoodsproject.component.rememberGridColumns
@@ -46,7 +45,7 @@ import com.example.wowagoodsproject.db.betray.charaNames
 import com.example.wowagoodsproject.navigation.TopBar
 import com.example.wowagoodsproject.navigation.TopBarAction
 import com.example.wowagoodsproject.screen.search.FilterPicker
-import com.example.wowagoodsproject.screen.search.hasWords
+import com.example.wowagoodsproject.screen.search.filterWords
 import com.example.wowagoodsproject.screen.search.resultSection
 import com.example.wowagoodsproject.screen.search.searchWords
 import java.text.SimpleDateFormat
@@ -97,13 +96,15 @@ internal fun BetraySearch(
     fun BetrayGoodsEntity.hasStatus(type: FilterType) = when (type) {
         FilterType.ALL -> true
         FilterType.GOTTEN -> status == GoodsStatus.GOTTEN
-        FilterType.NOT_GOTTEN -> status == GoodsStatus.NOT_GOTTEN
+        FilterType.NOT_GOTTEN -> status == GoodsStatus.NOT_GOTTEN && !isExcluded
         FilterType.PENDING -> status == GoodsStatus.PENDING
+        FilterType.WISH -> isWish
+        FilterType.EXCLUDED -> isExcluded
     }
 
     val words = remember(query) { searchWords(query) }
     val hasFilter = words.isNotEmpty() || charaFilter != null || categoryFilter != null
-    val textMatched = remember(goods, words) { goods.filter { it.hasWords(words) } }
+    val textMatched = remember(goods, words) { goods.filterWords(words) }
     val results = remember(textMatched, charaFilter, categoryFilter, hasFilter) {
         if (!hasFilter) emptyList() else textMatched.filter { it.hasChara(charaFilter) && it.hasCategory(categoryFilter) }
     }
@@ -169,8 +170,18 @@ internal fun BetraySearch(
             category = g.category,
             price = g.price,
             isGotten = g.isGotten,
+            goodsStatus = g.status,
+            isWish = g.isWish,
+            onToggleWish = { com.example.wowagoodsproject.db.toggleGoodsWish(g) },
+            isExcluded = g.isExcluded,
+            onToggleExcluded = { com.example.wowagoodsproject.db.toggleGoodsExcluded(g) },
+            extraPurchase = com.example.wowagoodsproject.db.extraPurchaseOf(g),
+            onSetStatus = { s -> com.example.wowagoodsproject.db.setGoodsStatus(g, s) },
             isPending = g.status == GoodsStatus.PENDING,
             memo = g.memo,
+            categoryTr = g.categoryTr,
+            memoTr = g.memoTr,
+            priceTr = g.priceTr,
             onDismiss = { selectedId = null },
             onToggleGotten = { viewModel.toggleGotten(g) },
             onSetPending = { viewModel.togglePending(g) },
@@ -211,7 +222,6 @@ internal fun BetraySearch(
             onApply = { status, edit ->
                 viewModel.applyStatus(picked, status, edit)
                 selection.clear()
-                Toast.makeText(context, bulkStatusMessage(picked.size, status), Toast.LENGTH_SHORT).show()
             }
         )
         SearchField(
@@ -283,8 +293,8 @@ internal fun BetraySearch(
                                 if (selection.mode) selection.toggle(g.goodsId) else selectedId = if (selectedId == g.goodsId) null else g.goodsId
                             }
                             val selectedOf: (BetrayGoodsEntity) -> Boolean? = { g -> if (selection.mode) g.goodsId in selection.ids else null }
-                            resultSection(tr(R.string.common_official), groupedOfficial, grid, gridColumns, { "official_${it.goodsId}" }, selectedOf, onClick) { seriesDates[it.goodsSeries.trim()].orEmpty() }
-                            resultSection(tr(R.string.common_fan), groupedFan, grid, gridColumns, { "fan_${it.goodsId}" }, selectedOf, onClick) { seriesDates[it.goodsSeries.trim()].orEmpty() }
+                            resultSection(tr(R.string.common_official), groupedOfficial, grid, gridColumns, { "official_${it.goodsId}" }, selectedOf, onClick, dateOf = { seriesDates[it.goodsSeries.trim()].orEmpty() })
+                            resultSection(tr(R.string.common_fan), groupedFan, grid, gridColumns, { "fan_${it.goodsId}" }, selectedOf, onClick, dateOf = { seriesDates[it.goodsSeries.trim()].orEmpty() })
                         }
                     }
                     }

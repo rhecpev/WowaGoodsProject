@@ -14,7 +14,6 @@ import com.example.wowagoodsproject.component.BulkStatusArea
 import com.example.wowagoodsproject.component.SubTabLayout
 import com.example.wowagoodsproject.component.GridColumnsBar
 import com.example.wowagoodsproject.component.rememberGridColumns
-import com.example.wowagoodsproject.component.bulkStatusMessage
 import com.example.wowagoodsproject.component.rememberGoodsSelection
 import com.example.wowagoodsproject.component.swipeToChangeTab
 import com.example.wowagoodsproject.component.purchaseInfo
@@ -148,7 +147,7 @@ fun SeriesScreen(
     val context = LocalContext.current
     val selection = rememberGoodsSelection()
 
-    val focusGoodsId = goodsFocus?.findIn(filteredGoods)?.goodsId
+    val focusGoodsId = goodsFocus?.findIn(filteredGoods)?.goodsUid
     // 시리즈 굿즈를 다 읽었는데도 못 찾으면(원본에서 삭제된 굿즈 등) 강조를 포기한다.
     // 효과 안에서 seriesGoods 를 다시 읽으면 위의 focusGoodsId 보다 새 값이 읽혀 아직 찾기 전인데 지워질 수 있어,
     // 같은 화면 그리기에서 계산한 값끼리 비교한다.
@@ -179,7 +178,7 @@ fun SeriesScreen(
 
     // 세트 다이얼로그에서 상태를 바꿔도 아래에 깔린 굿즈 상세가 최신 값을 보여주도록 다시 조회한다.
     val displayedGoods = selectedGoods?.let { selected ->
-        (selected as? GoodsEntity)?.let { sel -> seriesGoods.find { it.goodsId == sel.goodsId } } ?: selected
+        (selected as? GoodsEntity)?.let { sel -> seriesGoods.find { it.goodsUid == sel.goodsUid } } ?: selected
     }
 
     displayedGoods?.let { goods ->
@@ -194,7 +193,17 @@ fun SeriesScreen(
             category = goods.category,
             price = goods.price,
             isGotten = goods.isGotten,
+            goodsStatus = goods.status,
+            isWish = goods.isWish,
+            onToggleWish = { com.example.wowagoodsproject.db.toggleGoodsWish(goods) },
+            isExcluded = goods.isExcluded,
+            onToggleExcluded = { com.example.wowagoodsproject.db.toggleGoodsExcluded(goods) },
+            extraPurchase = com.example.wowagoodsproject.db.extraPurchaseOf(goods),
+            onSetStatus = { s -> com.example.wowagoodsproject.db.setGoodsStatus(goods, s) },
             memo = (goods as? GoodsEntity)?.goodsMemo ?: "",
+            categoryTr = goods.categoryTr,
+            memoTr = goods.memoTr,
+            priceTr = goods.priceTr,
             setGoods = parentSet,
             setComponentTotal = setComponents.size,
             setComponentGotten = setComponents.count { it.isGotten },
@@ -247,6 +256,13 @@ fun SeriesScreen(
                 viewModel.bulkSetStatus(setGoods, GoodsStatus.PENDING, info)
                 selectedSetGoods = null
                 setDialogComponent = null
+            },
+            onQuantityChange = { component, q -> viewModel.setQuantity(component, q) },
+            // 태블릿 칸 보기에서 구성품 시리즈명: 세트를 닫고 그 구성품 상세만 남긴다(구성품은 지금 시리즈 안이다).
+            onSeriesClick = { component ->
+                selectedSetGoods = null
+                setDialogComponent = null
+                detailViewModel.selectGoods(component)
             }
         )
     }
@@ -326,16 +342,15 @@ fun SeriesScreen(
                 onClearAll = { filterViewModel.clearGoodsFilter() }
             )
             // 다중 선택으로 고른 굿즈와 일괄 변경 동작
-            val picked = selection.visible(filteredGoods) { it.goodsId }
+            val picked = selection.visible(filteredGoods) { it.goodsUid }
             val bulk = BulkSelection(
                 selectedItems = picked,
                 allSelected = filteredGoods.isNotEmpty() && picked.size == filteredGoods.size,
-                onSelectAll = { selection.selectAll(filteredGoods.map { it.goodsId }) },
+                onSelectAll = { selection.selectAll(filteredGoods.map { it.goodsUid }) },
                 onClearSelection = { selection.clear() },
                 onApply = { status, edit ->
                     viewModel.applyStatus(picked, status, edit)
                     selection.clear()
-                    Toast.makeText(context, bulkStatusMessage(picked.size, status), Toast.LENGTH_SHORT).show()
                 }
             )
             val statusFilter: @Composable () -> Unit = {
@@ -361,11 +376,12 @@ fun SeriesScreen(
                         isGridMode = isGridMode,
                         gridColumns = gridColumns,
                         onGoodsClick = {
-                            if (selection.mode) selection.toggle(it.goodsId) else detailViewModel.toggleGoods(it)
+                            if (selection.mode) selection.toggle(it.goodsUid) else detailViewModel.toggleGoods(it)
                         },
                         selectedIds = if (selection.mode) selection.ids else null,
                         focusId = focusGoodsId,
-                        onFocusShown = { viewModel.clearGoodsFocus() }
+                        onFocusShown = { viewModel.clearGoodsFocus() },
+                        onToggleWish = { g -> com.example.wowagoodsproject.db.toggleGoodsWish(g) }
                     )
                 }
             }
@@ -421,7 +437,8 @@ fun SeriesScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .swipeToChangeTab(selectedTab, viewModel.countries.size) { viewModel.setSelectedTab(it) },
-                tabTextStyle = MaterialTheme.typography.labelSmall
+                tabTextStyle = MaterialTheme.typography.labelSmall,
+                fitHorizontally = true
             ) {
                 if (filteredList.isEmpty()) {
                     Box(

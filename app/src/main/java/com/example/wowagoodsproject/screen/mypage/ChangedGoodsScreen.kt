@@ -38,6 +38,8 @@ import com.example.wowagoodsproject.component.ProcessFilter
 import com.example.wowagoodsproject.component.ProcessFilterBar
 import com.example.wowagoodsproject.component.SetGoodsDetailDialog
 import com.example.wowagoodsproject.component.encodeGoodsImagePath
+import com.example.wowagoodsproject.component.displayStatus
+import com.example.wowagoodsproject.component.PickerSplitBody
 import com.example.wowagoodsproject.component.findSetGoods
 import com.example.wowagoodsproject.component.getSetComponents
 import com.example.wowagoodsproject.component.purchaseInfo
@@ -57,6 +59,8 @@ import java.util.Locale
 fun ChangedGoodsScreen(
     onNavigateBack: () -> Unit = {},
     onNavigateToGoods: (GoodsEntity) -> Unit = {},
+    /** [onNavigateToGoods] 로 시리즈에 옮긴 뒤 그 굿즈 상세를 띄운다 */
+    onOpenGoodsDetail: (GoodsEntity) -> Unit = {},
     viewModel: ChangedGoodsViewModel = viewModel(),
     listState: LazyListState = rememberLazyListState()
 ) {
@@ -65,7 +69,12 @@ fun ChangedGoodsScreen(
     val processFilter by viewModel.processFilter.collectAsState()
     var showClearDialog by remember { mutableStateOf(false) }
     var showClearCheckedDialog by remember { mutableStateOf(false) }
+    // 다른 굿즈에 연결할 기록, 구매 정보와 함께 지울지 물을 기록
+    var connectTarget by remember { mutableStateOf<ChangedGoodsItem?>(null) }
+    var deleteTarget by remember { mutableStateOf<ChangedGoodsItem?>(null) }
     val doneCount = items.count { it.record.isChecked }
+    // '확인한 것 삭제'는 구매 정보가 걸려 있는 기록을 남긴다(연결하거나 하나씩 지워야 한다)
+    val clearableDoneCount = items.count { it.record.isChecked && it.purchases.isEmpty() }
     val filteredItems = when (processFilter) {
         ProcessFilter.ALL -> items
         ProcessFilter.DONE -> items.filter { it.record.isChecked }
@@ -81,7 +90,7 @@ fun ChangedGoodsScreen(
         }
     }
 
-    ChangedGoodsDialogs(viewModel = viewModel, onSeriesClick = onNavigateToGoods)
+    ChangedGoodsDialogs(viewModel = viewModel, onSeriesClick = onNavigateToGoods, onOpenDetail = onOpenGoodsDetail)
 
     if (showClearCheckedDialog) {
         AlertDialog(
@@ -89,7 +98,7 @@ fun ChangedGoodsScreen(
             shape = RectangleShape,
             onDismissRequest = { showClearCheckedDialog = false },
             title = { Text(tr(R.string.changed_clear_checked)) },
-            text = { Text(tr(R.string.changed_clear_checked_q, doneCount)) },
+            text = { Text(tr(R.string.changed_clear_checked_q, clearableDoneCount)) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.deleteChecked()
@@ -108,7 +117,10 @@ fun ChangedGoodsScreen(
             shape = RectangleShape,
             onDismissRequest = { showClearDialog = false },
             title = { Text(tr(R.string.changed_clear_all)) },
-            text = { Text(tr(R.string.changed_clear_all_q, items.size)) },
+            text = {
+                val q = tr(R.string.changed_clear_all_q, items.size)
+                Text(if (items.any { it.purchases.isNotEmpty() }) q + "\n\n" + tr(R.string.changed_delete_purchase_body) else q)
+            },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.deleteAll()
@@ -121,12 +133,39 @@ fun ChangedGoodsScreen(
         )
     }
 
+    deleteTarget?.let { target ->
+        AlertDialog(
+            shape = RectangleShape,
+            onDismissRequest = { deleteTarget = null },
+            title = { Text(tr(R.string.changed_delete_purchase_title)) },
+            text = { Text(tr(R.string.changed_delete_purchase_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.delete(target.record)
+                    deleteTarget = null
+                }) { Text(tr(R.string.common_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteTarget = null }) { Text(tr(R.string.common_cancel)) }
+            }
+        )
+    }
+
+    connectTarget?.let { target ->
+        ConnectGoodsPicker(
+            record = target.record,
+            goods = viewModel.allGoods.collectAsState().value,
+            onPick = { viewModel.connect(target.record, it); connectTarget = null },
+            onDismiss = { connectTarget = null }
+        )
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
         TopBar(
             title = tr(R.string.common_changed_goods),
             onBack = onNavigateBack,
             actions = {
-                if (doneCount > 0) {
+                if (clearableDoneCount > 0) {
                     TextButton(onClick = { showClearCheckedDialog = true }) { Text(tr(R.string.changed_clear_checked)) }
                 }
                 if (items.isNotEmpty()) {
@@ -170,7 +209,11 @@ fun ChangedGoodsScreen(
                         onGoClick = { item.current?.let(onNavigateToGoods) },
                         onOpen = { item.current?.let { viewModel.openGoods(it) } },
                         onRestore = { viewModel.restore(item.record) },
-                        onDelete = { viewModel.delete(item.record) }
+                        onConnect = { connectTarget = item },
+                        onDelete = {
+                            // 걸려 있던 구매 정보가 있으면 함께 지워지므로 한 번 묻는다
+                            if (item.purchases.isNotEmpty()) deleteTarget = item else viewModel.delete(item.record)
+                        }
                     )
                 }
             }
@@ -185,6 +228,7 @@ private fun ChangedGoodsCard(
     onGoClick: () -> Unit,
     onOpen: () -> Unit,
     onRestore: () -> Unit,
+    onConnect: () -> Unit,
     onDelete: () -> Unit
 ) {
     val record = item.record
@@ -328,13 +372,32 @@ private fun ChangedGoodsCard(
                     }
                 }
             }
-            if (record.canRestore) {
+            if (item.purchases.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(AppStyles.paddingSmall))
-                TextButton(
-                    onClick = onRestore,
-                    shape = RectangleShape,
-                    modifier = Modifier.align(Alignment.End)
-                ) { Text(tr(R.string.changed_restore), fontWeight = FontWeight.Bold) }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    item.purchases.forEach { p ->
+                        val where = listOf(p.purchaseStore, p.purchaseDate).filter { it.isNotBlank() }.joinToString(" · ")
+                        Text(
+                            text = "· " + tr(
+                                if (p.isReceived) R.string.changed_received_line else R.string.changed_pending_line,
+                                p.quantity, where
+                            ).trim(),
+                            style = AppStyles.textCardSmall,
+                            color = AppStyles.colorPending
+                        )
+                    }
+                }
+            }
+            if (record.canConnect) {
+                Spacer(modifier = Modifier.height(AppStyles.paddingSmall))
+                Row(modifier = Modifier.align(Alignment.End)) {
+                    TextButton(onClick = onConnect, shape = RectangleShape) { Text(tr(R.string.changed_connect_other)) }
+                    if (record.canRestore) {
+                        TextButton(onClick = onRestore, shape = RectangleShape) {
+                            Text(tr(R.string.changed_restore), fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
             }
         }
     }
@@ -346,7 +409,9 @@ private fun ChangedGoodsCard(
 @Composable
 private fun ChangedGoodsDialogs(
     viewModel: ChangedGoodsViewModel,
-    onSeriesClick: (GoodsEntity) -> Unit
+    onSeriesClick: (GoodsEntity) -> Unit,
+    /** 시리즈로 옮긴 뒤 그 굿즈 상세를 띄운다(세트 창의 구성품 시리즈명) */
+    onOpenDetail: (GoodsEntity) -> Unit = {}
 ) {
     val openedGoodsId by viewModel.openedGoodsId.collectAsState()
     val allGoods by viewModel.allGoods.collectAsState()
@@ -354,7 +419,7 @@ private fun ChangedGoodsDialogs(
     var setDialogComponent by remember { mutableStateOf<GoodsEntity?>(null) }
 
     // 상태를 바꾸면 굿즈 목록이 다시 흘러와 다이얼로그도 최신 값을 보여 준다.
-    val openedGoods = allGoods.find { it.goodsId == openedGoodsId }
+    val openedGoods = allGoods.find { it.goodsUid == openedGoodsId }
     val seriesGoods = remember(allGoods, openedGoods?.goodsSeries, selectedSetGoods?.goodsSeries) {
         val series = selectedSetGoods?.goodsSeries ?: openedGoods?.goodsSeries
         allGoods.filter { it.goodsSeries == series }
@@ -371,8 +436,19 @@ private fun ChangedGoodsDialogs(
             category = goods.category,
             price = goods.price,
             isGotten = goods.isGotten,
+            goodsStatus = goods.status,
+            isWish = goods.isWish,
+            onToggleWish = { com.example.wowagoodsproject.db.toggleGoodsWish(goods) },
+            isExcluded = goods.isExcluded,
+            onToggleExcluded = { com.example.wowagoodsproject.db.toggleGoodsExcluded(goods) },
+            extraPurchase = com.example.wowagoodsproject.db.extraPurchaseOf(goods),
+            // 이 화면은 상태를 바꾸면 처리로 넘기고 상세를 닫는다(아래 옛 토글과 같게)
+            onSetStatus = { s -> viewModel.setStatus(goods, s); viewModel.dismissGoods() },
             isPending = goods.status == GoodsStatus.PENDING,
             memo = goods.goodsMemo,
+            categoryTr = goods.categoryTr,
+            memoTr = goods.memoTr,
+            priceTr = goods.priceTr,
             setGoods = parentSet,
             setComponentTotal = setComponents.size,
             setComponentGotten = setComponents.count { it.isGotten },
@@ -415,6 +491,7 @@ private fun ChangedGoodsDialogs(
             initialComponent = setDialogComponent,
             onDismiss = { selectedSetGoods = null; setDialogComponent = null },
             onToggleGotten = { component -> viewModel.toggleGotten(component) },
+            onSetStatus = { component, s -> viewModel.setStatus(component, s) },
             onSetPending = { component -> viewModel.togglePending(component) },
             onBulkSetStatus = { status ->
                 viewModel.bulkSetStatus(setGoods, components, status)
@@ -426,6 +503,15 @@ private fun ChangedGoodsDialogs(
                 viewModel.bulkSetStatus(setGoods, components, GoodsStatus.PENDING, info)
                 selectedSetGoods = null
                 setDialogComponent = null
+            },
+            onQuantityChange = { component, q -> viewModel.setQuantity(component, q) },
+            // 태블릿 칸 보기에서 구성품 시리즈명: 세트를 닫고 그 구성품이 있는 시리즈로 옮겨 상세를 띄운다.
+            onSeriesClick = { component ->
+                selectedSetGoods = null
+                setDialogComponent = null
+                viewModel.dismissGoods()
+                onSeriesClick(component)
+                onOpenDetail(component)
             }
         )
     }
@@ -440,8 +526,9 @@ private fun StatusLine(current: GoodsEntity?, oldStatus: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (current != null) {
             val quantity = if (current.status != GoodsStatus.NOT_GOTTEN && current.goodsQuantity > 1) " " + tr(R.string.changed_qty_suffix, current.goodsQuantity) else ""
-            StatusPill(statusLabel(current.goodsStatus) + quantity, statusColor(current.goodsStatus))
-            if (current.goodsStatus != oldStatus && oldStatus.isNotEmpty()) {
+            val now = com.example.wowagoodsproject.component.recordStatusOf(current.goodsStatus, current.goodsIsWish)
+            StatusPill(statusLabel(now) + quantity, statusColor(now))
+            if (now != oldStatus && oldStatus.isNotEmpty()) {
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = tr(R.string.changed_was, statusLabel(oldStatus)),
@@ -458,6 +545,7 @@ private fun StatusLine(current: GoodsEntity?, oldStatus: String) {
 private fun statusLabel(status: String) = when (status) {
     GoodsStatus.PENDING.name -> tr(R.string.update_status_pending)
     GoodsStatus.GOTTEN.name -> tr(R.string.update_status_gotten)
+    com.example.wowagoodsproject.component.LEGACY_WISH_STATUS -> tr(R.string.update_status_wish)
     else -> tr(R.string.common_status_none_full)
 }
 
@@ -465,6 +553,7 @@ private fun statusLabel(status: String) = when (status) {
 private fun statusColor(status: String): Color = when (status) {
     GoodsStatus.PENDING.name -> AppStyles.colorPending
     GoodsStatus.GOTTEN.name -> AppStyles.colorGotten
+    com.example.wowagoodsproject.component.LEGACY_WISH_STATUS -> AppStyles.colorWish
     else -> AppStyles.colorNotGotten
 }
 
@@ -476,4 +565,70 @@ private fun StatusPill(text: String, color: Color) {
         fontWeight = FontWeight.Bold,
         color = color
     )
+}
+
+/**
+ * 사라진 굿즈를 연결할 굿즈 고르기. 캐릭터 고르기 창과 같은 틀(FilterDialogFrame·PickerSplitBody)에
+ * 검색창과 목록 줄(GoodsListItem)을 쓴다. 같은 시리즈·캐릭터·종류가 먼저 나온다.
+ */
+@Composable
+private fun ConnectGoodsPicker(
+    record: com.example.wowagoodsproject.db.changed.ChangedGoodsEntity,
+    goods: List<GoodsEntity>,
+    onPick: (GoodsEntity) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var search by remember { mutableStateOf("") }
+    val sorted = remember(goods, record) {
+        goods.filter { it.goodsCategory != com.example.wowagoodsproject.component.CATEGORY_SET }
+            .sortedByDescending {
+                (if (it.goodsSeries == record.oldSeries) 4 else 0) +
+                    (if (it.goodsChara == record.oldChara) 2 else 0) +
+                    (if (it.goodsCategory == record.oldCategory) 1 else 0)
+            }
+    }
+    val filtered = remember(sorted, search) {
+        if (search.isBlank()) sorted
+        else sorted.filter {
+            DataTr.matches(it.goodsSeries, DataTr.series(it.goodsSeries), search) ||
+                DataTr.matches(it.goodsChara, DataTr.chara(it.goodsChara), search) ||
+                DataTr.matches(it.goodsCategory, DataTr.category(it.goodsCategory), search)
+        }
+    }
+    com.example.wowagoodsproject.component.FilterDialogFrame(
+        title = tr(R.string.changed_pick_title),
+        onDismiss = onDismiss,
+        onClear = null
+    ) {
+        PickerSplitBody(top = {
+            com.example.wowagoodsproject.component.SearchField(
+                query = search,
+                onQueryChange = { search = it },
+                placeholder = tr(R.string.changed_pick_search)
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+        }, list = { m ->
+            LazyColumn(modifier = m) {
+                items(filtered, key = { it.goodsUid }) { g ->
+                    com.example.wowagoodsproject.component.GoodsListItem(
+                        imgPath = g.imgPath,
+                        series = g.series,
+                        chara = g.chara,
+                        category = g.category,
+                        price = g.price,
+                        isGotten = g.isGotten,
+                        gottenStatus = g.displayStatus(),
+                        memo = g.memo,
+                        categoryTr = g.categoryTr,
+                        memoTr = g.memoTr,
+                        priceTr = g.priceTr,
+                        quantity = g.quantity,
+                        onClick = { onPick(g) }
+                    )
+                }
+            }
+        }, bottom = {
+            OutlinedButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text(tr(R.string.common_cancel)) }
+        })
+    }
 }

@@ -13,7 +13,6 @@ import com.example.wowagoodsproject.component.SidePanelLayout
 import com.example.wowagoodsproject.component.BulkStatusArea
 import com.example.wowagoodsproject.component.GridColumnsBar
 import com.example.wowagoodsproject.component.rememberGridColumns
-import com.example.wowagoodsproject.component.bulkStatusMessage
 import com.example.wowagoodsproject.component.rememberGoodsSelection
 import com.example.wowagoodsproject.component.purchaseInfo
 import androidx.compose.foundation.layout.*
@@ -93,6 +92,7 @@ fun FanArtScreen(
             goods = goodsList,
             seriesOf = { it.fanGoodsSeries },
             statusOf = { it.status },
+            excludedOf = { it.isExcluded },
             imageOf = { it.fanGoodsImgPath },
             dateOf = { it.fanGoodsReleaseDate },
             charaOf = { it.fanGoodsChara },
@@ -173,7 +173,17 @@ fun FanArtScreen(
             category = fanGoods.category,
             price = fanGoods.price,
             isGotten = fanGoods.isGotten,
+            goodsStatus = fanGoods.status,
+            isWish = fanGoods.isWish,
+            onToggleWish = { com.example.wowagoodsproject.db.toggleGoodsWish(fanGoods) },
+            isExcluded = fanGoods.isExcluded,
+            onToggleExcluded = { com.example.wowagoodsproject.db.toggleGoodsExcluded(fanGoods) },
+            extraPurchase = com.example.wowagoodsproject.db.extraPurchaseOf(fanGoods),
+            onSetStatus = { s -> com.example.wowagoodsproject.db.setGoodsStatus(fanGoods, s) },
             memo = fanGoods.fanGoodsMemo,
+            categoryTr = fanGoods.categoryTr,
+            memoTr = fanGoods.memoTr,
+            priceTr = fanGoods.priceTr,
             onDismiss = { detailViewModel.dismissDialog() },
             isPending = fanGoods.status == GoodsStatus.PENDING,
             onToggleGotten = { viewModel.toggleGotten(fanGoods) },
@@ -314,7 +324,6 @@ fun FanArtScreen(
                 onApply = { status, edit ->
                     viewModel.applyStatus(picked, status, edit)
                     selection.clear()
-                    Toast.makeText(context, bulkStatusMessage(picked.size, status), Toast.LENGTH_SHORT).show()
                 }
             )
             // 가로 화면에서는 탭·필터를 왼쪽 세로 줄로 옮겨 목록이 쓸 높이를 넓힌다.
@@ -347,7 +356,8 @@ fun FanArtScreen(
                             if (selection.mode) selection.toggle(it.fanGoodsId) else detailViewModel.toggleGoods(it)
                         },
                         selectedIds = if (selection.mode) selection.ids else null,
-                        contentPadding = PaddingValues(bottom = 16.dp)
+                        contentPadding = PaddingValues(bottom = 16.dp),
+                        onToggleWish = { g -> com.example.wowagoodsproject.db.toggleGoodsWish(g) }
                     )
                 }
             }

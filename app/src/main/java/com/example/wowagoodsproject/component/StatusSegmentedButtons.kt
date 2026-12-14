@@ -23,10 +23,18 @@ fun statusColor(status: GoodsStatus): Color = when (status) {
     GoodsStatus.NOT_GOTTEN -> AppStyles.colorNotGotten
 }
 
+/** 상태 이름(보유·미보유·구매예정) */
+fun statusLabel(status: GoodsStatus): String = when (status) {
+    GoodsStatus.GOTTEN -> tr(R.string.common_status_gotten)
+    GoodsStatus.PENDING -> tr(R.string.common_status_pending)
+    GoodsStatus.NOT_GOTTEN -> tr(R.string.common_status_none)
+}
+
 /**
  * 미보유 / 구매예정 / 보유 중 하나를 고르는 선 탭 한 줄.
  * "보유로 변경", "구매예정 취소" 같은 토글 버튼 여러 개 대신 현재 상태를 한눈에 보고 바로 바꿀 수 있다.
  * 박스 없이 칸을 똑같이 나누고, 고른 칸만 그 상태 색으로 글자와 밑줄을 칠한다. 아래에 얇은 기준선을 깐다.
+ * 위시·수집 안 함은 칸이 아니라 따로 켜는 표시다([WishHeart]·[ExcludeToggle]).
  *
  * @param current 현재 상태. null 이면 아무 칸도 선택되지 않는다(여러 굿즈를 한 번에 다룰 때 상태가 섞인 경우).
  */
@@ -35,14 +43,15 @@ fun StatusSegmentedButtons(
     current: GoodsStatus?,
     onSelect: (GoodsStatus) -> Unit,
     modifier: Modifier = Modifier,
-    /** false 면 미보유 / 보유 두 칸만 보여 준다(구매 정보를 받지 않는 곳). */
+    /** false 면 구매예정 칸을 뺀다(구매 정보를 받지 않는 곳). */
     showPending: Boolean = true
 ) {
+    // 위시는 상태가 아니라 하트([WishHeart])로 따로 켜고 끈다
     val options = listOfNotNull(
-        GoodsStatus.NOT_GOTTEN to tr(R.string.common_status_none),
-        if (showPending) GoodsStatus.PENDING to tr(R.string.common_status_pending) else null,
-        GoodsStatus.GOTTEN to tr(R.string.common_status_gotten)
-    )
+        GoodsStatus.NOT_GOTTEN,
+        if (showPending) GoodsStatus.PENDING else null,
+        GoodsStatus.GOTTEN
+    ).map { it to statusLabel(it) }
     Column(modifier = modifier.fillMaxWidth().selectableGroup()) {
         Row(modifier = Modifier.fillMaxWidth()) {
             options.forEach { (status, label) ->
@@ -64,7 +73,8 @@ fun StatusSegmentedButtons(
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                         color = if (selected) color else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        modifier = Modifier.padding(vertical = 12.dp)
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(vertical = 12.dp, horizontal = 2.dp)
                     )
                     Box(
                         modifier = Modifier
@@ -80,17 +90,20 @@ fun StatusSegmentedButtons(
 }
 
 /**
- * 세그먼트에서 고른 목표 상태를 기존 토글 콜백으로 옮긴다.
- * (toggleGotten: 보유 ↔ 미보유 / 그 외 → 보유, setPending: 구매예정 ↔ 미보유 / 그 외 → 구매예정)
+ * 세그먼트에서 고른 목표 상태를 콜백으로 옮긴다.
+ * [onSetStatus] 가 있으면 그대로 넘기고, 없으면 옛 토글 콜백으로 옮긴다
+ * (toggleGotten: 보유 ↔ 미보유 / 그 외 → 보유, setPending: 구매예정 ↔ 미보유 / 그 외 → 구매예정).
  */
 fun applyStatusChange(
     current: GoodsStatus,
     target: GoodsStatus,
     onToggleGotten: () -> Unit,
-    onSetPending: () -> Unit
+    onSetPending: () -> Unit,
+    onSetStatus: ((GoodsStatus) -> Unit)? = null
 ) {
+    if (target == current) return
+    if (onSetStatus != null) { onSetStatus(target); return }
     when (target) {
-        current -> Unit
         GoodsStatus.GOTTEN -> onToggleGotten()
         GoodsStatus.PENDING -> onSetPending()
         GoodsStatus.NOT_GOTTEN -> if (current == GoodsStatus.GOTTEN) onToggleGotten() else onSetPending()

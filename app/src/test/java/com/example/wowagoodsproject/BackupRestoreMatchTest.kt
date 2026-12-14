@@ -25,7 +25,7 @@ class BackupRestoreMatchTest {
         chara: String = "감심",
         series: String = "1.0"
     ) = GoodsEntity(
-        goodsId = nextId++, goodsUid = uid, goodsSeries = series, goodsChara = chara,
+        goodsUid = if (uid > 0) uid else -(nextId++), goodsSeries = series, goodsChara = chara,
         goodsCategory = category, goodsPrice = price, goodsMemo = memo
     )
 
@@ -47,7 +47,7 @@ class BackupRestoreMatchTest {
         Gson().fromJson(json, object : TypeToken<List<OfficialGoodsBackup>>() {}.type)
 
     private fun match(backups: List<OfficialGoodsBackup>, local: List<GoodsEntity>) =
-        matchOfficialBackups(backups, local).associate { (b, g) -> b to g.goodsId }
+        matchOfficialBackups(backups, local).associate { (b, g) -> b to g.goodsUid }
 
     // ── 짝 찾기 ──────────────────────────────────────────────────────────
 
@@ -55,28 +55,28 @@ class BackupRestoreMatchTest {
     fun 번호가_같으면_가격이_바뀌었어도_찾는다() {
         val l = goods("인형", price = "69위안", uid = 1)
         val b = backup("인형", price = "59위안", uid = 1)
-        assertEquals(l.goodsId, match(listOf(b), listOf(l))[b])
+        assertEquals(l.goodsUid, match(listOf(b), listOf(l))[b])
     }
 
     @Test
     fun 내용이_모두_같으면_찾는다() {
         val l = goods("인형")
         val b = backup("인형")
-        assertEquals(l.goodsId, match(listOf(b), listOf(l))[b])
+        assertEquals(l.goodsUid, match(listOf(b), listOf(l))[b])
     }
 
     @Test
     fun 폰에_번호가_아직_없으면_내용으로_찾는다() {
         val l = goods("인형", uid = 0)
         val b = backup("인형", uid = 7)
-        assertEquals(l.goodsId, match(listOf(b), listOf(l))[b])
+        assertEquals(l.goodsUid, match(listOf(b), listOf(l))[b])
     }
 
     @Test
     fun 번호가_데이터에서_사라졌어도_내용이_같으면_찾는다() {
         val l = goods("인형", uid = 50)
         val b = backup("인형", uid = 7)
-        assertEquals(l.goodsId, match(listOf(b), listOf(l))[b])
+        assertEquals(l.goodsUid, match(listOf(b), listOf(l))[b])
     }
 
     @Test
@@ -84,14 +84,14 @@ class BackupRestoreMatchTest {
         // 실제 백업에서 나온 경우: 메모는 같고 가격 표기만 바뀌었다
         val l = goods("인형", price = "중국판 99위안")
         val b = backup("인형", price = "한국판 99위안")
-        assertEquals(l.goodsId, match(listOf(b), listOf(l))[b])
+        assertEquals(l.goodsUid, match(listOf(b), listOf(l))[b])
     }
 
     @Test
     fun 번호_없는_백업_뒤에_메모가_바뀐_굿즈도_가격이_같으면_찾는다() {
         val l = goods("인형", memo = "A세트")
         val b = backup("인형", memo = "단품")
-        assertEquals(l.goodsId, match(listOf(b), listOf(l))[b])
+        assertEquals(l.goodsUid, match(listOf(b), listOf(l))[b])
     }
 
     @Test
@@ -116,7 +116,7 @@ class BackupRestoreMatchTest {
         val notOwned = backup("인형", price = "69위안", status = "NOT_GOTTEN")
         val owned = backup("인형", price = "59위안")
         val result = match(listOf(notOwned, owned), listOf(l))
-        assertEquals(l.goodsId, result[owned])
+        assertEquals(l.goodsUid, result[owned])
         assertNull(result[notOwned])
     }
 
@@ -136,7 +136,7 @@ class BackupRestoreMatchTest {
         val byUid = backup("인형", price = "59위안", uid = 1)
         val oldRow = backup("인형", price = "69위안") // 번호 없는 줄이 같은 굿즈를 가리킨다
         val result = match(listOf(oldRow, byUid), listOf(moved))
-        assertEquals(moved.goodsId, result[byUid])
+        assertEquals(moved.goodsUid, result[byUid])
         assertNull(result[oldRow])
     }
 
@@ -157,14 +157,14 @@ class BackupRestoreMatchTest {
         assertEquals(GoodsStatus.GOTTEN, rows[0].restoredStatus)
         assertFalse(rows[1].isOwned)
         val l = goods("인형", price = "59위안")
-        assertEquals(l.goodsId, match(rows, listOf(l, goods("키링")))[rows[0]])
+        assertEquals(l.goodsUid, match(rows, listOf(l, goods("키링")))[rows[0]])
     }
 
     @Test
     fun v1_1_형식_메모도_없으면_시리즈_캐릭터_카테고리로_찾는다() {
         val rows = parse("""[{"goodsSeries":"1.0","goodsChara":"감심","goodsCategory":"인형","goodsIsGotten":true}]""")
         val l = goods("인형", memo = "")
-        assertEquals(l.goodsId, match(rows, listOf(l))[rows[0]])
+        assertEquals(l.goodsUid, match(rows, listOf(l))[rows[0]])
     }
 
     @Test
@@ -172,7 +172,7 @@ class BackupRestoreMatchTest {
         val rows = parse("""[{"goodsSeries":"1.0","goodsChara":"감심","goodsCategory":"인형","goodsIsGotten":true}]""")
         val plain = goods("인형", memo = "")
         val special = goods("인형", memo = "한정판")
-        assertEquals(plain.goodsId, match(rows, listOf(special, plain))[rows[0]])
+        assertEquals(plain.goodsUid, match(rows, listOf(special, plain))[rows[0]])
     }
 
     @Test

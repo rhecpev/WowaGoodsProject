@@ -68,6 +68,10 @@ object AppLocale {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
     ) ?: AppLanguage.device()
 
+    /** 언어를 직접 고른 적이 있는지. 처음 설치해 아직 안 골랐으면 첫 화면에서 고르게 한다. */
+    fun hasChosen(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) != null
+
     /** 고른 언어로 바꾼다. 화면은 액티비티를 새로 만들어 다시 그린다. */
     fun set(activity: Activity, language: AppLanguage) {
         // commit: 바로 다시 만드는 액티비티가 새 값을 읽게 한다.
@@ -106,7 +110,13 @@ object AppLocale {
     private val testLang: String? = System.getProperty("wuwa.test.lang")
 
     /** 지금 보여 줄 로케일 */
+    /** 단위 테스트가 한 테스트 안에서 언어를 바꿀 때 쓴다(앱에서는 늘 null). [testLang] 보다 앞선다. */
+    @androidx.annotation.VisibleForTesting
+    @Volatile
+    internal var testOverride: String? = null
+
     fun locale(context: Context): Locale {
+        testOverride?.let { return Locale.forLanguageTag(it) }
         testLang?.let { return Locale.forLanguageTag(it) }
         cachedLocale?.let { return it }
         return Locale.forLanguageTag(selected(context).tag).also { cachedLocale = it }

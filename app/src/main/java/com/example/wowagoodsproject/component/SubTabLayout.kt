@@ -1,5 +1,7 @@
 package com.example.wowagoodsproject.component
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -32,6 +34,9 @@ fun SubTabLayout(
     vertical: Boolean,
     modifier: Modifier = Modifier,
     tabTextStyle: TextStyle = MaterialTheme.typography.titleSmall,
+    /** 탭마다 알림 빨간 점을 붙일지(비우면 없음) */
+    alerts: List<Boolean> = emptyList(),
+    fitHorizontally: Boolean = false,
     content: @Composable () -> Unit
 ) {
     if (vertical) {
@@ -42,14 +47,17 @@ fun SubTabLayout(
                     .fillMaxHeight()
                     .verticalScroll(rememberScrollState())
             ) {
-                SubTabStrip(tabs, selectedIndex, onSelect, vertical = true, tabTextStyle = tabTextStyle)
+                SubTabStrip(tabs, selectedIndex, onSelect, vertical = true, tabTextStyle = tabTextStyle, alerts = alerts)
             }
             VerticalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) { content() }
         }
     } else {
         Column(modifier = modifier) {
-            SubTabStrip(tabs, selectedIndex, onSelect, vertical = false, tabTextStyle = tabTextStyle)
+            SubTabStrip(
+                tabs, selectedIndex, onSelect, vertical = false,
+                tabTextStyle = tabTextStyle, alerts = alerts, fitHorizontally = fitHorizontally
+            )
             content()
         }
     }
@@ -66,7 +74,10 @@ fun SubTabStrip(
     onSelect: (Int) -> Unit,
     vertical: Boolean,
     enabled: Boolean = true,
-    tabTextStyle: TextStyle = MaterialTheme.typography.titleSmall
+    tabTextStyle: TextStyle = MaterialTheme.typography.titleSmall,
+    alerts: List<Boolean> = emptyList(),
+    /** 가로 스크롤 없이 전체 탭을 표시하고 긴 이름은 두 줄까지 허용한다. */
+    fitHorizontally: Boolean = false
 ) {
     if (vertical) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -76,8 +87,31 @@ fun SubTabStrip(
                     selected = selectedIndex == index,
                     enabled = enabled,
                     textStyle = tabTextStyle,
+                    alert = alerts.getOrElse(index) { false },
                     onClick = { onSelect(index) }
                 )
+            }
+        }
+    } else if (fitHorizontally) {
+        SecondaryTabRow(selectedTabIndex = selectedIndex) {
+            tabs.forEachIndexed { index, label ->
+                Tab(
+                    selected = selectedIndex == index,
+                    onClick = { onSelect(index) },
+                    enabled = enabled,
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    AlertLabel(alerts.getOrElse(index) { false }) {
+                        Text(
+                            text = label,
+                            style = tabTextStyle,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 2.dp, vertical = 6.dp)
+                        )
+                    }
+                }
             }
         }
     } else {
@@ -95,7 +129,7 @@ fun SubTabStrip(
                         selected = selectedIndex == index,
                         onClick = { onSelect(index) },
                         enabled = enabled,
-                        text = { Text(label, style = tabTextStyle, maxLines = 1) }
+                        text = { AlertLabel(alerts.getOrElse(index) { false }) { Text(label, style = tabTextStyle, maxLines = 1) } }
                     )
                 }
             }
@@ -162,7 +196,8 @@ private fun VerticalTab(
     selected: Boolean,
     textStyle: TextStyle,
     onClick: () -> Unit,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    alert: Boolean = false
 ) {
     Box(
         modifier = Modifier
@@ -185,6 +220,15 @@ private fun VerticalTab(
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
         )
+        if (alert) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 6.dp, end = 8.dp)
+                    .size(7.dp)
+                    .background(MaterialTheme.colorScheme.error, androidx.compose.foundation.shape.CircleShape)
+            )
+        }
         if (selected) {
             Box(
                 modifier = Modifier
@@ -199,3 +243,20 @@ private fun VerticalTab(
 
 /** Material 탭이 글자 양옆에 두는 여백 */
 private val TAB_TEXT_PADDING = 16.dp
+
+/** 글자 오른쪽 위에 알림 빨간 점(마이페이지 줄의 빨간 점과 같은 뜻) */
+@Composable
+private fun AlertLabel(alert: Boolean, label: @Composable () -> Unit) {
+    Box {
+        label()
+        if (alert) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 8.dp, y = (-2).dp)
+                    .size(7.dp)
+                    .background(MaterialTheme.colorScheme.error, androidx.compose.foundation.shape.CircleShape)
+            )
+        }
+    }
+}

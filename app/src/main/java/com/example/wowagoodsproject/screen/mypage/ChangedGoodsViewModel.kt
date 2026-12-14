@@ -10,6 +10,8 @@ import com.example.wowagoodsproject.contentKey
 import com.example.wowagoodsproject.db.changed.ChangedGoodsEntity
 import com.example.wowagoodsproject.db.changed.matchCurrentGoods
 import com.example.wowagoodsproject.db.changed.restoreChangedGoods
+import com.example.wowagoodsproject.db.changed.connectChangedGoods
+import com.example.wowagoodsproject.db.changed.PurchaseHistErrorEntity
 import com.example.wowagoodsproject.db.official.GoodsEntity
 import com.example.wowagoodsproject.db.official.bulkSetStatus
 import com.example.wowagoodsproject.db.official.savePending
@@ -30,7 +32,12 @@ import java.util.Date
 import java.util.Locale
 
 /** 변경 기록 한 줄과 그 기록이 가리키는 지금의 굿즈(원본에서 삭제됐으면 null) */
-data class ChangedGoodsItem(val record: ChangedGoodsEntity, val current: GoodsEntity?)
+data class ChangedGoodsItem(
+    val record: ChangedGoodsEntity,
+    val current: GoodsEntity?,
+    /** 사라진 굿즈에 걸려 있던 구매(hist_error). 굿즈에 연결하거나 기록을 지울 때까지 남는다. */
+    val purchases: List<PurchaseHistErrorEntity> = emptyList()
+)
 
 /** 데이터 업데이트로 바뀐 보유·구매예정 굿즈의 기록 */
 class ChangedGoodsViewModel : ViewModel() {
@@ -42,10 +49,11 @@ class ChangedGoodsViewModel : ViewModel() {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** 굿즈의 지금 값(상태·수량 등)으로 그린다. 다이얼로그에서 고치면 목록도 바로 다시 그려진다. */
-    val items: StateFlow<List<ChangedGoodsItem>> = combine(changedDao.getAllFlow(), allGoods) { records, goods ->
+    val items: StateFlow<List<ChangedGoodsItem>> = combine(changedDao.getAllFlow(), allGoods, changedDao.purchasesFlow()) { records, goods, purchases ->
         val byUid = goods.filter { it.goodsUid > 0 }.associateBy { it.goodsUid }
         val byContent = goods.associateBy { it.contentKey() }
-        records.map { ChangedGoodsItem(it, it.matchCurrentGoods(byUid, byContent)) }
+        val purchasesOf = purchases.groupBy { it.changedId }
+        records.map { ChangedGoodsItem(it, it.matchCurrentGoods(byUid, byContent), purchasesOf[it.changedId].orEmpty()) }
     }
         // 굿즈 하나만 바뀌어도 7천여 개를 다시 짝지으므로 메인 스레드 밖에서 한다.
         .flowOn(Dispatchers.Default)
@@ -60,7 +68,7 @@ class ChangedGoodsViewModel : ViewModel() {
 
     fun openGoods(goods: GoodsEntity) {
         // 상세에 떠 있는 굿즈를 다시 누르면 닫는다
-        _openedGoodsId.value = if (_openedGoodsId.value == goods.goodsId) null else goods.goodsId
+        _openedGoodsId.value = if (_openedGoodsId.value == goods.goodsUid) null else goods.goodsUid
     }
 
     fun dismissGoods() {
@@ -71,39 +79,50 @@ class ChangedGoodsViewModel : ViewModel() {
     private fun editGoods(goodsIds: Set<Int>, write: suspend () -> Unit) {
         viewModelScope.launch {
             write()
-            val ids = items.value.filter { it.current?.goodsId in goodsIds }.map { it.record.changedId }
+            val ids = items.value.filter { it.current?.goodsUid in goodsIds }.map { it.record.changedId }
             if (ids.isNotEmpty()) changedDao.markChecked(ids)
         }
     }
 
     fun toggleGotten(goods: GoodsEntity) =
-        editGoods(setOf(goods.goodsId)) { goodsDao.toggleGotten(goods.goodsId) }
+        editGoods(setOf(goods.goodsUid)) { goodsDao.toggleGotten(goods.goodsUid) }
+
+    /** 상세의 상태 줄에서 고른 상태(위시·수집 안 함 포함)를 바로 적는다. */
+    fun setStatus(goods: GoodsEntity, status: GoodsStatus) =
+        editGoods(setOf(goods.goodsUid)) { com.example.wowagoodsproject.db.writeGoodsStatus(goods, status) }
 
     fun togglePending(goods: GoodsEntity) =
-        editGoods(setOf(goods.goodsId)) { goodsDao.togglePending(goods.goodsId) }
+        editGoods(setOf(goods.goodsUid)) { goodsDao.togglePending(goods.goodsUid) }
 
     fun savePending(goods: GoodsEntity, info: PurchaseInfo) =
-        editGoods(setOf(goods.goodsId)) { goodsDao.savePending(goods.goodsId, info) }
+        editGoods(setOf(goods.goodsUid)) { goodsDao.savePending(goods.goodsUid, info) }
 
     fun setQuantity(goods: GoodsEntity, quantity: Int) =
-        editGoods(setOf(goods.goodsId)) { goodsDao.setQuantity(goods.goodsId, quantity) }
+        editGoods(setOf(goods.goodsUid)) { goodsDao.setQuantity(goods.goodsUid, quantity) }
 
     /** 배송 시작 ↔ 취소 */
     fun toggleShipping(goods: GoodsEntity) {
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.KOREA).format(Date())
         val date = if (goods.goodsShippingDate.isEmpty()) today else ""
-        editGoods(setOf(goods.goodsId)) { goodsDao.setShipping(goods.goodsId, date) }
+        editGoods(setOf(goods.goodsUid)) { goodsDao.setShipping(goods.goodsUid, date) }
     }
 
     /** 세트와 구성품을 한 번에 바꾼다. 바뀌는 구성품을 가리키는 기록도 모두 확인 표시한다. */
     fun bulkSetStatus(setGoods: GoodsEntity, components: List<GoodsEntity>, status: GoodsStatus, info: PurchaseInfo? = null) =
-        editGoods(components.map { it.goodsId }.toSet() + setGoods.goodsId) {
-            goodsDao.bulkSetStatus(setGoods.goodsId, status, info)
+        editGoods(components.map { it.goodsUid }.toSet() + setGoods.goodsUid) {
+            goodsDao.bulkSetStatus(setGoods.goodsUid, status, info)
         }
 
     fun restore(record: ChangedGoodsEntity) {
         viewModelScope.launch {
             _message.value = restoreChangedGoods(record.changedId)
+        }
+    }
+
+    /** 사라진 굿즈의 상태·구매를 사용자가 고른 굿즈로 옮긴다. */
+    fun connect(record: ChangedGoodsEntity, goods: GoodsEntity) {
+        viewModelScope.launch {
+            _message.value = connectChangedGoods(record.changedId, goods.goodsUid)
         }
     }
 

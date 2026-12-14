@@ -51,10 +51,21 @@ class GoodsSyncIntegrationTest {
 
     private suspend fun byUid(uid: Int) = goodsDao.getAll().single { it.goodsUid == uid }
 
+    /** 구입처 '매장'으로 사서 보유(받은 기록 한 줄)하거나 구매예정으로 둔다 */
     private suspend fun own(uid: Int, status: String = "GOTTEN", quantity: Int = 2) {
         val g = byUid(uid)
-        goodsDao.update(g.copy(goodsStatus = status, goodsQuantity = quantity, goodsPurchaseStore = "매장"))
+        if (status == "GOTTEN") {
+            goodsDao.update(g.copy(goodsStatus = "PENDING", goodsQuantity = quantity, goodsPurchaseStore = "매장"))
+            goodsDao.update(byUid(uid).copy(goodsStatus = "GOTTEN", goodsIsGotten = true))
+        } else {
+            goodsDao.update(g.copy(goodsStatus = status, goodsQuantity = quantity, goodsPurchaseStore = "매장"))
+        }
     }
+
+    /** 보이는 구입처: 구매예정이면 그 줄, 보유면 받은 기록의 마지막 줄 */
+    private suspend fun storeOf(g: com.example.wowagoodsproject.db.official.GoodsEntity) =
+        if (g.goodsStatus == "GOTTEN" && g.goodsExtraQuantity == 0) goodsDao.histOf(g.goodsUid).lastOrNull()?.purchaseStore.orEmpty()
+        else g.goodsPurchaseStore
 
     @Test
     fun 처음_설치하면_모두_넣고_소식은_만들지_않는다() = runBlocking {
@@ -65,15 +76,14 @@ class GoodsSyncIntegrationTest {
 
     @Test
     fun 업데이트_뒤_첫_동기화는_번호만_채우고_보유_기록과_변경_수는_그대로다() = runBlocking {
-        // 예전 버전처럼 번호 없이 들어 있던 굿즈
-        listOf(remote(1), remote(2)).forEach { goodsDao.insert(it.copy(goodsUid = 0)) }
+        // 예전 버전처럼 번호 없이 들어 있던 굿즈(DB 이전이 임시 번호 -1, -2 를 준다)
+        listOf(remote(1), remote(2)).forEach { goodsDao.insert(it.copy(goodsUid = -it.goodsUid)) }
         goodsDao.getAll().forEach { goodsDao.update(it.copy(goodsStatus = "GOTTEN", goodsQuantity = 5)) }
-        val ids = goodsDao.getAll().map { it.goodsId }.toSet()
 
         assertEquals(Triple(0, 0, 0), sync(remote(1), remote(2)))
 
         val after = goodsDao.getAll()
-        assertEquals(ids, after.map { it.goodsId }.toSet()) // 같은 줄을 그대로 쓴다(지우고 새로 넣지 않는다)
+        // 같은 줄의 번호만 진짜 번호로 바꾼다(지우고 새로 넣지 않아 기록이 남는다)
         assertEquals(setOf(1, 2), after.map { it.goodsUid }.toSet())
         assertTrue(after.all { it.goodsStatus == "GOTTEN" && it.goodsQuantity == 5 })
         assertTrue(allNews().isEmpty())
@@ -84,13 +94,13 @@ class GoodsSyncIntegrationTest {
     fun 가격과_메모가_바뀌어도_보유_기록이_남고_변경된_굿즈에_기록된다() = runBlocking {
         sync(remote(1), remote(2))
         own(1)
-        val id = byUid(1).goodsId
+        val id = byUid(1).goodsUid
 
         assertEquals(Triple(0, 1, 0), sync(remote(1, price = "69위안", memo = "재판"), remote(2)))
 
         val g = byUid(1)
-        assertEquals(id, g.goodsId)
-        assertEquals(listOf("69위안", "재판", "GOTTEN", 2, "매장"), listOf(g.goodsPrice, g.goodsMemo, g.goodsStatus, g.goodsQuantity, g.goodsPurchaseStore))
+        assertEquals(id, g.goodsUid)
+        assertEquals(listOf("69위안", "재판", "GOTTEN", 2, "매장"), listOf(g.goodsPrice, g.goodsMemo, g.goodsStatus, g.goodsQuantity, storeOf(g)))
         val record = allChanged().single()
         assertTrue(record.statusKept)
         assertFalse(record.canRestore)
@@ -115,7 +125,7 @@ class GoodsSyncIntegrationTest {
 
         val g1 = byUid(1)
         assertEquals("https://x/1.webp", g1.goodsUrl) // 주소는 새 값
-        assertEquals(listOf("GOTTEN", 2, "매장"), listOf(g1.goodsStatus, g1.goodsQuantity, g1.goodsPurchaseStore))
+        assertEquals(listOf("GOTTEN", 2, "매장"), listOf(g1.goodsStatus, g1.goodsQuantity, storeOf(g1)))
         assertEquals("PENDING", byUid(2).goodsStatus)
         assertTrue(allChanged().isEmpty()) // 변경된 굿즈 기록 없음
         assertTrue(allNews().isEmpty())    // 소식 없음
@@ -266,5 +276,60 @@ class GoodsSyncIntegrationTest {
             listOf(after.goodsStatus, after.goodsQuantity, after.goodsPurchaseDate, after.goodsPurchaseStore, after.goodsReceiveDate, after.goodsShippingDate)
         )
         assertEquals(listOf("1위안", "", "감심,금희", "새카테고리"), listOf(after.goodsPrice, after.goodsMemo, after.goodsChara, after.goodsCategory))
+    }
+
+    @Test
+    fun 사라진_구매예정은_hist_error에_남고_고른_굿즈에_연결하면_그_굿즈의_구매예정이_된다() = runBlocking {
+        sync(remote(1, category = "인형"), remote(5, category = "키링"))
+        own(1, status = "PENDING", quantity = 3)
+        sync(remote(5, category = "키링")) // 1번이 대체 없이 사라졌다
+        val record = allChanged().single()
+        assertTrue(record.isDeleted)
+        assertTrue(record.canConnect)
+        assertEquals(1, record.oldUid)
+        assertEquals(listOf(Triple("매장", 3, false)), changedDao.purchasesOf(record.changedId).map { Triple(it.purchaseStore, it.quantity, it.isReceived) })
+
+        assertEquals("상태를 되돌렸습니다", com.example.wowagoodsproject.db.changed.connectChangedGoods(record.changedId, 5))
+        val g = byUid(5)
+        assertEquals(listOf("PENDING", 3, "매장"), listOf(g.goodsStatus, g.goodsQuantity, g.goodsPurchaseStore))
+        assertTrue(changedDao.purchasesOf(record.changedId).isEmpty())
+        val after = changedDao.getById(record.changedId)!!
+        assertTrue(after.isRestored)
+        assertEquals(5, after.newUid) // 기록은 이제 연결한 굿즈를 가리킨다
+    }
+
+    @Test
+    fun 보유였던_굿즈를_연결하면_받은_기록도_그_굿즈로_옮겨지고_보유_굿즈에_구매예정을_연결하면_추가_구매가_된다() = runBlocking {
+        sync(remote(1, category = "인형"), remote(2, category = "키링"), remote(5, category = "부채"))
+        own(1, quantity = 2) // 보유, 받은 기록 1줄
+        own(2, status = "PENDING", quantity = 1)
+        own(5, quantity = 1)
+        sync(remote(5, category = "부채"))
+        val gotten = allChanged().single { it.oldStatus == "GOTTEN" }
+        val pending = allChanged().single { it.oldStatus == "PENDING" }
+
+        com.example.wowagoodsproject.db.changed.connectChangedGoods(gotten.changedId, 5)
+        assertEquals(listOf("GOTTEN", 2), byUid(5).let { listOf(it.goodsStatus, it.goodsQuantity) })
+        assertEquals(2, goodsDao.histOf(5).size) // 5번 자기 기록 + 옮겨 온 1번 기록
+
+        com.example.wowagoodsproject.db.changed.connectChangedGoods(pending.changedId, 5)
+        assertEquals(listOf("GOTTEN", 2, 1), byUid(5).let { listOf(it.goodsStatus, it.goodsQuantity, it.goodsExtraQuantity) })
+    }
+
+    @Test
+    fun 기록을_지우면_걸린_구매도_지워지고_확인한_것_지우기는_구매가_걸린_기록을_남긴다() = runBlocking {
+        sync(remote(1, category = "인형"), remote(2, category = "키링"), remote(5, category = "부채"))
+        own(1, status = "PENDING")
+        own(2, status = "PENDING")
+        sync(remote(5, category = "부채"))
+        val records = allChanged()
+        changedDao.markChecked(records.map { it.changedId })
+        changedDao.deleteChecked()
+        assertEquals(2, allChanged().size)
+        assertTrue(changedDao.getChecked().isEmpty())
+
+        changedDao.delete(records.first())
+        assertEquals(1, allChanged().size)
+        assertEquals(1, changedDao.allPurchases().size)
     }
 }

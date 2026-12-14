@@ -1,0 +1,326 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 15,
+    "identityHash": "b3188b726e95f6beea672d6b306c5b04",
+    "entities": [
+      {
+        "tableName": "tb_goods",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`goodsReleaseDate` TEXT NOT NULL, `goodsSeries` TEXT NOT NULL, `goodsPrice` TEXT NOT NULL, `goodsChara` TEXT NOT NULL, `goodsCategory` TEXT NOT NULL, `goodsIsGotten` INTEGER NOT NULL, `goodsStatus` TEXT NOT NULL, `goodsUrl` TEXT NOT NULL, `goodsMemo` TEXT NOT NULL, `goodsQuantity` INTEGER NOT NULL, `goodsUid` INTEGER NOT NULL, `goodsCategoryTr` TEXT NOT NULL, `goodsMemoTr` TEXT NOT NULL, `goodsPriceTr` TEXT NOT NULL, `goodsIsWish` INTEGER NOT NULL, `goodsIsExcluded` INTEGER NOT NULL, PRIMARY KEY(`goodsUid`))",
+        "fields": [
+          {
+            "fieldPath": "goodsReleaseDate",
+            "columnName": "goodsReleaseDate",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goodsSeries",
+            "columnName": "goodsSeries",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goodsPrice",
+            "columnName": "goodsPrice",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goodsChara",
+            "columnName": "goodsChara",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goodsCategory",
+            "columnName": "goodsCategory",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goodsIsGotten",
+            "columnName": "goodsIsGotten",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goodsStatus",
+            "columnName": "goodsStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goodsUrl",
+            "columnName": "goodsUrl",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goodsMemo",
+            "columnName": "goodsMemo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goodsQuantity",
+            "columnName": "goodsQuantity",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goodsUid",
+            "columnName": "goodsUid",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goodsCategoryTr",
+            "columnName": "goodsCategoryTr",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goodsMemoTr",
+            "columnName": "goodsMemoTr",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goodsPriceTr",
+            "columnName": "goodsPriceTr",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goodsIsWish",
+            "columnName": "goodsIsWish",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goodsIsExcluded",
+            "columnName": "goodsIsExcluded",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "goodsUid"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_tb_goods_goodsSeries",
+            "unique": false,
+            "columnNames": [
+              "goodsSeries"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_tb_goods_goodsSeries` ON `${TABLE_NAME}` (`goodsSeries`)"
+          }
+        ]
+      },
+      {
+        "tableName": "tb_goods_purchase",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`purchaseId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `goodsUid` INTEGER NOT NULL, `purchaseStore` TEXT NOT NULL, `purchaseDate` TEXT NOT NULL, `receiveDate` TEXT NOT NULL, `shippingDate` TEXT NOT NULL, `quantity` INTEGER NOT NULL, FOREIGN KEY(`goodsUid`) REFERENCES `tb_goods`(`goodsUid`) ON UPDATE CASCADE ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "purchaseId",
+            "columnName": "purchaseId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goodsUid",
+            "columnName": "goodsUid",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "purchaseStore",
+            "columnName": "purchaseStore",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "purchaseDate",
+            "columnName": "purchaseDate",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "receiveDate",
+            "columnName": "receiveDate",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "shippingDate",
+            "columnName": "shippingDate",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "quantity",
+            "columnName": "quantity",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "purchaseId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_tb_goods_purchase_goodsUid",
+            "unique": false,
+            "columnNames": [
+              "goodsUid"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_tb_goods_purchase_goodsUid` ON `${TABLE_NAME}` (`goodsUid`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "tb_goods",
+            "onDelete": "CASCADE",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "goodsUid"
+            ],
+            "referencedColumns": [
+              "goodsUid"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "tb_goods_purchase_hist",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`histId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `purchaseId` INTEGER NOT NULL, `goodsUid` INTEGER NOT NULL, `goodsSeries` TEXT NOT NULL, `goodsChara` TEXT NOT NULL, `goodsCategory` TEXT NOT NULL, `goodsPrice` TEXT NOT NULL, `goodsMemo` TEXT NOT NULL, `purchaseStore` TEXT NOT NULL, `purchaseDate` TEXT NOT NULL, `receiveDate` TEXT NOT NULL, `shippingDate` TEXT NOT NULL, `quantity` INTEGER NOT NULL, `receivedDate` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "histId",
+            "columnName": "histId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "purchaseId",
+            "columnName": "purchaseId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goodsUid",
+            "columnName": "goodsUid",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goodsSeries",
+            "columnName": "goodsSeries",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goodsChara",
+            "columnName": "goodsChara",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goodsCategory",
+            "columnName": "goodsCategory",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goodsPrice",
+            "columnName": "goodsPrice",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goodsMemo",
+            "columnName": "goodsMemo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "purchaseStore",
+            "columnName": "purchaseStore",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "purchaseDate",
+            "columnName": "purchaseDate",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "receiveDate",
+            "columnName": "receiveDate",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "shippingDate",
+            "columnName": "shippingDate",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "quantity",
+            "columnName": "quantity",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "receivedDate",
+            "columnName": "receivedDate",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "histId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_tb_goods_purchase_hist_goodsUid",
+            "unique": false,
+            "columnNames": [
+              "goodsUid"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_tb_goods_purchase_hist_goodsUid` ON `${TABLE_NAME}` (`goodsUid`)"
+          },
+          {
+            "name": "index_tb_goods_purchase_hist_purchaseId",
+            "unique": false,
+            "columnNames": [
+              "purchaseId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_tb_goods_purchase_hist_purchaseId` ON `${TABLE_NAME}` (`purchaseId`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b3188b726e95f6beea672d6b306c5b04')"
+    ]
+  }
+}

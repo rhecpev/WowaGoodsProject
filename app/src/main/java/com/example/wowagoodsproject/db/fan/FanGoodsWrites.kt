@@ -9,6 +9,8 @@ import com.example.wowagoodsproject.component.GoodsStatus
 import com.example.wowagoodsproject.component.PurchaseInfo
 import com.example.wowagoodsproject.component.PurchaseInfoEdit
 import com.example.wowagoodsproject.component.purchaseInfo
+import com.example.wowagoodsproject.component.recordBeforeChange
+import com.example.wowagoodsproject.component.undoableStatusChange
 
 /*
  * 2차창작 굿즈를 바꾸는 작업은 모두 여기를 거친다.
@@ -34,33 +36,46 @@ suspend fun FanGoodsDao.deleteUnusedImages(paths: Collection<String>) {
 }
 
 /** 최신 값을 읽어 [change] 만 반영해 저장한다. 굿즈가 없어졌으면 null. */
-suspend fun FanGoodsDao.modify(id: Int, change: (FanGoodsEntity) -> FanGoodsEntity): FanGoodsEntity? =
+suspend fun FanGoodsDao.modify(
+    id: Int,
+    receiveExtra: Boolean = false,
+    purchaseId: Int? = null,
+    change: (FanGoodsEntity) -> FanGoodsEntity
+): FanGoodsEntity? =
     App.fanDatabase.withTransaction {
-        val fresh = getById(id) ?: return@withTransaction null
+        val fresh = (if (purchaseId == null) getById(id) else pendingOrder(purchaseId)?.takeIf { it.fanGoodsId == id })
+            ?: return@withTransaction null
         val updated = change(fresh)
-        if (updated != fresh) update(updated)
+        if (updated != fresh) {
+            val receive = updated.status == GoodsStatus.GOTTEN && (fresh.status == GoodsStatus.PENDING || receiveExtra)
+            update(updated, receive)
+            val after = if (fresh.fanGoodsPurchaseId == 0 && updated.wantedPurchase() != null)
+                updated.copy(fanGoodsPurchaseId = getById(id)?.fanGoodsPurchaseId ?: 0)
+            else updated
+            recordBeforeChange(fresh, after)
+        }
         updated
     }
 
 suspend fun FanGoodsDao.setStatus(id: Int, status: GoodsStatus, info: PurchaseInfo? = null) {
-    modify(id) { fresh ->
-        val changed = fresh.withStatus(status.name)
-        if (info != null) changed.withPurchaseInfo(info) else changed
+    undoableStatusChange(status, 1) {
+        modify(id) { fresh ->
+            val changed = fresh.withStatus(status.name)
+            if (info != null) changed.withPurchaseInfo(info) else changed
+        }
     }
 }
 
-/** 보유 ↔ 미보유. 보유가 아니면(미보유·구매예정) 보유로 바꾼다. 판단도 최신 상태로 한다. */
+/** 보유 ↔ 미보유. 보유가 아니면(미보유·구매예정 등) 보유로 바꾼다. 판단도 최신 상태로 한다. */
 suspend fun FanGoodsDao.toggleGotten(id: Int) {
-    modify(id) {
-        it.withStatus(if (it.status == GoodsStatus.GOTTEN) GoodsStatus.NOT_GOTTEN.name else GoodsStatus.GOTTEN.name)
-    }
+    val current = getById(id) ?: return
+    setStatus(id, if (current.status == GoodsStatus.GOTTEN) GoodsStatus.NOT_GOTTEN else GoodsStatus.GOTTEN)
 }
 
 /** 구매예정 ↔ 미보유. 구매예정이 아니면 구매예정으로 바꾼다. */
 suspend fun FanGoodsDao.togglePending(id: Int) {
-    modify(id) {
-        it.withStatus(if (it.status == GoodsStatus.PENDING) GoodsStatus.NOT_GOTTEN.name else GoodsStatus.PENDING.name)
-    }
+    val current = getById(id) ?: return
+    setStatus(id, if (current.status == GoodsStatus.PENDING) GoodsStatus.NOT_GOTTEN else GoodsStatus.PENDING)
 }
 
 /** 구매예정으로 바꾸면서(이미 구매예정이면 정보만) 구매 정보를 저장한다. */
@@ -84,7 +99,7 @@ suspend fun FanGoodsDao.setShipping(id: Int, date: String, onlyNotStarted: Boole
  * 여러 2차창작 굿즈의 상태를 한 번에 바꾼다(다중 선택 일괄 변경).
  * [edit] 는 구매예정으로 바꿀 때 입력한 구매 정보. 손대지 않은(null) 항목은 굿즈마다 기존 값을 둔다.
  */
-suspend fun FanGoodsDao.applyStatus(ids: List<Int>, status: GoodsStatus, edit: PurchaseInfoEdit? = null) {
+suspend fun FanGoodsDao.applyStatus(ids: List<Int>, status: GoodsStatus, edit: PurchaseInfoEdit? = null) = undoableStatusChange(status, ids.size) {
     App.fanDatabase.withTransaction {
         ids.forEach { id ->
             modify(id) { fresh ->
@@ -92,5 +107,69 @@ suspend fun FanGoodsDao.applyStatus(ids: List<Int>, status: GoodsStatus, edit: P
                 if (edit != null) changed.withPurchaseInfo(edit.applyTo(fresh.purchaseInfo)) else changed
             }
         }
+    }
+}
+
+// ----- 추가 구매(3.6): 규칙은 공식 굿즈(GoodsWrites.kt)와 같다 -----
+
+suspend fun FanGoodsDao.saveExtraPurchase(id: Int, info: PurchaseInfo) {
+    modify(id) {
+        if (it.status != GoodsStatus.GOTTEN) it
+        else it.withPurchaseInfo(info).copy(fanGoodsExtraQuantity = it.fanGoodsExtraQuantity.coerceAtLeast(1))
+    }
+}
+
+suspend fun FanGoodsDao.setExtraQuantity(id: Int, quantity: Int) {
+    modify(id) { if (it.fanGoodsExtraQuantity > 0) it.copy(fanGoodsExtraQuantity = quantity.coerceIn(1, com.example.wowagoodsproject.component.MAX_GOODS_QUANTITY)) else it }
+}
+
+suspend fun FanGoodsDao.finishOrder(order: FanGoodsEntity, status: GoodsStatus) {
+    undoableStatusChange(status, 1) {
+        App.fanDatabase.withTransaction {
+            val updated = modify(order.fanGoodsId, receiveExtra = status == GoodsStatus.GOTTEN, purchaseId = order.fanGoodsPurchaseId) { fresh ->
+                if (!fresh.isGotten) fresh.withStatus(status.name)
+                else fresh.copy(
+                    fanGoodsQuantity = if (status == GoodsStatus.GOTTEN)
+                        (fresh.quantity + fresh.extraQuantity).coerceAtMost(com.example.wowagoodsproject.component.MAX_GOODS_QUANTITY)
+                    else fresh.quantity,
+                    fanGoodsExtraQuantity = 0,
+                    fanGoodsShippingDate = ""
+                )
+            }
+        }
+    }
+}
+
+suspend fun FanGoodsDao.editOrder(purchaseId: Int, edit: PurchaseInfoEdit) {
+    val order = pendingOrder(purchaseId) ?: return
+    modify(order.fanGoodsId, purchaseId = purchaseId) { it.withPurchaseInfo(edit.applyTo(it.purchaseInfo)) }
+}
+
+suspend fun FanGoodsDao.shipOrder(purchaseId: Int, date: String, onlyNotStarted: Boolean = false) {
+    val order = pendingOrder(purchaseId) ?: return
+    modify(order.fanGoodsId, purchaseId = purchaseId) {
+        if (onlyNotStarted && it.shippingDate.isNotEmpty()) it else it.copy(fanGoodsShippingDate = date)
+    }
+}
+
+suspend fun FanGoodsDao.receiveExtra(id: Int) {
+    val goods = getById(id)?.takeIf { it.extraQuantity > 0 } ?: return
+    finishOrder(goods, GoodsStatus.GOTTEN)
+}
+
+suspend fun FanGoodsDao.cancelExtra(id: Int) {
+    modify(id) { if (it.fanGoodsExtraQuantity <= 0) it else it.copy(fanGoodsExtraQuantity = 0, fanGoodsShippingDate = "") }
+}
+
+/** 위시 표시를 켜거나 끈다(상태·수량·구매 정보는 그대로). 켜면 수집 안 함은 풀린다. */
+suspend fun FanGoodsDao.setWish(id: Int, on: Boolean) {
+    modify(id) { it.copy(fanGoodsIsWish = on, fanGoodsIsExcluded = it.fanGoodsIsExcluded && !on) }
+}
+
+/** 수집 안 함 표시를 켜거나 끈다. 미보유 굿즈에만 켤 수 있고(아니면 그대로), 켜면 위시는 꺼진다. */
+suspend fun FanGoodsDao.setExcluded(id: Int, on: Boolean) {
+    modify(id) {
+        if (on && it.status != GoodsStatus.NOT_GOTTEN) it
+        else it.copy(fanGoodsIsExcluded = on, fanGoodsIsWish = it.fanGoodsIsWish && !on)
     }
 }

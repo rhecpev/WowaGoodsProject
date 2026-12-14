@@ -27,7 +27,9 @@ fun SearchField(
     query: String,
     onQueryChange: (String) -> Unit,
     placeholder: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** 키보드의 검색 단추를 눌렀을 때(키보드는 닫는다) */
+    onSearch: () -> Unit = {}
 ) {
     val focusManager = LocalFocusManager.current
     TextField(
@@ -59,6 +61,6 @@ fun SearchField(
             unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant
         ),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() })
+        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus(); onSearch() })
     )
 }

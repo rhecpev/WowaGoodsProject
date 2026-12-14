@@ -28,7 +28,7 @@ class GoodsDetailViewModel : ViewModel() {
 
 /** 굿즈 상세의 [GoodsDetailDialog] itemKey: 종류와 id 로 어떤 굿즈인지 */
 fun goodsIdentity(g: GoodsItem): Any = when (g) {
-    is GoodsEntity -> "o${g.goodsId}"
+    is GoodsEntity -> "o${g.goodsUid}"
     is FanGoodsEntity -> "f${g.fanGoodsId}"
     is BetrayGoodsEntity -> "b${g.goodsId}"
     else -> g
@@ -36,7 +36,7 @@ fun goodsIdentity(g: GoodsItem): Any = when (g) {
 
 /** 상태를 바꾸면 값이 달라지므로 내용 말고 종류·id 로 같은 굿즈인지 본다 */
 internal fun isSameGoods(a: GoodsItem?, b: GoodsItem): Boolean = when {
-    a is GoodsEntity && b is GoodsEntity -> a.goodsId == b.goodsId
+    a is GoodsEntity && b is GoodsEntity -> a.goodsUid == b.goodsUid
     a is FanGoodsEntity && b is FanGoodsEntity -> a.fanGoodsId == b.fanGoodsId
     a is BetrayGoodsEntity && b is BetrayGoodsEntity -> a.goodsId == b.goodsId
     else -> false

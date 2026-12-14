@@ -55,7 +55,7 @@ class WebHandoffFixture {
         val gson = Gson()
         val goods: List<GoodsEntity> = gson.fromJson(File(dataDir, "goods.json").readText(), object : TypeToken<List<GoodsEntity>>() {}.type)
         val charas: List<CharaEntity> = gson.fromJson(File(dataDir, "characters.json").readText(), object : TypeToken<List<CharaEntity>>() {}.type)
-        goods.forEach { App.database.goodsDao().insert(it.copy(goodsId = 0)) }
+        goods.forEach { App.database.goodsDao().insert(it) }
         charas.forEach { App.charaDatabase.charaDao().insert(it.copy(charaId = 0)) }
 
         // 사진은 앱 폴더(filesDir)에 앱과 같은 이름 모양으로 둔다.

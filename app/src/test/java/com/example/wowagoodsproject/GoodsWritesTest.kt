@@ -5,6 +5,7 @@ import com.example.wowagoodsproject.component.CATEGORY_SET
 import com.example.wowagoodsproject.component.GoodsStatus
 import com.example.wowagoodsproject.component.PurchaseInfo
 import com.example.wowagoodsproject.component.PurchaseInfoEdit
+import com.example.wowagoodsproject.db.official.setStatus
 import com.example.wowagoodsproject.db.official.GoodsEntity
 import com.example.wowagoodsproject.db.official.applyStatus
 import com.example.wowagoodsproject.db.official.bulkSetStatus
@@ -53,19 +54,19 @@ class GoodsWritesTest {
 
     @Test
     fun 구성품을_모두_보유하면_세트도_보유가_되고_하나라도_빼면_미보유로_돌아간다() = runBlocking {
-        dao.toggleGotten(g(2).goodsId)
+        dao.toggleGotten(g(2).goodsUid)
         assertEquals("NOT_GOTTEN", status(1))
-        dao.toggleGotten(g(3).goodsId)
+        dao.toggleGotten(g(3).goodsUid)
         assertEquals("GOTTEN", status(1))
         assertEquals("NOT_GOTTEN", status(5)) // 다른 시리즈는 상관없다
-        dao.toggleGotten(g(2).goodsId)
+        dao.toggleGotten(g(2).goodsUid)
         assertEquals("NOT_GOTTEN", status(1))
     }
 
     @Test
     fun 세트를_한_번에_바꾸면_구성품도_같은_상태가_된다() = runBlocking {
         val info = PurchaseInfo(purchaseStore = "샵", purchaseDate = "2026-01-01", receiveDate = "2026-02-01")
-        dao.bulkSetStatus(g(1).goodsId, GoodsStatus.PENDING, info)
+        dao.bulkSetStatus(g(1).goodsUid, GoodsStatus.PENDING, info)
         assertEquals(listOf("PENDING", "PENDING", "PENDING"), listOf(status(1), status(2), status(3)))
         assertEquals("샵", g(2).goodsPurchaseStore)
         assertEquals("NOT_GOTTEN", status(4))
@@ -74,7 +75,7 @@ class GoodsWritesTest {
 
     @Test
     fun 미보유로_바꾸면_수량은_1로_배송_시작일은_지운다() = runBlocking {
-        val id = g(4).goodsId
+        val id = g(4).goodsUid
         dao.savePending(id, PurchaseInfo(purchaseStore = "샵"))
         dao.setQuantity(id, 5)
         dao.setShipping(id, "2026-03-01")
@@ -85,7 +86,7 @@ class GoodsWritesTest {
 
     @Test
     fun 보유로_바꾸면_배송_시작일은_지우고_수량은_남긴다() = runBlocking {
-        val id = g(4).goodsId
+        val id = g(4).goodsUid
         dao.savePending(id, PurchaseInfo())
         dao.setQuantity(id, 3)
         dao.setShipping(id, "2026-03-01")
@@ -97,26 +98,27 @@ class GoodsWritesTest {
 
     @Test
     fun 화면이_들고_있던_옛_값으로_다른_칸을_덮지_않는다() = runBlocking {
+        dao.setStatus(g(4).goodsUid, GoodsStatus.GOTTEN)
         val stale = g(4) // 화면이 들고 있는 값
-        dao.setQuantity(stale.goodsId, 7)
-        dao.togglePending(stale.goodsId) // 옛 값을 넘겨도 id 로 최신 값을 읽어 고친다
+        dao.setQuantity(stale.goodsUid, 7)
+        dao.togglePending(stale.goodsUid) // 옛 값을 넘겨도 id 로 최신 값을 읽어 고친다
         assertEquals(7, g(4).goodsQuantity)
     }
 
     @Test
     fun 다중_선택_일괄_변경은_세트와_구성품을_함께_맞추고_구매_정보는_고친_칸만_적는다() = runBlocking {
-        dao.savePending(g(2).goodsId, PurchaseInfo(purchaseStore = "원래샵", purchaseDate = "2026-01-01"))
-        dao.applyStatus(listOf(g(2).goodsId, g(3).goodsId), GoodsStatus.PENDING, PurchaseInfoEdit(purchaseStore = null, purchaseDate = null, receiveDate = "2026-05-05"))
+        dao.savePending(g(2).goodsUid, PurchaseInfo(purchaseStore = "원래샵", purchaseDate = "2026-01-01"))
+        dao.applyStatus(listOf(g(2).goodsUid, g(3).goodsUid), GoodsStatus.PENDING, PurchaseInfoEdit(purchaseStore = null, purchaseDate = null, receiveDate = "2026-05-05"))
         assertEquals(listOf("원래샵", "2026-01-01", "2026-05-05"), g(2).let { listOf(it.goodsPurchaseStore, it.goodsPurchaseDate, it.goodsReceiveDate) })
         // 구성품이 모두 구매예정이면 세트는 보유가 아니다
         assertEquals("NOT_GOTTEN", status(1))
-        dao.applyStatus(listOf(g(2).goodsId, g(3).goodsId), GoodsStatus.GOTTEN)
+        dao.applyStatus(listOf(g(2).goodsUid, g(3).goodsUid), GoodsStatus.GOTTEN)
         assertEquals("GOTTEN", status(1))
     }
 
     @Test
     fun 다중_선택에_세트를_넣으면_구성품도_바뀐다() = runBlocking {
-        dao.applyStatus(listOf(g(1).goodsId), GoodsStatus.GOTTEN)
+        dao.applyStatus(listOf(g(1).goodsUid), GoodsStatus.GOTTEN)
         assertEquals(listOf("GOTTEN", "GOTTEN", "GOTTEN"), listOf(status(1), status(2), status(3)))
     }
 
@@ -124,9 +126,9 @@ class GoodsWritesTest {
     fun 없어진_굿즈를_바꾸려_해도_오류가_나지_않는다() = runBlocking {
         val gone = g(4)
         dao.delete(gone)
-        dao.toggleGotten(gone.goodsId)
-        dao.setQuantity(gone.goodsId, 3)
-        dao.applyStatus(listOf(gone.goodsId), GoodsStatus.GOTTEN)
+        dao.toggleGotten(gone.goodsUid)
+        dao.setQuantity(gone.goodsUid, 3)
+        dao.applyStatus(listOf(gone.goodsUid), GoodsStatus.GOTTEN)
         assertEquals(4, dao.getAll().size)
     }
 }

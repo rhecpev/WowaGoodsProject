@@ -60,7 +60,7 @@ fun GoodsListContent(
     scrollResetKey: Any? = null,
     /**
      * 시리즈별로 묶어 시리즈 머리말 아래에 굿즈를 들여 써서 늘어놓는다(여러 시리즈가 섞인 캐릭터 탭).
-     * 시리즈는 발매일 최신순 → 시리즈명, 시리즈 안은 받은 순서(선호 캐릭터 → 단일 캐릭터 → 캐릭터명 → 카테고리) 그대로.
+     * 시리즈는 시리즈 날짜 최신순 → 시리즈명, 시리즈 안은 받은 순서([GoodsSort]: 선호 단일 → 선호 여러 명 → …) 그대로.
      */
     groupBySeries: Boolean = false,
     isGridMode: Boolean,
@@ -71,14 +71,18 @@ fun GoodsListContent(
     /** 스크롤해서 반짝이며 보여 줄 굿즈 id */
     focusId: Int? = null,
     /** [focusId] 굿즈의 반짝임이 끝났을 때 */
-    onFocusShown: () -> Unit = {}
+    onFocusShown: () -> Unit = {},
+    /** 있으면 굿즈마다 위시 하트를 단다 */
+    onToggleWish: ((GoodsEntity) -> Unit)? = null
 ) = key(scrollResetKey) {
     GoodsListContentBody(
-        goods, groupBySeries, isGridMode, gridColumns, onGoodsClick,
-        isSelected = selectedIds?.let { ids -> { g: GoodsEntity -> g.goodsId in ids } },
+        // 명조 굿즈 순서(선호 단일 → 선호 여러 명 → 나머지)는 여기서 맞춘다: 공식 탭 시리즈·캐릭터·마이페이지 공통
+        rememberWuwaSorted(goods), groupBySeries, isGridMode, gridColumns, onGoodsClick,
+        isSelected = selectedIds?.let { ids -> { g: GoodsEntity -> g.goodsUid in ids } },
         focusKey = focusId, onFocusShown = onFocusShown,
-        idOf = { it.goodsId }, dateOf = { it.goodsReleaseDate }, official = { true },
-        empty = { EmptyState(icon = Icons.Outlined.Inventory2, title = tr(R.string.empty_goods)) }
+        idOf = { it.goodsUid }, dateOf = { WuwaSeriesDates.of(it) }, official = { true },
+        empty = { EmptyState(icon = Icons.Outlined.Inventory2, title = tr(R.string.empty_goods)) },
+        onToggleWish = onToggleWish
     )
 }
 
@@ -105,12 +109,13 @@ fun <T : GoodsItem> GroupedGoodsList(
     listTrailing: (@Composable (T) -> Unit)? = null,
     gridFooter: (@Composable ColumnScope.(T) -> Unit)? = null,
     /** 목록 안쪽 여백(맨 아래 굿즈가 화면 끝에 붙지 않게 등) */
-    contentPadding: PaddingValues = PaddingValues(0.dp)
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    onToggleWish: ((T) -> Unit)? = null
 ) = key(scrollResetKey) {
     GoodsListContentBody(
         goods, groupBySeries, isGridMode, gridColumns, onGoodsClick, isSelected,
         focusKey = null, onFocusShown = {}, idOf = idOf, dateOf = dateOf, official = official, empty = empty,
-        listTrailing = listTrailing, gridFooter = gridFooter, contentPadding = contentPadding
+        listTrailing = listTrailing, gridFooter = gridFooter, contentPadding = contentPadding, onToggleWish = onToggleWish
     )
 }
 
@@ -131,14 +136,15 @@ private fun <T : GoodsItem> GoodsListContentBody(
     empty: @Composable () -> Unit,
     listTrailing: (@Composable (T) -> Unit)? = null,
     gridFooter: (@Composable ColumnScope.(T) -> Unit)? = null,
-    contentPadding: PaddingValues = PaddingValues(0.dp)
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    onToggleWish: ((T) -> Unit)? = null
 ) {
     if (goods.isEmpty()) {
         empty()
         return
     }
     @Suppress("NAME_SHADOWING")
-    val goods = if (groupBySeries) remember(goods, dateOf, androidx.compose.ui.platform.LocalConfiguration.current.locales) {
+    val goods = if (groupBySeries) remember(goods, dateOf, androidx.compose.ui.platform.LocalConfiguration.current.locales, WuwaSeriesDates.official, WuwaSeriesDates.fan) {
         // 발매일(배신은 시리즈 정보가 늦게 온다)이나 앱 언어(시리즈명 정렬)가 바뀌면 다시 묶는다
         groupBySeries(goods, dateOf)
     } else goods
@@ -249,7 +255,7 @@ private fun <T : GoodsItem> GoodsListContentBody(
                     itemsIndexed(shownRows) { rowIndex, rowItems ->
                         if (isSeriesStartRow(shownRows, rowIndex)) SeriesBoundaryDivider()
                         if (groupBySeries && (rowIndex == 0 || isSeriesStartRow(shownRows, rowIndex))) {
-                            SeriesGroupHeader(rowItems.first().series, dateOf(rowItems.first()), official(rowItems.first()))
+                            SeriesGroupHeader(rowItems.first().series, dateOf(rowItems.first()), official(rowItems.first()), fan = isFanKind(rowItems.first()))
                         }
                         Row(modifier = Modifier.fillMaxWidth().padding(start = indent)) {
                             rowItems.forEach { item ->
@@ -265,8 +271,11 @@ private fun <T : GoodsItem> GoodsListContentBody(
                                         category = item.category,
                                         price = item.price,
                                         isGotten = item.isGotten,
-                                        gottenStatus = item.status.asGottenStatus(),
+                                        gottenStatus = item.displayStatus(),
                                         memo = item.memo,
+                                        categoryTr = item.categoryTr,
+                                        memoTr = item.memoTr,
+                                        priceTr = item.priceTr,
                                         quantity = item.quantity,
                                         selected = isSelected?.invoke(item),
                                         imageModifier = image(idOf(item)),
@@ -275,6 +284,8 @@ private fun <T : GoodsItem> GoodsListContentBody(
                                         showSeries = !groupBySeries,
                                         official = official(item),
                                         footer = gridFooter?.let { f -> { f(item) } },
+                                        wish = item.isWish,
+                                        onToggleWish = onToggleWish?.let { w -> { w(item) } },
                                         onClick = { onGoodsClick(item) }
                                     )
                                 }
@@ -297,7 +308,7 @@ private fun <T : GoodsItem> GoodsListContentBody(
                 LazyColumn(modifier = Modifier.fillMaxSize(), state = listOnlyState, contentPadding = contentPadding) {
                     itemsIndexed(goods) { index, item ->
                         if (groupBySeries && (index == 0 || isSeriesStart(goods, index))) {
-                            SeriesGroupHeader(item.series, dateOf(item), official(item))
+                            SeriesGroupHeader(item.series, dateOf(item), official(item), fan = isFanKind(item))
                         }
                         Box(modifier = Modifier.padding(start = indent).then(if (focusKey != null) Modifier.highlightFlash(active = idOf(item) == focusKey, onFinished = onFocusShown) else Modifier)) {
                             GoodsListItem(
@@ -307,8 +318,11 @@ private fun <T : GoodsItem> GoodsListContentBody(
                                 category = item.category,
                                 price = item.price,
                                 isGotten = item.isGotten,
-                                gottenStatus = item.status.asGottenStatus(),
+                                gottenStatus = item.displayStatus(),
                                 memo = item.memo,
+                                categoryTr = item.categoryTr,
+                                memoTr = item.memoTr,
+                                priceTr = item.priceTr,
                                 quantity = item.quantity,
                                 selected = isSelected?.invoke(item),
                                 imageModifier = image(idOf(item)),
@@ -316,6 +330,8 @@ private fun <T : GoodsItem> GoodsListContentBody(
                                 showSeries = !groupBySeries,
                                 official = official(item),
                                 trailing = listTrailing?.let { t -> { t(item) } },
+                                wish = item.isWish,
+                                        onToggleWish = onToggleWish?.let { w -> { w(item) } },
                                 onClick = { onGoodsClick(item) }
                             )
                         }
@@ -368,7 +384,7 @@ private fun <T : GoodsItem> PinnedSeriesHeader(state: LazyListState, dateOf: (T)
             .background(MaterialTheme.colorScheme.background)
     ) {
         Column {
-            SeriesGroupHeader(item.series, dateOf(item), official(item))
+            SeriesGroupHeader(item.series, dateOf(item), official(item), fan = isFanKind(item))
             HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
         }
     }

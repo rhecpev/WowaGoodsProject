@@ -30,7 +30,7 @@ private const val UNCLASSIFIED_SERIES = "미분류"
 private fun seriesKey(goods: GoodsItem): String = seriesGroupKey(goods)
 
 /** 2차창작(비공식)인지: 명조 비공식 굿즈, 배신 2차창작 굿즈 */
-private fun isFanKind(g: GoodsItem): Boolean = when (g) {
+internal fun isFanKind(g: GoodsItem): Boolean = when (g) {
     is com.example.wowagoodsproject.db.fan.FanGoodsEntity -> true
     is com.example.wowagoodsproject.db.betray.BetrayGoodsEntity -> g.kind == com.example.wowagoodsproject.db.betray.BetrayKind.FAN
     else -> false
@@ -131,7 +131,7 @@ fun <T : GoodsItem> androidx.compose.foundation.lazy.LazyListScope.seriesGrouped
         val first = run.first()
         stickyHeader(key = "${keyPrefix}series_h_${gi}_${seriesKey(first)}") {
             Column(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
-                SeriesGroupHeader(first.series, dateOf(first), isOfficialItem(first))
+                SeriesGroupHeader(first.series, dateOf(first), isOfficialItem(first), fan = isFanKind(first))
                 HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
@@ -154,9 +154,9 @@ fun <T : GoodsItem> androidx.compose.foundation.lazy.LazyListScope.seriesGrouped
     }
 }
 
-/** 시리즈별 묶음 보기의 시리즈 머리말: 시리즈 아이콘 · 이름 · 발매일 */
+/** 시리즈별 묶음 보기의 시리즈 머리말: 시리즈 아이콘 · 이름 · 발매일. 2차창작([fan]) 묶음은 이름 앞에 '비공식 · ' */
 @Composable
-fun SeriesGroupHeader(series: String, date: String, official: Boolean = true) {
+fun SeriesGroupHeader(series: String, date: String, official: Boolean = true, fan: Boolean = false) {
     androidx.compose.foundation.layout.Row(
         modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 6.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
@@ -165,8 +165,9 @@ fun SeriesGroupHeader(series: String, date: String, official: Boolean = true) {
         Spacer(Modifier.padding(start = 6.dp))
         androidx.compose.material3.Text(
             // 시리즈를 정하지 않은 묶음은 '미분류'(다른 화면과 같은 이름)
-            text = if (series.isBlank() || series.trim().equals(UNCLASSIFIED_SERIES, ignoreCase = true)) com.example.wowagoodsproject.i18n.tr(com.example.wowagoodsproject.R.string.common_unclassified)
-            else com.example.wowagoodsproject.i18n.DataTr.series(series, official),
+            text = (if (series.isBlank() || series.trim().equals(UNCLASSIFIED_SERIES, ignoreCase = true)) com.example.wowagoodsproject.i18n.tr(com.example.wowagoodsproject.R.string.common_unclassified)
+            else com.example.wowagoodsproject.i18n.DataTr.series(series, official))
+                .let { name -> if (fan) com.example.wowagoodsproject.i18n.tr(com.example.wowagoodsproject.R.string.common_fan) + " · " + name else name },
             style = MaterialTheme.typography.titleSmall,
             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,

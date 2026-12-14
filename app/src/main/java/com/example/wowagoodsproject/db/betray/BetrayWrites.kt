@@ -9,6 +9,10 @@ import com.example.wowagoodsproject.component.PhotoStore
 import com.example.wowagoodsproject.component.PurchaseInfo
 import com.example.wowagoodsproject.component.PurchaseInfoEdit
 import com.example.wowagoodsproject.component.purchaseInfo
+import com.example.wowagoodsproject.component.isPendingPurchase
+import com.example.wowagoodsproject.component.hasExtraPurchase
+import com.example.wowagoodsproject.component.recordBeforeChange
+import com.example.wowagoodsproject.component.undoableStatusChange
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -18,28 +22,51 @@ import java.io.File
  */
 
 /** 최신 값을 읽어 [change] 만 반영해 저장한다. 굿즈가 없어졌으면 null. */
-suspend fun BetrayDao.modify(id: Int, change: (BetrayGoodsEntity) -> BetrayGoodsEntity): BetrayGoodsEntity? =
+suspend fun BetrayDao.modify(
+    id: Int,
+    receiveExtra: Boolean = false,
+    purchaseId: Int? = null,
+    change: (BetrayGoodsEntity) -> BetrayGoodsEntity
+): BetrayGoodsEntity? =
     App.betrayDatabase.withTransaction {
-        val fresh = goodsById(id) ?: return@withTransaction null
+        val fresh = (if (purchaseId == null) goodsById(id) else pendingOrder(purchaseId)?.takeIf { it.goodsId == id })
+            ?: return@withTransaction null
         val updated = change(fresh)
-        if (updated != fresh) updateGoods(updated)
+        if (updated != fresh) {
+            val receive = updated.status == GoodsStatus.GOTTEN && (fresh.status == GoodsStatus.PENDING || receiveExtra)
+            updateGoods(updated, receive)
+            val after = if (fresh.goodsPurchaseId == 0 && updated.wantedPurchase() != null)
+                updated.copy(goodsPurchaseId = goodsById(id)?.goodsPurchaseId ?: 0)
+            else updated
+            recordBeforeChange(fresh, after)
+        }
         updated
     }
 
-/** 보유 ↔ 미보유. 보유가 아니면(미보유·구매예정) 보유로 바꾼다. */
+/** 상태를 [status] 로 바꾼다. [info] 가 있으면 구매 정보도 적는다. */
+suspend fun BetrayDao.setStatus(id: Int, status: GoodsStatus, info: PurchaseInfo? = null) {
+    undoableStatusChange(status, 1) {
+        modify(id) { fresh ->
+            val changed = fresh.withStatus(status)
+            if (info != null) changed.withPurchaseInfo(info) else changed
+        }
+    }
+}
+
+/** 보유 ↔ 미보유. 보유가 아니면(미보유·구매예정 등) 보유로 바꾼다. */
 suspend fun BetrayDao.toggleGotten(id: Int) {
-    modify(id) { it.withStatus(if (it.status == GoodsStatus.GOTTEN) GoodsStatus.NOT_GOTTEN else GoodsStatus.GOTTEN) }
+    val current = goodsById(id) ?: return
+    setStatus(id, if (current.status == GoodsStatus.GOTTEN) GoodsStatus.NOT_GOTTEN else GoodsStatus.GOTTEN)
 }
 
 /** 구매예정 ↔ 미보유 */
 suspend fun BetrayDao.togglePending(id: Int) {
-    modify(id) { it.withStatus(if (it.status == GoodsStatus.PENDING) GoodsStatus.NOT_GOTTEN else GoodsStatus.PENDING) }
+    val current = goodsById(id) ?: return
+    setStatus(id, if (current.status == GoodsStatus.PENDING) GoodsStatus.NOT_GOTTEN else GoodsStatus.PENDING)
 }
 
 /** 구매예정으로 바꾸면서(이미 구매예정이면 정보만) 구매 정보를 저장한다. */
-suspend fun BetrayDao.savePending(id: Int, info: PurchaseInfo) {
-    modify(id) { it.withStatus(GoodsStatus.PENDING).withPurchaseInfo(info) }
-}
+suspend fun BetrayDao.savePending(id: Int, info: PurchaseInfo) = setStatus(id, GoodsStatus.PENDING, info)
 
 suspend fun BetrayDao.setQuantity(id: Int, quantity: Int) {
     modify(id) { it.copy(goodsQuantity = quantity.coerceIn(1, 99)) }
@@ -47,11 +74,11 @@ suspend fun BetrayDao.setQuantity(id: Int, quantity: Int) {
 
 /** 배송 시작일을 적는다(빈 문자열이면 취소). */
 suspend fun BetrayDao.setShipping(id: Int, date: String) {
-    modify(id) { if (it.status == GoodsStatus.PENDING) it.copy(goodsShippingDate = date) else it }
+    modify(id) { if (it.isPendingPurchase) it.copy(goodsShippingDate = date) else it }
 }
 
 /** 여러 굿즈의 상태를 한 번에 바꾼다(다중 선택 일괄 변경). */
-suspend fun BetrayDao.applyStatus(ids: List<Int>, status: GoodsStatus, edit: PurchaseInfoEdit? = null) {
+suspend fun BetrayDao.applyStatus(ids: List<Int>, status: GoodsStatus, edit: PurchaseInfoEdit? = null) = undoableStatusChange(status, ids.size) {
     App.betrayDatabase.withTransaction {
         ids.forEach { id ->
             modify(id) { fresh ->
@@ -68,7 +95,7 @@ suspend fun BetrayDao.deleteWithImage(goods: BetrayGoodsEntity) {
     deleteUnusedImages(listOf(goods.goodsImgPath))
 }
 
-/** 장르를 지운다. 그 장르의 굿즈·선호 캐릭터·직접 추가한 캐릭터와 사진(장르 배경·아이콘 포함)도 함께 지운다. */
+/** 장르를 지운다. 그 장르의 굿즈(구매예정·받은 기록 포함)·선호 캐릭터·직접 추가한 캐릭터와 사진(장르 배경·아이콘 포함)도 함께 지운다. */
 suspend fun BetrayDao.deleteGenreWithGoods(genreId: Int) {
     val images = goodsOf(genreId).map { it.goodsImgPath } +
         genre(genreId)?.let { listOf(it.genreImgPath, it.genreIconPath) }.orEmpty() +
@@ -76,6 +103,7 @@ suspend fun BetrayDao.deleteGenreWithGoods(genreId: Int) {
         seriesOf(genreId).flatMap { listOf(it.seriesImgPath, it.seriesIconPath) }
     App.betrayDatabase.withTransaction {
         deleteGoodsOf(genreId)
+        deleteHistOf(genreId)
         deleteFavoritesOf(genreId)
         deleteCharasOf(genreId)
         deleteSeriesOf(genreId)
@@ -246,4 +274,90 @@ suspend fun BetrayDao.deleteSeriesWithImages(genreId: Int, name: String) {
     val s = series(genreId, name) ?: return
     deleteSeries(genreId, name)
     deleteUnusedImages(listOf(s.seriesImgPath, s.seriesIconPath))
+}
+
+// ----- 추가 구매(3.6): 규칙은 공식 굿즈(GoodsWrites.kt)와 같다 -----
+
+suspend fun BetrayDao.saveExtraPurchase(id: Int, info: PurchaseInfo) {
+    modify(id) {
+        if (it.status != GoodsStatus.GOTTEN) it
+        else it.withPurchaseInfo(info).copy(goodsExtraQuantity = it.goodsExtraQuantity.coerceAtLeast(1))
+    }
+}
+
+suspend fun BetrayDao.setExtraQuantity(id: Int, quantity: Int) {
+    modify(id) { if (it.goodsExtraQuantity > 0) it.copy(goodsExtraQuantity = quantity.coerceIn(1, com.example.wowagoodsproject.component.MAX_GOODS_QUANTITY)) else it }
+}
+
+suspend fun BetrayDao.finishOrder(order: BetrayGoodsEntity, status: GoodsStatus) {
+    undoableStatusChange(status, 1) {
+        App.betrayDatabase.withTransaction {
+            val updated = modify(order.goodsId, receiveExtra = status == GoodsStatus.GOTTEN, purchaseId = order.goodsPurchaseId) { fresh ->
+                if (!fresh.isGotten) fresh.withStatus(status)
+                else fresh.copy(
+                    goodsQuantity = if (status == GoodsStatus.GOTTEN)
+                        (fresh.quantity + fresh.extraQuantity).coerceAtMost(com.example.wowagoodsproject.component.MAX_GOODS_QUANTITY)
+                    else fresh.quantity,
+                    goodsExtraQuantity = 0,
+                    goodsShippingDate = ""
+                )
+            }
+        }
+    }
+}
+
+suspend fun BetrayDao.editOrder(purchaseId: Int, edit: PurchaseInfoEdit) {
+    val order = pendingOrder(purchaseId) ?: return
+    modify(order.goodsId, purchaseId = purchaseId) { it.withPurchaseInfo(edit.applyTo(it.purchaseInfo)) }
+}
+
+suspend fun BetrayDao.shipOrder(purchaseId: Int, date: String, onlyNotStarted: Boolean = false) {
+    val order = pendingOrder(purchaseId) ?: return
+    modify(order.goodsId, purchaseId = purchaseId) {
+        if (onlyNotStarted && it.shippingDate.isNotEmpty()) it else it.copy(goodsShippingDate = date)
+    }
+}
+
+suspend fun BetrayDao.receiveExtra(id: Int) {
+    val goods = goodsById(id)?.takeIf { it.extraQuantity > 0 } ?: return
+    finishOrder(goods, GoodsStatus.GOTTEN)
+}
+
+suspend fun BetrayDao.cancelExtra(id: Int) {
+    modify(id) { if (it.goodsExtraQuantity <= 0) it else it.copy(goodsExtraQuantity = 0, goodsShippingDate = "") }
+}
+
+/**
+ * 구매예정 목록의 일괄 변경(3.6). 추가 구매 중인 보유 굿즈는 보유를 건드리지 않는다:
+ * 보유로 → 추가분을 받음, 그 밖의 상태로 → 추가 구매만 취소. 나머지 굿즈는 [applyStatus] 그대로.
+ */
+suspend fun BetrayDao.applyPendingListStatus(ids: List<Int>, status: GoodsStatus) = undoableStatusChange(status, ids.size) {
+    val (extra, normal) = ids.mapNotNull { goodsById(it) }.partition { it.hasExtraPurchase }
+    extra.forEach { if (status == GoodsStatus.GOTTEN) receiveExtra(it.goodsId) else cancelExtra(it.goodsId) }
+    if (normal.isNotEmpty()) applyStatus(normal.map { it.goodsId }, status)
+}
+
+/** 구매예정 목록에서 구매 정보를 한 번에 적는다. 추가 구매 중인 보유 굿즈는 상태를 바꾸지 않고 정보만 적는다. */
+suspend fun BetrayDao.applyPendingListInfo(ids: List<Int>, edit: PurchaseInfoEdit) {
+    App.betrayDatabase.withTransaction {
+        ids.forEach { id ->
+            modify(id) { fresh ->
+                val base = if (fresh.hasExtraPurchase) fresh else fresh.withStatus(GoodsStatus.PENDING)
+                base.withPurchaseInfo(edit.applyTo(fresh.purchaseInfo))
+            }
+        }
+    }
+}
+
+/** 위시 표시를 켜거나 끈다(상태·수량·구매 정보는 그대로). 켜면 수집 안 함은 풀린다. */
+suspend fun BetrayDao.setWish(id: Int, on: Boolean) {
+    modify(id) { it.copy(goodsIsWish = on, goodsIsExcluded = it.goodsIsExcluded && !on) }
+}
+
+/** 수집 안 함 표시를 켜거나 끈다. 미보유 굿즈에만 켤 수 있고(아니면 그대로), 켜면 위시는 꺼진다. */
+suspend fun BetrayDao.setExcluded(id: Int, on: Boolean) {
+    modify(id) {
+        if (on && it.status != GoodsStatus.NOT_GOTTEN) it
+        else it.copy(goodsIsExcluded = on, goodsIsWish = it.goodsIsWish && !on)
+    }
 }

@@ -25,6 +25,7 @@ import com.example.wowagoodsproject.db.official.withStatus
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileInputStream
@@ -49,6 +50,12 @@ import java.util.zip.ZipOutputStream
  * - 2.1: 상태·가격·구매일·구입처
  * - 2.2~2.5: 수령예정일·수량·배송 시작일
  * - 2.6: 굿즈 번호(goodsUid)
+ * - 3.6: 추가 구매 수량, 위시 표시(goodsIsWish·fanGoodsIsWish·배신 goodsIsWish),
+ *   수집 안 함 표시(goodsIsExcluded·fanGoodsIsExcluded·배신 goodsIsExcluded). 3.6 개발 중 만든 백업은
+ *   위시·수집 안 함을 상태 값 "WISH"·"EXCLUDED" 로 적었을 수 있어, 그 값도 '미보유 + 표시'로 받는다.
+ *   상태 칸에는 3.5 까지의 앱도 아는 값(GOTTEN·NOT_GOTTEN·PENDING)만 적는다.
+ * - 3.6: 구매예정·받은 기록 목록(goodsPurchases·goodsHistory 등)과 purchase_history.json·changed_goods.json.
+ *   자세한 규칙은 BackupPurchases.kt. 예전 칸도 늘 채워 옛 앱·웹이 그대로 읽는다.
  */
 
 /**
@@ -73,40 +80,106 @@ data class OfficialGoodsBackup(
     /** 원본 데이터의 굿즈 번호. 이 칸이 생기기 전 백업이거나 0 이면 내용으로 짝을 찾는다. */
     val goodsUid: Int? = null,
     /** 2.0까지 쓰던 보유 여부. 상태 칸이 없는 백업은 이것으로 보유를 되살린다. 옛 버전 앱이 읽을 수 있게 새 백업에도 적는다. */
-    val goodsIsGotten: Boolean? = null
+    val goodsIsGotten: Boolean? = null,
+    /** 추가 구매 수량(3.6). 이 칸이 생기기 전 백업에는 없다(추가 구매 없음). */
+    val goodsExtraQuantity: Int? = null,
+    /** 위시 표시(3.6). 켠 굿즈만 적는다. */
+    val goodsIsWish: Boolean? = null,
+    /** 수집 안 함 표시(3.6). 켠 굿즈만 적는다. */
+    val goodsIsExcluded: Boolean? = null,
+    /** 구매예정 줄(3.6). 있을 때만 적는다. [hasRecordLists] */
+    val goodsPurchases: List<PurchaseBackup?>? = null,
+    /** 받은 기록(3.6). 있을 때만 적는다. */
+    val goodsHistory: List<PurchaseHistBackup?>? = null
 ) {
+    /** 3.6 목록이 붙은 줄. 목록이 있으면 예전 칸의 구매 정보 대신 목록으로 되살린다. */
+    val hasRecordLists: Boolean get() = goodsPurchases != null || goodsHistory != null
+
+    /** 되살릴 구매예정 줄. 목록이 없는 줄은 예전 칸이 구매예정·추가 구매를 굿즈에 담아 [applyTo] 가 만든다. */
+    val restoredPurchases: List<PurchaseBackup> get() = goodsPurchases.orEmpty().filterNotNull()
+
+    /** 되살릴 받은 기록. 목록이 없는 줄은 구매 정보가 적힌 보유 굿즈를 한 줄로 본다. */
+    val restoredHistory: List<PurchaseHistBackup>
+        get() = if (hasRecordLists) goodsHistory.orEmpty().filterNotNull()
+        else if (restoredStatus == GoodsStatus.GOTTEN && (goodsExtraQuantity ?: 0) <= 0)
+            listOfNotNull(PurchaseHistBackup.legacy(goodsPurchaseStore, goodsPurchaseDate, goodsReceiveDate, goodsQuantity))
+        else emptyList()
+
+    /** 되살릴 것이 있는 줄: 보유·구매예정·위시·수집 안 함, 또는 받은 기록이 남은 미보유 굿즈 */
+    val needsRestore: Boolean get() = isOwned || restoredHistory.isNotEmpty()
+
+    /** 되살릴 수집 안 함 표시. 상태 값 "EXCLUDED"(3.6 개발 중 백업)도 본다. 미보유일 때만 켜진다(applyTo 의 withStatus). */
+    val restoredExcluded: Boolean get() = goodsIsExcluded == true || goodsStatus == com.example.wowagoodsproject.component.LEGACY_EXCLUDED_STATUS
+
+    /** 되살릴 위시 표시. 상태 값 "WISH"(3.6 개발 중 백업)도 위시로 본다. */
+    val restoredWish: Boolean get() = goodsIsWish == true || goodsStatus == com.example.wowagoodsproject.component.LEGACY_WISH_STATUS
+
     /** 되살릴 상태. 상태 칸이 없으면 예전 보유 여부로, 모르는 값이면 미보유로 본다. */
     val restoredStatus: GoodsStatus
         get() = goodsStatus?.let { goodsStatusOf(it) }
             ?: if (goodsIsGotten == true) GoodsStatus.GOTTEN else GoodsStatus.NOT_GOTTEN
 
-    /** 보유·구매예정이라 되살릴 것이 있는 줄. 불러오기는 먼저 모든 굿즈를 미보유로 비우므로 나머지는 볼 필요가 없다. */
-    val isOwned: Boolean get() = restoredStatus != GoodsStatus.NOT_GOTTEN
+    /** 보유·구매예정·위시라 되살릴 것이 있는 줄. 불러오기는 먼저 모든 굿즈를 미보유로 비우므로 나머지는 볼 필요가 없다. */
+    val isOwned: Boolean get() = restoredStatus != GoodsStatus.NOT_GOTTEN || restoredWish || restoredExcluded
 
-    fun applyTo(goods: GoodsEntity): GoodsEntity = goods.withStatus(restoredStatus.name).copy(
+    fun applyTo(goods: GoodsEntity): GoodsEntity = if (hasRecordLists) {
+        // 구매예정은 목록으로 따로 넣는다. 굿즈에는 보유·미보유와 보유 수량만.
+        val owned = restoredStatus == GoodsStatus.GOTTEN
+        goods.copy(
+            goodsIsWish = restoredWish && !restoredExcluded,
+            goodsIsExcluded = restoredExcluded
+        ).withStatus(if (owned) GoodsStatus.GOTTEN.name else GoodsStatus.NOT_GOTTEN.name).copy(
+            goodsPurchaseDate = "", goodsPurchaseStore = "", goodsReceiveDate = "", goodsShippingDate = "",
+            goodsQuantity = if (owned) (goodsQuantity ?: 1).coerceAtLeast(1) else 1,
+            goodsExtraQuantity = 0, goodsPurchaseId = 0
+        )
+    } else goods.copy(
+        goodsIsWish = restoredWish && !restoredExcluded,
+        goodsIsExcluded = restoredExcluded
+    ).withStatus(restoredStatus.name).copy(
         goodsPurchaseDate = goodsPurchaseDate.orEmpty(),
         goodsPurchaseStore = goodsPurchaseStore.orEmpty(),
         goodsReceiveDate = goodsReceiveDate.orEmpty(),
         goodsQuantity = (goodsQuantity ?: 1).coerceAtLeast(1),
-        goodsShippingDate = if (restoredStatus == GoodsStatus.PENDING) goodsShippingDate.orEmpty() else ""
+        goodsExtraQuantity = if (restoredStatus == GoodsStatus.GOTTEN) (goodsExtraQuantity ?: 0).coerceAtLeast(0) else 0,
+        goodsShippingDate = if (restoredStatus == GoodsStatus.PENDING || (restoredStatus == GoodsStatus.GOTTEN && (goodsExtraQuantity ?: 0) > 0))
+            goodsShippingDate.orEmpty() else ""
     )
 
     companion object {
-        fun of(goods: GoodsEntity) = OfficialGoodsBackup(
+        /**
+         * @param purchases 이 굿즈의 구매예정 줄 전부, [history] 받은 기록 전부.
+         * 예전 칸은 옛 앱이 읽도록 채운다: 보유 굿즈(추가 구매 없음)의 구매 정보는 마지막 받은 기록에서.
+         */
+        fun of(
+            goods: GoodsEntity,
+            purchases: List<com.example.wowagoodsproject.db.official.GoodsPurchaseEntity> = emptyList(),
+            history: List<com.example.wowagoodsproject.db.official.GoodsPurchaseHistEntity> = emptyList()
+        ): OfficialGoodsBackup {
+            val last = history.lastOrNull()?.takeIf { goods.goodsStatus == GoodsStatus.GOTTEN.name && goods.goodsExtraQuantity == 0 }
+            return OfficialGoodsBackup(
             goodsSeries = goods.goodsSeries,
             goodsChara = goods.goodsChara,
             goodsCategory = goods.goodsCategory,
             goodsStatus = goods.goodsStatus,
             goodsMemo = goods.goodsMemo,
             goodsPrice = goods.goodsPrice,
-            goodsPurchaseDate = goods.goodsPurchaseDate,
-            goodsPurchaseStore = goods.goodsPurchaseStore,
-            goodsReceiveDate = goods.goodsReceiveDate,
+            goodsPurchaseDate = last?.purchaseDate ?: goods.goodsPurchaseDate,
+            goodsPurchaseStore = last?.purchaseStore ?: goods.goodsPurchaseStore,
+            goodsReceiveDate = last?.receiveDate ?: goods.goodsReceiveDate,
             goodsQuantity = goods.goodsQuantity,
             goodsShippingDate = goods.goodsShippingDate,
             goodsUid = goods.goodsUid,
-            goodsIsGotten = goods.goodsStatus == GoodsStatus.GOTTEN.name
-        )
+            goodsIsGotten = goods.goodsStatus == GoodsStatus.GOTTEN.name,
+            // 추가 구매가 없으면 칸을 아예 적지 않는다(파일이 늘지 않게)
+            goodsExtraQuantity = goods.goodsExtraQuantity.takeIf { it > 0 },
+            // 위시도 켠 굿즈만 적는다
+            goodsIsWish = goods.goodsIsWish.takeIf { it },
+            goodsIsExcluded = goods.goodsIsExcluded.takeIf { it },
+            goodsPurchases = purchases.map { PurchaseBackup.of(it) }.takeIf { it.isNotEmpty() },
+            goodsHistory = history.map { PurchaseHistBackup.of(it) }.takeIf { it.isNotEmpty() }
+            )
+        }
     }
 }
 
@@ -124,26 +197,26 @@ internal fun matchOfficialBackups(
     backups: List<OfficialGoodsBackup>,
     local: List<GoodsEntity>
 ): List<Pair<OfficialGoodsBackup, GoodsEntity>> {
-    val owned = backups.filter { it.isOwned }
+    val owned = backups.filter { it.needsRestore }
     val matched = linkedMapOf<Int, Pair<OfficialGoodsBackup, GoodsEntity>>() // 백업 줄 순번 → 짝
     val claimed = mutableSetOf<Int>() // 짝지어진 폰 굿즈 id
 
     fun claim(index: Int, goods: GoodsEntity) {
         matched[index] = owned[index] to goods
-        claimed += goods.goodsId
+        claimed += goods.goodsUid
     }
 
     val byUid = local.filter { it.goodsUid > 0 }.associateBy { it.goodsUid }
     owned.forEachIndexed { i, b ->
         val goods = (b.goodsUid ?: 0).takeIf { it > 0 }?.let { byUid[it] } ?: return@forEachIndexed
-        if (goods.goodsId !in claimed) claim(i, goods)
+        if (goods.goodsUid !in claimed) claim(i, goods)
     }
 
     val bySeriesKey = local.groupBy { Triple(it.goodsSeries, it.goodsChara, it.goodsCategory) }
     fun candidates(b: OfficialGoodsBackup) =
         bySeriesKey[Triple(b.goodsSeries.orEmpty(), b.goodsChara.orEmpty(), b.goodsCategory.orEmpty())]
             .orEmpty()
-            .filter { it.goodsId !in claimed }
+            .filter { it.goodsUid !in claimed }
 
     owned.forEachIndexed { i, b ->
         if (i in matched) return@forEachIndexed
@@ -203,10 +276,46 @@ data class FanGoodsBackup(
     val fanGoodsPurchaseStore: String? = null,
     val fanGoodsReceiveDate: String? = null,
     val fanGoodsQuantity: Int? = null,
-    val fanGoodsShippingDate: String? = null
+    val fanGoodsShippingDate: String? = null,
+    /** 추가 구매 수량(3.6) */
+    val fanGoodsExtraQuantity: Int? = null,
+    /** 위시 표시(3.6) */
+    val fanGoodsIsWish: Boolean? = null,
+    /** 수집 안 함 표시(3.6) */
+    val fanGoodsIsExcluded: Boolean? = null,
+    /** 구매예정 줄(3.6). 있을 때만 적는다. 규칙은 [OfficialGoodsBackup.goodsPurchases] 와 같다. */
+    val fanGoodsPurchases: List<PurchaseBackup?>? = null,
+    /** 받은 기록(3.6). 있을 때만 적는다. */
+    val fanGoodsHistory: List<PurchaseHistBackup?>? = null
 ) {
+    val hasRecordLists: Boolean get() = fanGoodsPurchases != null || fanGoodsHistory != null
+
+    val restoredPurchases: List<PurchaseBackup> get() = fanGoodsPurchases.orEmpty().filterNotNull()
+
+    /** 되살릴 받은 기록. 목록이 없는 줄은 구매 정보가 적힌 보유 굿즈를 한 줄로 본다. */
+    fun restoredHistory(entity: FanGoodsEntity): List<PurchaseHistBackup> =
+        if (hasRecordLists) fanGoodsHistory.orEmpty().filterNotNull()
+        else if (entity.fanGoodsStatus == GoodsStatus.GOTTEN.name && entity.fanGoodsExtraQuantity == 0)
+            listOfNotNull(PurchaseHistBackup.legacy(fanGoodsPurchaseStore, fanGoodsPurchaseDate, fanGoodsReceiveDate, fanGoodsQuantity)
+                ?.copy(goodsSeries = entity.fanGoodsSeries, goodsChara = entity.fanGoodsChara, goodsCategory = entity.fanGoodsCategory,
+                    goodsPrice = entity.fanGoodsPrice, goodsMemo = entity.fanGoodsMemo))
+        else emptyList()
+
     /** @param imgPath 백업 안 이미지를 앱 폴더에 풀어 놓은 뒤의 경로 */
-    fun toEntity(imgPath: String): FanGoodsEntity {
+    fun toEntity(imgPath: String): FanGoodsEntity = legacyEntity(imgPath).let { e ->
+        if (!hasRecordLists) e
+        else {
+            // 구매예정은 목록으로 따로 넣는다. 굿즈에는 보유·미보유와 보유 수량만.
+            val owned = e.fanGoodsStatus == GoodsStatus.GOTTEN.name
+            e.copy(fanGoodsExtraQuantity = 0).withStatus(if (owned) GoodsStatus.GOTTEN.name else GoodsStatus.NOT_GOTTEN.name)
+                .copy(fanGoodsPurchaseDate = "", fanGoodsPurchaseStore = "", fanGoodsReceiveDate = "", fanGoodsShippingDate = "")
+        }
+    }
+
+    /** 사용자에게 보이는 상태(구매예정·추가 구매 포함)의 굿즈. 확인 화면이 센다. 예전 칸이 늘 이 상태로 적혀 있다. */
+    fun shownEntity(imgPath: String): FanGoodsEntity = legacyEntity(imgPath)
+
+    private fun legacyEntity(imgPath: String): FanGoodsEntity {
         // 상태 칸이 생기기 전 백업이면 보유 여부로 상태를 되살린다. 모르는 상태 값이면 미보유로 받는다.
         val status = fanGoodsStatus?.let { goodsStatusOf(it).name }
             ?: if (fanGoodsIsGotten == true) GoodsStatus.GOTTEN.name else GoodsStatus.NOT_GOTTEN.name
@@ -225,8 +334,35 @@ data class FanGoodsBackup(
             fanGoodsPurchaseStore = clipImported(fanGoodsPurchaseStore.orEmpty()),
             fanGoodsReceiveDate = fanGoodsReceiveDate.orEmpty(),
             fanGoodsQuantity = (fanGoodsQuantity ?: 1).coerceAtLeast(1),
-            fanGoodsShippingDate = fanGoodsShippingDate.orEmpty()
-        ).withStatus(status) // 예전 칸 fanGoodsIsGotten·수량·배송 시작일을 상태에 맞춘다
+            fanGoodsShippingDate = fanGoodsShippingDate.orEmpty(),
+            fanGoodsExtraQuantity = (fanGoodsExtraQuantity ?: 0).coerceAtLeast(0),
+            // 3.6 개발 중 백업은 위시를 상태 값 "WISH" 로 적었다(상태는 위에서 미보유로 읽었다)
+            fanGoodsIsWish = fanGoodsIsWish == true || fanGoodsStatus == com.example.wowagoodsproject.component.LEGACY_WISH_STATUS,
+            fanGoodsIsExcluded = fanGoodsIsExcluded == true || fanGoodsStatus == com.example.wowagoodsproject.component.LEGACY_EXCLUDED_STATUS
+        ).let { it.copy(fanGoodsIsWish = it.fanGoodsIsWish && !it.fanGoodsIsExcluded) }.withStatus(status) // 예전 칸 fanGoodsIsGotten·수량·배송 시작일을 상태에 맞춘다
+    }
+
+    companion object {
+        /**
+         * 2차창작 굿즈 한 줄. 3.5 까지는 굿즈 줄을 통째로 적었으므로 예전 칸은 모두 빈 값 없이 적는다(옛 앱이 그대로 읽게).
+         * 보유 굿즈(추가 구매 없음)의 구매 정보는 마지막 받은 기록에서 가져온다.
+         */
+        fun of(
+            g: FanGoodsEntity,
+            purchases: List<com.example.wowagoodsproject.db.fan.FanGoodsPurchaseEntity> = emptyList(),
+            history: List<com.example.wowagoodsproject.db.fan.FanGoodsPurchaseHistEntity> = emptyList()
+        ): FanGoodsBackup {
+            val last = history.lastOrNull()?.takeIf { g.fanGoodsStatus == GoodsStatus.GOTTEN.name && g.fanGoodsExtraQuantity == 0 }
+            return FanGoodsBackup(
+                g.fanGoodsId, g.fanGoodsReleaseDate, g.fanGoodsSeries, g.fanGoodsPrice, g.fanGoodsChara, g.fanGoodsCategory,
+                g.fanGoodsImgPath, g.fanGoodsIsGotten, g.fanGoodsStatus, g.fanGoodsMemo,
+                last?.purchaseDate ?: g.fanGoodsPurchaseDate, last?.purchaseStore ?: g.fanGoodsPurchaseStore,
+                last?.receiveDate ?: g.fanGoodsReceiveDate, g.fanGoodsQuantity, g.fanGoodsShippingDate,
+                g.fanGoodsExtraQuantity, g.fanGoodsIsWish, g.fanGoodsIsExcluded,
+                purchases.map { PurchaseBackup.of(it) }.takeIf { it.isNotEmpty() },
+                history.map { PurchaseHistBackup.of(it) }.takeIf { it.isNotEmpty() }
+            )
+        }
     }
 }
 
@@ -243,7 +379,9 @@ data class BetrayBackup(
      */
     val partial: Boolean? = null,
     /** 등록한 시리즈 */
-    val series: List<BetraySeriesBackup?>? = null
+    val series: List<BetraySeriesBackup?>? = null,
+    /** 굿즈가 없어진 받은 기록(3.6). 장르 번호(genreId)로 장르에 묶인다. */
+    val history: List<PurchaseHistBackup?>? = null
 ) {
     data class BetrayCharaBackup(val genreId: Int? = null, val charaNm: String? = null, val charaImgPath: String? = null)
 
@@ -285,10 +423,45 @@ data class BetrayBackup(
         val goodsQuantity: Int? = null,
         val goodsShippingDate: String? = null,
         /** 굿즈 번호(PK). 3.1 의 이 칸이 생기기 전 배신 굿즈 백업에는 없다(새 번호를 받는다). */
-        val goodsId: Int? = null
+        val goodsId: Int? = null,
+        /** 추가 구매 수량(3.6) */
+        val goodsExtraQuantity: Int? = null,
+        /** 위시 표시(3.6). 켠 굿즈만 적는다. */
+        val goodsIsWish: Boolean? = null,
+        /** 수집 안 함 표시(3.6). 켠 굿즈만 적는다. */
+        val goodsIsExcluded: Boolean? = null,
+        /** 구매예정 줄(3.6). 규칙은 [OfficialGoodsBackup.goodsPurchases] 와 같다. */
+        val goodsPurchases: List<PurchaseBackup?>? = null,
+        /** 받은 기록(3.6) */
+        val goodsHistory: List<PurchaseHistBackup?>? = null
     ) {
+        val hasRecordLists: Boolean get() = goodsPurchases != null || goodsHistory != null
+
+        val restoredPurchases: List<PurchaseBackup> get() = goodsPurchases.orEmpty().filterNotNull()
+
+        /** 되살릴 받은 기록. 목록이 없는 줄은 구매 정보가 적힌 보유 굿즈를 한 줄로 본다. */
+        fun restoredHistory(entity: BetrayGoodsEntity): List<PurchaseHistBackup> =
+            if (hasRecordLists) goodsHistory.orEmpty().filterNotNull()
+            else if (entity.goodsStatus == GoodsStatus.GOTTEN.name && entity.goodsExtraQuantity == 0)
+                listOfNotNull(PurchaseHistBackup.legacy(goodsPurchaseStore, goodsPurchaseDate, goodsReceiveDate, goodsQuantity)
+                    ?.copy(goodsKind = entity.goodsKind, goodsSeries = entity.goodsSeries, goodsChara = entity.goodsChara,
+                        goodsCategory = entity.goodsCategory, goodsPrice = entity.goodsPrice, goodsMemo = entity.goodsMemo))
+            else emptyList()
+
         /** @param imgPath 백업 안 사진을 앱 폴더에 풀어 놓은 뒤의 경로 */
-        fun toEntity(imgPath: String) = BetrayGoodsEntity(
+        fun toEntity(imgPath: String): BetrayGoodsEntity = legacyEntity(imgPath).let { e ->
+            if (!hasRecordLists) e
+            else {
+                val owned = e.goodsStatus == GoodsStatus.GOTTEN.name
+                e.copy(goodsExtraQuantity = 0).withStatus(if (owned) GoodsStatus.GOTTEN else GoodsStatus.NOT_GOTTEN)
+                    .copy(goodsPurchaseDate = "", goodsPurchaseStore = "", goodsReceiveDate = "", goodsShippingDate = "")
+            }
+        }
+
+        /** 사용자에게 보이는 상태의 굿즈(확인 화면용). [FanGoodsBackup.shownEntity] 와 같다. */
+        fun shownEntity(imgPath: String): BetrayGoodsEntity = legacyEntity(imgPath)
+
+        private fun legacyEntity(imgPath: String) = BetrayGoodsEntity(
             // 그대로 써도 되는지는 불러올 때 withKeptIds 로 거른다.
             goodsId = goodsId ?: 0,
             genreId = genreId ?: 0,
@@ -304,8 +477,13 @@ data class BetrayBackup(
             goodsPurchaseStore = clipImported(goodsPurchaseStore.orEmpty()),
             goodsReceiveDate = goodsReceiveDate.orEmpty(),
             goodsQuantity = (goodsQuantity ?: 1).coerceAtLeast(1),
-            goodsShippingDate = goodsShippingDate.orEmpty()
+            goodsShippingDate = goodsShippingDate.orEmpty(),
+            goodsExtraQuantity = (goodsExtraQuantity ?: 0).coerceAtLeast(0),
+            goodsIsWish = (goodsIsWish == true || goodsStatus == com.example.wowagoodsproject.component.LEGACY_WISH_STATUS) && !excluded,
+            goodsIsExcluded = excluded
         ).withStatus(goodsStatusOf(goodsStatus))
+
+        private val excluded: Boolean get() = goodsIsExcluded == true || goodsStatus == com.example.wowagoodsproject.component.LEGACY_EXCLUDED_STATUS
     }
 
     /** 장르가 하나라도 있으면 되살릴 것이 있다(굿즈가 없는 빈 장르도 사용자가 만든 것이다). */
@@ -327,7 +505,8 @@ data class BetrayBackup(
             favorites = favorites.orEmpty().filter { it?.genreId in ids },
             charas = charas.orEmpty().filter { it?.genreId in ids },
             partial = true,
-            series = series.orEmpty().filter { it?.genreId in ids }
+            series = series.orEmpty().filter { it?.genreId in ids },
+            history = history.orEmpty().filter { it?.genreId in ids }
         )
     }
 
@@ -337,21 +516,38 @@ data class BetrayBackup(
             goods: List<BetrayGoodsEntity>,
             favorites: List<BetrayFavoriteEntity>,
             charas: List<BetrayCharaEntity> = emptyList(),
-            series: List<com.example.wowagoodsproject.db.betray.BetraySeriesEntity> = emptyList()
-        ) =
-            BetrayBackup(
+            series: List<com.example.wowagoodsproject.db.betray.BetraySeriesEntity> = emptyList(),
+            /** 구매예정 줄 전부와 받은 기록 전부(고른 장르). 굿즈가 없어진 기록은 [history] 칸으로 간다. */
+            purchases: List<com.example.wowagoodsproject.db.betray.BetrayGoodsPurchaseEntity> = emptyList(),
+            hist: List<com.example.wowagoodsproject.db.betray.BetrayGoodsPurchaseHistEntity> = emptyList()
+        ): BetrayBackup {
+            val purchasesOf = purchases.groupBy { it.goodsId }
+            val goodsIds = goods.map { it.goodsId }.toSet()
+            val histOf = hist.filter { it.goodsId in goodsIds }.groupBy { it.goodsId }
+            return BetrayBackup(
                 genres = genres.map { BetrayGenreBackup(it.genreId, it.genreNm, it.genreOrder, it.genreImgPath, it.genreIconPath) },
                 goods = goods.map {
+                    val h = histOf[it.goodsId].orEmpty()
+                    // 옛 앱이 읽는 예전 칸: 보유 굿즈(추가 구매 없음)의 구매 정보는 마지막 받은 기록에서
+                    val last = h.lastOrNull()?.takeIf { _ -> it.goodsStatus == GoodsStatus.GOTTEN.name && it.goodsExtraQuantity == 0 }
                     BetrayGoodsBackup(
                         it.genreId, it.goodsKind, it.goodsRegDate, it.goodsSeries, it.goodsPrice, it.goodsChara,
-                        it.goodsCategory, it.goodsImgPath, it.goodsStatus, it.goodsMemo, it.goodsPurchaseDate,
-                        it.goodsPurchaseStore, it.goodsReceiveDate, it.goodsQuantity, it.goodsShippingDate, it.goodsId
+                        it.goodsCategory, it.goodsImgPath, it.goodsStatus, it.goodsMemo, last?.purchaseDate ?: it.goodsPurchaseDate,
+                        last?.purchaseStore ?: it.goodsPurchaseStore, last?.receiveDate ?: it.goodsReceiveDate, it.goodsQuantity,
+                        it.goodsShippingDate, it.goodsId,
+                        it.goodsExtraQuantity.takeIf { q -> q > 0 },
+                        it.goodsIsWish.takeIf { w -> w },
+                        it.goodsIsExcluded.takeIf { x -> x },
+                        purchasesOf[it.goodsId].orEmpty().map { p -> PurchaseBackup.of(p) }.takeIf { l -> l.isNotEmpty() },
+                        h.map { x -> PurchaseHistBackup.of(x) }.takeIf { l -> l.isNotEmpty() }
                     )
                 },
                 favorites = favorites.map { BetrayFavoriteBackup(it.genreId, it.charaNm, it.favoriteOrder) },
                 charas = charas.map { BetrayCharaBackup(it.genreId, it.charaNm, it.charaImgPath) },
-                series = series.map { BetraySeriesBackup(it.genreId, it.seriesNm, it.seriesImgPath, it.seriesIconPath, it.seriesDate) }
+                series = series.map { BetraySeriesBackup(it.genreId, it.seriesNm, it.seriesImgPath, it.seriesIconPath, it.seriesDate) },
+                history = hist.filter { it.goodsId !in goodsIds }.map { PurchaseHistBackup.of(it, withId = true) }.takeIf { it.isNotEmpty() }
             )
+        }
     }
 }
 
@@ -413,7 +609,9 @@ internal class BetrayPick(
     val goods: List<BetrayGoodsEntity>,
     val favorites: List<BetrayFavoriteEntity>,
     val charas: List<BetrayCharaEntity>,
-    val series: List<com.example.wowagoodsproject.db.betray.BetraySeriesEntity> = emptyList()
+    val series: List<com.example.wowagoodsproject.db.betray.BetraySeriesEntity> = emptyList(),
+    val purchases: List<com.example.wowagoodsproject.db.betray.BetrayGoodsPurchaseEntity> = emptyList(),
+    val hist: List<com.example.wowagoodsproject.db.betray.BetrayGoodsPurchaseHistEntity> = emptyList()
 ) {
     /** 담길 사진(굿즈 → 장르 배경·아이콘 → 캐릭터 → 시리즈 순) */
     val photoPaths: List<String>
@@ -435,7 +633,9 @@ internal class BetrayPick(
                 dao.allGoods().filter { keep(it.genreId) },
                 dao.allFavorites().filter { keep(it.genreId) },
                 dao.allCharas().filter { keep(it.genreId) },
-                dao.allSeries().filter { keep(it.genreId) }
+                dao.allSeries().filter { keep(it.genreId) },
+                dao.allPurchases(),
+                dao.allHist().filter { keep(it.genreId) }
             )
         }
     }
@@ -480,6 +680,10 @@ object BackupZip {
     private const val FAN = "fan_goods.json"
     private const val FAVORITES = "favorite_charas.json"
     private const val BETRAY = "betray_goods.json"
+    /** 굿즈가 없어진 받은 기록(3.6). 옛 앱·웹은 모르는 파일이라 건너뛴다. */
+    private const val HISTORY = "purchase_history.json"
+    /** 변경된 굿즈 기록과 걸려 있던 구매(3.6). 옛 앱·웹은 모르는 파일이라 건너뛴다. */
+    private const val CHANGED = "changed_goods.json"
     /** 2차창작 시리즈(이름·배경·아이콘). 이 파일이 생기기 전 백업에는 없다. */
     const val FAN_SERIES = "fan_series.json"
     private const val IMAGES = "images"
@@ -504,6 +708,24 @@ object BackupZip {
         val fanGoods = (if (selection.includeWuwa) App.fanDatabase.fanGoodsDao().getAll() else emptyList())
             .map { it.copy(fanGoodsImgPath = live(it.fanGoodsImgPath)) }
         val officialGoods = if (selection.includeWuwa) App.database.goodsDao().getAll() else emptyList()
+        // 구매예정 줄·받은 기록(3.6). 굿즈 줄에 붙이고, 굿즈가 없어진 기록은 따로 담는다.
+        val officialPurchases = if (selection.includeWuwa) App.database.goodsDao().allPurchases().groupBy { it.goodsUid } else emptyMap()
+        val officialHist = if (selection.includeWuwa) App.database.goodsDao().allHist() else emptyList()
+        val fanPurchases = if (selection.includeWuwa) App.fanDatabase.fanGoodsDao().allPurchases().groupBy { it.fanGoodsId } else emptyMap()
+        val fanHist = if (selection.includeWuwa) App.fanDatabase.fanGoodsDao().allHist() else emptyList()
+        val officialUids = officialGoods.map { it.goodsUid }.toSet()
+        val fanIds = fanGoods.map { it.fanGoodsId }.toSet()
+        val officialHistOf = officialHist.filter { it.goodsUid in officialUids }.groupBy { it.goodsUid }
+        val fanHistOf = fanHist.filter { it.fanGoodsId in fanIds }.groupBy { it.fanGoodsId }
+        val orphanHistory = OrphanHistoryBackup(
+            official = officialHist.filter { it.goodsUid !in officialUids }.map { PurchaseHistBackup.of(it, withUid = true) },
+            fan = fanHist.filter { it.fanGoodsId !in fanIds }.map { PurchaseHistBackup.of(it) }
+        )
+        val changedRecords = if (!selection.includeWuwa) emptyList() else {
+            val changedDao = App.changedGoodsDatabase.changedGoodsDao()
+            val purchasesOf = changedDao.allPurchases().groupBy { it.changedId }
+            changedDao.getAllFlow().first().map { ChangedGoodsBackup.of(it, purchasesOf[it.changedId].orEmpty()) }
+        }
         // 이름 목록의 순서가 곧 선호 우선순위다(형식은 그대로 문자열 배열).
         val favoriteCharas = if (!selection.includeWuwa) emptyList() else App.charaDatabase.charaDao().getAll()
             .filter { it.charaIsFavorite }
@@ -515,11 +737,14 @@ object BackupZip {
                 p.goods.map { it.copy(goodsImgPath = live(it.goodsImgPath)) },
                 p.favorites,
                 p.charas.map { it.copy(charaImgPath = live(it.charaImgPath)) },
-                p.series.map { it.copy(seriesImgPath = live(it.seriesImgPath), seriesIconPath = live(it.seriesIconPath)) }
+                p.series.map { it.copy(seriesImgPath = live(it.seriesImgPath), seriesIconPath = live(it.seriesIconPath)) },
+                p.purchases,
+                p.hist
             )
         }
         val betray = picked?.let {
-            BetrayBackup.of(it.genres, it.goods, it.favorites, it.charas, it.series).copy(partial = if (selection.genreIds != null) true else null)
+            BetrayBackup.of(it.genres, it.goods, it.favorites, it.charas, it.series, it.purchases, it.hist)
+                .copy(partial = if (selection.genreIds != null) true else null)
         }
         val fanSeries = (if (selection.includeWuwa) App.fanDatabase.fanGoodsDao().allSeries() else emptyList())
             .map { it.copy(seriesImgPath = live(it.seriesImgPath), seriesIconPath = live(it.seriesIconPath)) }
@@ -534,8 +759,12 @@ object BackupZip {
             }
             // 명조를 빼고 추출하면(장르별 추출) 명조 파일을 아예 넣지 않는다. 불러올 때 명조 기록을 건드리지 않게.
             if (selection.includeWuwa) {
-                putText(FAN, gson.toJson(fanGoods))
-                putText(OFFICIAL, gson.toJson(officialGoods.map { OfficialGoodsBackup.of(it) }))
+                putText(FAN, gson.toJson(fanGoods.map { FanGoodsBackup.of(it, fanPurchases[it.fanGoodsId].orEmpty(), fanHistOf[it.fanGoodsId].orEmpty()) }))
+                putText(OFFICIAL, gson.toJson(officialGoods.map {
+                    OfficialGoodsBackup.of(it, officialPurchases[it.goodsUid].orEmpty(), officialHistOf[it.goodsUid].orEmpty())
+                }))
+                putText(HISTORY, gson.toJson(orphanHistory))
+                putText(CHANGED, gson.toJson(changedRecords))
                 putText(FAVORITES, gson.toJson(favoriteCharas))
                 putText(FAN_SERIES, gson.toJson(fanSeries.map { FanSeriesBackup(it.seriesNm, it.seriesImgPath, it.seriesIconPath, it.seriesDate) }))
             }
@@ -555,6 +784,21 @@ object BackupZip {
             }
         }
         onProgress(1f)
+    }
+
+    /** 배신 굿즈를 넣고, 받은 번호로 그 굿즈의 구매예정 줄·받은 기록을 넣는다 */
+    private suspend fun insertBetrayGoods(
+        dao: com.example.wowagoodsproject.db.betray.BetrayDao,
+        goods: List<Pair<BetrayBackup.BetrayGoodsBackup, BetrayGoodsEntity>>
+    ) {
+        goods.forEach { (backup, entity) ->
+            val id = dao.insertGoods(entity).toInt()
+            backup.restoredPurchases.forEach { dao.insertPurchase(it.toBetray(id)) }
+            dao.insertAllHist(backup.restoredHistory(entity).map {
+                it.withGoodsInfo(entity.goodsSeries, entity.goodsChara, entity.goodsCategory, entity.goodsPrice, entity.goodsMemo)
+                    .copy(goodsKind = it.goodsKind ?: entity.goodsKind).toBetray(id, entity.genreId)
+            })
+        }
     }
 
     /**
@@ -591,6 +835,8 @@ object BackupZip {
         var favoriteJson: String? = null
         var betrayJson: String? = null
         var fanSeriesJson: String? = null
+        var historyJson: String? = null
+        var changedJson: String? = null
 
         ZipInputStream(input).use { zip ->
             var entry = zip.nextEntry
@@ -612,6 +858,8 @@ object BackupZip {
                     name == FAVORITES -> favoriteJson = zip.bufferedReader().readText()
                     name == BETRAY -> betrayJson = zip.bufferedReader().readText()
                     name == FAN_SERIES -> fanSeriesJson = zip.bufferedReader().readText()
+                    name == HISTORY -> historyJson = zip.bufferedReader().readText()
+                    name == CHANGED -> changedJson = zip.bufferedReader().readText()
                 }
                 zip.closeEntry()
                 entry = zip.nextEntry
@@ -647,6 +895,15 @@ object BackupZip {
                 null
             } ?: throw IllegalStateException(tr(R.string.import_corrupted, BETRAY))
         }
+        val historyAll: OrphanHistoryBackup? = historyJson?.let {
+            try {
+                gson.fromJson(it, OrphanHistoryBackup::class.java)
+            } catch (e: Exception) {
+                null
+            } ?: throw IllegalStateException(tr(R.string.import_corrupted, HISTORY))
+        }
+        val changedAll: List<ChangedGoodsBackup>? =
+            changedJson?.let { parseList(CHANGED, it, object : TypeToken<List<ChangedGoodsBackup>>() {}.type) }
         // 고르지 않은 부분은 파일에 없는 것처럼 다룬다(지금 기록을 건드리지 않는다).
         val fanBackups = fanBackupsAll.takeIf { parts.fan }
         val officialBackups = officialBackupsAll.takeIf { parts.official }
@@ -719,14 +976,24 @@ object BackupZip {
             val entities = withKeptIds(backups.map { backup ->
                 val oldPath = backup.fanGoodsImgPath.orEmpty()
                 val newPath = if (oldPath.isNotEmpty()) File(filesDir, File(oldPath).name).absolutePath else ""
-                backup.toEntity(newPath)
-            }, emptySet(), { it.fanGoodsId }, { g, id -> g.copy(fanGoodsId = id) })
+                backup to backup.toEntity(newPath)
+            }, emptySet(), { it.second.fanGoodsId }, { (b, g), id -> b to g.copy(fanGoodsId = id) })
             val dao = App.fanDatabase.fanGoodsDao()
             val oldImages = dao.getAll().map { it.fanGoodsImgPath }
             // 지우고 넣는 사이에 멈추면 2차창작 굿즈가 사라지므로 한 번에 처리한다.
+            // 받은 기록도 파일 것으로 바꾼다(옛 백업이면 구매 정보가 적힌 보유 굿즈에서 한 줄씩 만든다).
             App.fanDatabase.withTransaction {
                 dao.deleteAll()
-                dao.insertAll(entities)
+                dao.deleteAllHist()
+                entities.forEach { (backup, entity) ->
+                    val id = dao.insert(entity).toInt()
+                    backup.restoredPurchases.forEach { dao.insertPurchase(it.toFan(id)) }
+                    dao.insertAllHist(backup.restoredHistory(entity).map {
+                        it.withGoodsInfo(entity.fanGoodsSeries, entity.fanGoodsChara, entity.fanGoodsCategory, entity.fanGoodsPrice, entity.fanGoodsMemo).toFan(id)
+                    })
+                }
+                // 굿즈가 없어진 기록은 어느 굿즈도 가리키지 않게 번호 없이 넣는다
+                historyAll?.fan.orEmpty().filterNotNull().let { orphans -> dao.insertAllHist(orphans.map { it.toFan(0) }) }
             }
             // 바뀌기 전 굿즈의 사진 중 이제 아무도 쓰지 않는 것은 지운다. 백업에서 푼 같은 이름의 사진은 새 굿즈가 쓰므로 남는다.
             staleImages += oldImages
@@ -757,13 +1024,40 @@ object BackupZip {
             App.database.withTransaction {
                 val dao = App.database.goodsDao()
                 dao.resetAllGotten()
+                // 받은 기록도 파일 것으로 바꾼다(옛 백업이면 구매 정보가 적힌 보유 굿즈에서 한 줄씩 만든다).
+                dao.deleteAllHist()
                 val pairs = matchOfficialBackups(backups, dao.getAll())
                 pairs.forEachIndexed { i, (backup, goods) ->
                     dao.update(backup.applyTo(goods))
+                    backup.restoredPurchases.forEach { dao.insertPurchase(it.toOfficial(goods.goodsUid)) }
+                    dao.insertAllHist(backup.restoredHistory.map {
+                        it.withGoodsInfo(goods.goodsSeries, goods.goodsChara, goods.goodsCategory, goods.goodsPrice, goods.goodsMemo).toOfficial(goods.goodsUid)
+                    })
                     onProgress(0.6f + 0.32f * (i + 1) / pairs.size)
                 }
+                // 짝을 못 찾은 줄의 받은 기록과 굿즈가 없어진 기록은 굿즈 번호만 붙여 남긴다
+                val matched = pairs.map { it.first }.toSet()
+                dao.insertAllHist(backups.filter { it.needsRestore && it !in matched }.flatMap { b ->
+                    b.restoredHistory.map {
+                        it.withGoodsInfo(b.goodsSeries.orEmpty(), b.goodsChara.orEmpty(), b.goodsCategory.orEmpty(), b.goodsPrice.orEmpty(), b.goodsMemo.orEmpty())
+                            .toOfficial(b.goodsUid ?: 0)
+                    }
+                } + historyAll?.official.orEmpty().filterNotNull().map { it.toOfficial(it.goodsUid ?: 0) })
                 ownedInBackup = backups.count { it.isOwned }
-                restored = pairs.size
+                restored = pairs.count { it.first.isOwned }
+            }
+            // 변경된 굿즈(3.6 백업만). 소식이 기록 번호를 가리키므로 번호를 그대로 쓴다.
+            changedAll?.let { records ->
+                val changedDao = App.changedGoodsDatabase.changedGoodsDao()
+                val ids = mutableSetOf<Int>()
+                App.changedGoodsDatabase.withTransaction {
+                    changedDao.deleteAll()
+                    records.forEach { r ->
+                        val keep = (r.changedId ?: 0).takeIf { it > 0 && ids.add(it) } ?: 0
+                        val id = changedDao.insert(r.toEntity().copy(changedId = keep)).toInt()
+                        changedDao.insertPurchases(r.purchaseEntities(id))
+                    }
+                }
             }
         }
         onProgress(0.92f)
@@ -798,7 +1092,7 @@ object BackupZip {
             val genreIds = genres.map { it.genreId }.toSet()
             val goods = backup.goods.orEmpty().filterNotNull().filter { it.genreId in genreIds }.map { g ->
                 val oldPath = g.goodsImgPath.orEmpty()
-                g.toEntity(if (oldPath.isNotEmpty()) File(filesDir, File(oldPath).name).absolutePath else "")
+                g to g.toEntity(if (oldPath.isNotEmpty()) File(filesDir, File(oldPath).name).absolutePath else "")
             }
             val favs = backup.favorites.orEmpty().filterNotNull()
                 .filter { it.genreId in genreIds && !it.charaNm.isNullOrBlank() }
@@ -841,6 +1135,7 @@ object BackupZip {
                             if (!keepCharas) oldImages += dao.charasOf(same.genreId).map { it.charaImgPath }
                             if (!keepSeries) oldImages += dao.seriesOf(same.genreId).flatMap { listOf(it.seriesImgPath, it.seriesIconPath) }
                             dao.deleteGoodsOf(same.genreId)
+                            dao.deleteHistOf(same.genreId)
                             dao.deleteFavoritesOf(same.genreId)
                             if (!keepCharas) dao.deleteCharasOf(same.genreId)
                             if (!keepSeries) dao.deleteSeriesOf(same.genreId)
@@ -860,10 +1155,11 @@ object BackupZip {
                         handled[key] = targetId
                         // 기기에 남아 있는 다른 장르 굿즈와 번호가 겹치면 그 줄만 새 번호를 받는다.
                         val taken = dao.allGoods().map { it.goodsId }.toSet()
-                        dao.insertAllGoods(
-                            withKeptIds(goods.filter { it.genreId == g.genreId }.map { it.copy(genreId = targetId) }, taken,
-                                { it.goodsId }, { x, id -> x.copy(goodsId = id) })
+                        insertBetrayGoods(dao,
+                            withKeptIds(goods.filter { it.second.genreId == g.genreId }.map { (b, e) -> b to e.copy(genreId = targetId) }, taken,
+                                { it.second.goodsId }, { (b, x), id -> b to x.copy(goodsId = id) })
                         )
+                        dao.insertAllHist(backup.history.orEmpty().filterNotNull().filter { it.genreId == g.genreId }.map { it.toBetray(0, targetId) })
                         dao.insertAllFavorites(favs.filter { it.genreId == g.genreId }.map { it.copy(genreId = targetId) })
                         dao.insertAllCharas(charas.filter { it.genreId == g.genreId }.map { it.copy(genreId = targetId) })
                         dao.insertAllSeries(series.filter { it.genreId == g.genreId }.map { it.copy(genreId = targetId) })
@@ -874,13 +1170,15 @@ object BackupZip {
                 val oldImages = dao.usedImagePaths()
                 App.betrayDatabase.withTransaction {
                     dao.deleteAllGoods()
+                    dao.deleteAllHist()
                     dao.deleteAllFavorites()
                     dao.deleteAllCharas()
                     dao.deleteAllSeries()
                     dao.deleteAllGenres()
                     dao.insertAllGenres(genres)
                     // 통째로 바꾸므로 파일 안에서만 겹치지 않으면 번호를 그대로 쓴다.
-                    dao.insertAllGoods(withKeptIds(goods, emptySet(), { it.goodsId }, { x, id -> x.copy(goodsId = id) }))
+                    insertBetrayGoods(dao, withKeptIds(goods, emptySet(), { it.second.goodsId }, { (b, x), id -> b to x.copy(goodsId = id) }))
+                    dao.insertAllHist(backup.history.orEmpty().filterNotNull().filter { it.genreId in genreIds }.map { it.toBetray(0, it.genreId!!) })
                     dao.insertAllFavorites(favs)
                     dao.insertAllCharas(charas)
                     dao.insertAllSeries(series)

@@ -1,6 +1,7 @@
 package com.example.wowagoodsproject.screen.betray
 
 import com.example.wowagoodsproject.component.GoodsStatus
+import com.example.wowagoodsproject.component.isCollected
 import com.example.wowagoodsproject.db.betray.BetrayCharaEntity
 import com.example.wowagoodsproject.db.betray.BetrayFavoriteEntity
 import com.example.wowagoodsproject.db.betray.BetrayGoodsEntity
@@ -61,7 +62,7 @@ fun betraySeries(goods: List<BetrayGoodsEntity>, kind: BetrayKind?, favorites: L
         .map { (name, list) ->
             BetraySeries(
                 name = name,
-                total = list.size,
+                total = list.count { it.isCollected },
                 gotten = list.count { it.status == GoodsStatus.GOTTEN },
                 pending = list.count { it.status == GoodsStatus.PENDING },
                 cover = coverOf(list, favorites),
@@ -88,7 +89,7 @@ fun betrayCharas(
     return byName.map { (name, list) ->
         BetrayChara(
             name = name,
-            total = list.size,
+            total = list.count { it.isCollected },
             gotten = list.count { it.status == GoodsStatus.GOTTEN },
             favorite = name in order,
             favoriteOrder = order[name] ?: 0,

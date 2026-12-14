@@ -158,7 +158,7 @@ class BetrayTest {
 
     private suspend fun betrayState() = Triple(
         dao.genres().map { it.genreNm to it.genreOrder },
-        dao.allGoods().map { it.copy(goodsId = 0, goodsImgPath = File(it.goodsImgPath).name.takeIf { n -> it.goodsImgPath.isNotEmpty() }.orEmpty()) }
+        dao.allGoods().map { it.copy(goodsId = 0, goodsPurchaseId = 0, goodsImgPath = File(it.goodsImgPath).name.takeIf { n -> it.goodsImgPath.isNotEmpty() }.orEmpty()) }
             .sortedBy { it.goodsChara },
         dao.allFavorites().map { it.charaNm to it.favoriteOrder }
     )

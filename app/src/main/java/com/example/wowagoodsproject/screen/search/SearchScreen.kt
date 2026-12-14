@@ -1,9 +1,11 @@
 package com.example.wowagoodsproject.screen.search
 
+import com.example.wowagoodsproject.component.displayStatus
 import com.example.wowagoodsproject.component.seriesGroupedItems
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 import com.example.wowagoodsproject.i18n.DataTr
+import com.example.wowagoodsproject.i18n.GoodsTr
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -55,7 +57,6 @@ import com.example.wowagoodsproject.component.SearchField
 import com.example.wowagoodsproject.component.SetGoodsDetailDialog
 import com.example.wowagoodsproject.component.SidePanelLayout
 import com.example.wowagoodsproject.component.asGottenStatus
-import com.example.wowagoodsproject.component.bulkStatusMessage
 import com.example.wowagoodsproject.component.findSetGoods
 import com.example.wowagoodsproject.component.getSetComponents
 import com.example.wowagoodsproject.component.purchaseInfo
@@ -79,8 +80,12 @@ fun SearchScreen(
     detailViewModel: GoodsDetailViewModel = viewModel(),
     listModeViewModel: ListModeViewModel = viewModel(),
     onNavigateToSeries: (String) -> Unit = {},
+    /** 공식 굿즈의 시리즈로 옮겨 그 굿즈 상세를 띄운다(세트 창의 구성품 시리즈명). */
+    onOpenGoodsInSeries: (GoodsEntity) -> Unit = { onNavigateToSeries(it.goodsSeries) },
     /** 비공식 굿즈의 시리즈 이름을 누르면 비공식 탭의 그 시리즈로 간다 */
-    onNavigateToFanSeries: (String) -> Unit = {}
+    onNavigateToFanSeries: (String) -> Unit = {},
+    /** 있으면 제목 줄에 뒤로 가기 화살표(홈 돋보기로 들어왔을 때) */
+    onBack: (() -> Unit)? = null
 ) {
     val query by viewModel.query.collectAsState()
     val charaFilter by viewModel.charaFilter.collectAsState()
@@ -94,7 +99,7 @@ fun SearchScreen(
     val gridColumns = rememberGridColumns(listModeViewModel, widthSizeClass)
     val isLandscape = widthSizeClass != WindowWidthSizeClass.Compact
     val context = LocalContext.current
-    // 공식과 2차창작이 한 목록에 섞여 id 가 겹칠 수 있으므로, 2차창작은 음수로 바꿔 기억한다(selectionKey).
+    // 공식과 2차창작이 한 목록에 섞여 번호가 겹칠 수 있으므로, 2차창작은 먼 음수 칸으로 옮겨 기억한다(selectionKey).
     val selection = rememberGoodsSelection()
     BackHandler(enabled = selection.mode) { selection.exit() }
 
@@ -109,7 +114,7 @@ fun SearchScreen(
     val hasFilter = words.isNotEmpty() || charaFilter != null || categoryFilter != null
     // 검색어에 맞는 굿즈. 캐릭터·카테고리 결과와 고를 수 있는 값 모두 이 안에서 찾는다.
     val textMatched = remember(listedOfficial, fanGoods, words) {
-        listedOfficial.filter { it.hasWords(words) } to fanGoods.filter { it.hasWords(words) }
+        listedOfficial.filterWords(words) to fanGoods.filterWords(words)
     }
     val officialResults = remember(textMatched, charaFilter, categoryFilter) {
         if (!hasFilter) emptyList()
@@ -204,7 +209,7 @@ fun SearchScreen(
     // 상태를 바꾼 뒤에도 상세 시트가 최신 값을 보여주도록 목록에서 다시 찾는다.
     val displayedGoods = selectedGoods?.let { selected ->
         when (selected) {
-            is GoodsEntity -> officialGoods.find { it.goodsId == selected.goodsId } ?: selected
+            is GoodsEntity -> officialGoods.find { it.goodsUid == selected.goodsUid } ?: selected
             is FanGoodsEntity -> fanGoods.find { it.fanGoodsId == selected.fanGoodsId } ?: selected
             else -> selected
         }
@@ -224,7 +229,17 @@ fun SearchScreen(
             category = goods.category,
             price = goods.price,
             isGotten = goods.isGotten,
+            goodsStatus = goods.status,
+            isWish = goods.isWish,
+            onToggleWish = { com.example.wowagoodsproject.db.toggleGoodsWish(goods) },
+            isExcluded = goods.isExcluded,
+            onToggleExcluded = { com.example.wowagoodsproject.db.toggleGoodsExcluded(goods) },
+            extraPurchase = com.example.wowagoodsproject.db.extraPurchaseOf(goods),
+            onSetStatus = { s -> com.example.wowagoodsproject.db.setGoodsStatus(goods, s) },
             memo = goods.memo,
+            categoryTr = goods.categoryTr,
+            memoTr = goods.memoTr,
+            priceTr = goods.priceTr,
             setGoods = parentSet,
             setComponentTotal = setComponents.size,
             setComponentGotten = setComponents.count { it.isGotten },
@@ -282,6 +297,14 @@ fun SearchScreen(
                 viewModel.bulkSetOfficialStatus(setGoods, GoodsStatus.PENDING, info)
                 selectedSetGoods = null
                 setDialogComponent = null
+            },
+            onQuantityChange = { component, q -> viewModel.setOfficialQuantity(component, q) },
+            // 태블릿 칸 보기에서 구성품 시리즈명: 세트를 닫고 그 구성품 상세를 띄운 채 시리즈로 옮겨 간다.
+            onSeriesClick = { component ->
+                selectedSetGoods = null
+                setDialogComponent = null
+                detailViewModel.dismissDialog()
+                onOpenGoodsInSeries(component)
             }
         )
     }
@@ -289,6 +312,7 @@ fun SearchScreen(
     Column(modifier = Modifier.fillMaxSize()) {
         TopBar(
             title = tr(R.string.goods_search),
+            onBack = onBack,
             actions = {
                 TopBarAction(
                     icon = if (isGridMode) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
@@ -313,7 +337,6 @@ fun SearchScreen(
             onApply = { status, edit ->
                 viewModel.applyStatus(pickedOfficial, pickedFan, status, edit)
                 selection.clear()
-                Toast.makeText(context, bulkStatusMessage(pickedCount, status), Toast.LENGTH_SHORT).show()
             }
         )
 
@@ -401,8 +424,9 @@ fun SearchScreen(
                     )
                     // 보기 방식을 바꾸면 줌 애니메이션으로 넘긴다(ViewSwitchAnimation.kt)
                     else -> com.example.wowagoodsproject.component.ProvideGoodsCardImageSize(gridColumns) {
-                    val groupedOfficial = remember(shownOfficial) { com.example.wowagoodsproject.component.groupBySeries(shownOfficial) { it.goodsReleaseDate } }
-                    val groupedFan = remember(shownFan) { com.example.wowagoodsproject.component.groupBySeries(shownFan) { it.fanGoodsReleaseDate } }
+                    val seriesDates = com.example.wowagoodsproject.component.WuwaSeriesDates.official to com.example.wowagoodsproject.component.WuwaSeriesDates.fan
+                    val groupedOfficial = remember(shownOfficial, seriesDates) { com.example.wowagoodsproject.component.groupBySeries(shownOfficial) { com.example.wowagoodsproject.component.WuwaSeriesDates.of(it) } }
+                    val groupedFan = remember(shownFan, seriesDates) { com.example.wowagoodsproject.component.groupBySeries(shownFan) { com.example.wowagoodsproject.component.WuwaSeriesDates.of(it) } }
                     // 그리드/리스트를 바꿔도 보던 굿즈 자리를 이어 가고, 보유 상태 필터를 바꾸면 맨 위에서 새로 시작한다
                     val stateOf = com.example.wowagoodsproject.component.rememberGroupedSwitchStates(listOf(groupedOfficial, groupedFan), isGridMode, gridColumns, titled = true, resetKey = statusFilter)
                     com.example.wowagoodsproject.component.GridListSwitch(isGridMode) { grid ->
@@ -415,12 +439,16 @@ fun SearchScreen(
                             }
                             resultSection(
                                 tr(R.string.common_official), groupedOfficial, grid, gridColumns,
-                                { "official_${it.goodsId}" }, selectedOf, onClick
-                            ) { it.goodsReleaseDate }
+                                { "official_${it.goodsUid}" }, selectedOf, onClick,
+                                dateOf = { it.goodsReleaseDate },
+                                onToggleWish = { g -> com.example.wowagoodsproject.db.toggleGoodsWish(g) }
+                            )
                             resultSection(
                                 tr(R.string.common_fan), groupedFan, grid, gridColumns,
-                                { "fan_${it.fanGoodsId}" }, selectedOf, onClick
-                            ) { it.fanGoodsReleaseDate }
+                                { "fan_${it.fanGoodsId}" }, selectedOf, onClick,
+                                dateOf = { it.fanGoodsReleaseDate },
+                                onToggleWish = { g -> com.example.wowagoodsproject.db.toggleGoodsWish(g) }
+                            )
                         }
                     }
                     }
@@ -431,19 +459,24 @@ fun SearchScreen(
 }
 
 /**
- * 다중 선택에서 굿즈를 구분하는 값. 공식과 2차창작의 id 가 겹치지 않게 2차창작은 음수로 바꾼다.
+ * 다중 선택에서 굿즈를 구분하는 값. 공식은 굿즈 번호(번호를 받기 전 옛 굿즈는 작은 음수 임시 번호)를 그대로 쓰고,
+ * 2차창작은 그와 겹치지 않게 -10억 아래로 옮긴다.
  */
+private const val FAN_SELECTION_KEY_BASE = -1_000_000_000
+
 private fun GoodsItem.selectionKey(): Int = when (this) {
-    is GoodsEntity -> goodsId
-    is FanGoodsEntity -> -fanGoodsId
+    is GoodsEntity -> goodsUid
+    is FanGoodsEntity -> FAN_SELECTION_KEY_BASE - fanGoodsId
     else -> 0
 }
 
 private fun GoodsItem.hasStatus(type: FilterType): Boolean = when (type) {
     FilterType.ALL -> true
     FilterType.GOTTEN -> isGotten
-    FilterType.NOT_GOTTEN -> status == GoodsStatus.NOT_GOTTEN
+    FilterType.NOT_GOTTEN -> status == GoodsStatus.NOT_GOTTEN && !isExcluded
     FilterType.PENDING -> status == GoodsStatus.PENDING
+    FilterType.WISH -> isWish
+    FilterType.EXCLUDED -> isExcluded
 }
 
 /** 가로 화면에서 캐릭터·카테고리 고르기 버튼을 세우는 줄의 폭 */
@@ -464,12 +497,49 @@ internal fun searchWords(query: String): List<String> =
     DataTr.kanaFold(query.trim().lowercase()).split(Regex("\\s+")).filter { it.isNotEmpty() }
 
 /** 낱말이 모두 시리즈·캐릭터·카테고리·메모·가격 어딘가에 들어 있는지. 대소문자는 가리지 않는다. */
-internal fun GoodsItem.hasWords(words: List<String>): Boolean {
-    if (words.isEmpty()) return true
-    // 한글 원래 값과 세 언어 번역을 함께 본다(어느 화면 언어에서든 Camellya·カメリア·감심 모두로 찾아진다).
-    val text = DataTr.searchKey(chara, series, category, memo, price)
-    return words.all { it in text }
+internal fun GoodsItem.hasWords(words: List<String>): Boolean = words.isEmpty() || WordMatcher(words).matches(this)
+
+/** 낱말에 맞는 굿즈만 남긴다. 굿즈가 많아도 칸 값마다 한 번씩만 비교한다([WordMatcher]). */
+internal fun <T : GoodsItem> List<T>.filterWords(words: List<String>): List<T> {
+    if (words.isEmpty()) return this
+    val matcher = WordMatcher(words)
+    return filter { matcher.matches(it) }
 }
+
+/**
+ * 검색어 낱말 맞추기. 3.6부터 화면에 보이는 글(고른 언어)로만 찾는다: 공식 굿즈의 종류·메모·가격은 번역 칸
+ * ([GoodsItem.categoryTr], 데이터를 받을 때 미리 넣어 둠)을 그대로 보고, 캐릭터·시리즈 이름은 이름 번역표에서 통째로 찾는다.
+ * 검색할 때 번역을 만들거나 낱말을 쪼개지 않는다.
+ *
+ * 같은 값(캐릭터·시리즈·메모 …)은 굿즈가 몇 개든 한 번만 소문자로 바꿔 둔다. 낱말에는 띄어쓰기가 없으므로
+ * 한 낱말은 언제나 한 칸 안에서 찾아진다. 한 번 검색에 쓰고 버린다(스레드 하나에서만 쓴다).
+ */
+internal class WordMatcher(private val words: List<String>) {
+    /** 번역 칸이 지금 언어로 채워져 있는지(굿즈마다 묻지 않게 한 번만 본다) */
+    private val useTr = GoodsTr.active()
+    private val normalized = HashMap<String, String>()
+    private val charaShown = HashMap<String, String>()
+    private val seriesShown = HashMap<String, String>()
+    private val fields = arrayOfNulls<String>(5)
+
+    private fun n(s: String): String = if (s.isEmpty()) s else normalized.getOrPut(s) { DataTr.kanaFold(s.lowercase()) }
+
+    fun matches(g: GoodsItem): Boolean {
+        val official = g is GoodsEntity
+        // 배신 굿즈는 명조 이름 번역표로 바꾸지 않는다(종류만 번역)
+        val betray = g is com.example.wowagoodsproject.db.betray.BetrayGoodsEntity
+        fields[0] = n(if (betray) g.chara else charaShown.getOrPut(g.chara) { DataTr.chara(g.chara) })
+        fields[1] = n(seriesShown.getOrPut(g.series) { DataTr.series(g.series, official) })
+        fields[2] = n(if (useTr && g.categoryTr.isNotEmpty()) g.categoryTr else DataTr.category(g.category, official))
+        fields[3] = n(if (useTr && g.memoTr.isNotEmpty()) g.memoTr else DataTr.memo(g.memo, official))
+        fields[4] = n(if (useTr && g.priceTr.isNotEmpty()) g.priceTr else DataTr.price(g.price, official))
+        return words.all { w -> fields.any { it != null && it.contains(w) } }
+    }
+}
+
+/** 화면에 보이는 값으로 만든 검색용 글(소문자, 히라가나는 가타카나로). 종류·메모·가격은 화면에 보이는 그대로 받는다. */
+internal fun searchText(chara: String, series: String, categoryShown: String, memoShown: String, priceShown: String, official: Boolean): String =
+    DataTr.kanaFold("${DataTr.chara(chara)} ${DataTr.series(series, official)} $categoryShown $memoShown $priceShown".lowercase())
 
 /**
  * 필터 하나를 고르는 버튼. 고르기 전에는 이름([label])만, 고른 뒤에는 고른 값과 지우기(X)를 보여준다.
@@ -565,7 +635,9 @@ internal fun <T : GoodsItem> LazyListScope.resultSection(
     selectedOf: (T) -> Boolean?,
     onClick: (T) -> Unit,
     /** 시리즈 머리말에 적을 발매일 */
-    dateOf: (T) -> String
+    dateOf: (T) -> String,
+    /** 있으면 굿즈마다 위시 하트를 단다 */
+    onToggleWish: ((T) -> Unit)? = null
 ) {
     if (goods.isEmpty()) return
     item(key = "__header_$title") {
@@ -597,11 +669,16 @@ internal fun <T : GoodsItem> LazyListScope.resultSection(
             category = item.category,
             price = item.price,
             isGotten = item.isGotten,
-            gottenStatus = item.status.asGottenStatus(),
+            gottenStatus = item.displayStatus(),
             memo = item.memo,
+            categoryTr = item.categoryTr,
+            memoTr = item.memoTr,
+            priceTr = item.priceTr,
             quantity = item.quantity,
             selected = selectedOf(item),
             showSeries = false,
+            wish = item.isWish,
+                                        onToggleWish = onToggleWish?.let { w -> { w(item) } },
             onClick = { onClick(item) }
         ) else GoodsListItem(
             official = item !is FanGoodsEntity,
@@ -611,11 +688,16 @@ internal fun <T : GoodsItem> LazyListScope.resultSection(
             category = item.category,
             price = item.price,
             isGotten = item.isGotten,
-            gottenStatus = item.status.asGottenStatus(),
+            gottenStatus = item.displayStatus(),
             memo = item.memo,
+            categoryTr = item.categoryTr,
+            memoTr = item.memoTr,
+            priceTr = item.priceTr,
             quantity = item.quantity,
             selected = selectedOf(item),
             showSeries = false,
+            wish = item.isWish,
+                                        onToggleWish = onToggleWish?.let { w -> { w(item) } },
             onClick = { onClick(item) }
         )
     }

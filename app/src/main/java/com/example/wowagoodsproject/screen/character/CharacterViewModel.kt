@@ -169,16 +169,16 @@ class CharacterViewModel : ViewModel() {
     // 아래 쓰기 함수들은 DB 의 최신 값을 다시 읽어 저장한다(GoodsWrites.kt / FanGoodsWrites.kt).
     // 목록은 DB 변경을 지켜보는 collect 가 알아서 다시 읽는다.
     fun toggleOfficialGotten(goods: GoodsEntity) {
-        viewModelScope.launch { App.database.goodsDao().toggleGotten(goods.goodsId) }
+        viewModelScope.launch { App.database.goodsDao().toggleGotten(goods.goodsUid) }
     }
 
     fun setOfficialPending(goods: GoodsEntity) {
-        viewModelScope.launch { App.database.goodsDao().togglePending(goods.goodsId) }
+        viewModelScope.launch { App.database.goodsDao().togglePending(goods.goodsUid) }
     }
 
     /** 구매예정으로 바꾸면서(또는 이미 구매예정이면 그대로) 구매 정보를 저장한다. */
     fun saveOfficialPendingInfo(goods: GoodsEntity, info: PurchaseInfo) {
-        viewModelScope.launch { App.database.goodsDao().savePending(goods.goodsId, info) }
+        viewModelScope.launch { App.database.goodsDao().savePending(goods.goodsUid, info) }
     }
 
     fun saveFanPendingInfo(goods: FanGoodsEntity, info: PurchaseInfo) {
@@ -187,7 +187,7 @@ class CharacterViewModel : ViewModel() {
 
     /** 다중 선택한 굿즈를 한 번에 같은 상태로 바꾼다. [edit] 는 구매예정일 때 입력한 구매 정보. */
     fun applyOfficialStatus(targets: List<GoodsEntity>, status: GoodsStatus, edit: PurchaseInfoEdit? = null) {
-        viewModelScope.launch { App.database.goodsDao().applyStatus(targets.map { it.goodsId }, status, edit) }
+        viewModelScope.launch { App.database.goodsDao().applyStatus(targets.map { it.goodsUid }, status, edit) }
     }
 
     fun applyFanStatus(targets: List<FanGoodsEntity>, status: GoodsStatus, edit: PurchaseInfoEdit? = null) {
@@ -195,7 +195,7 @@ class CharacterViewModel : ViewModel() {
     }
 
     fun setOfficialQuantity(goods: GoodsEntity, quantity: Int) {
-        viewModelScope.launch { App.database.goodsDao().setQuantity(goods.goodsId, quantity) }
+        viewModelScope.launch { App.database.goodsDao().setQuantity(goods.goodsUid, quantity) }
     }
 
     fun setFanQuantity(goods: FanGoodsEntity, quantity: Int) {
@@ -212,7 +212,7 @@ class CharacterViewModel : ViewModel() {
 
     /** 세트 구성품 + 세트 자신을 한 번에 같은 상태로 바꾼다. [info] 가 있으면 구성품에 구매 정보도 적는다. */
     fun bulkSetOfficialStatus(setGoods: GoodsEntity, status: GoodsStatus, info: PurchaseInfo? = null) {
-        viewModelScope.launch { App.database.goodsDao().bulkSetStatus(setGoods.goodsId, status, info) }
+        viewModelScope.launch { App.database.goodsDao().bulkSetStatus(setGoods.goodsUid, status, info) }
     }
     // After - loadCharaList() 아래에 함수 추가
     private fun loadCharaGoodsCount() {

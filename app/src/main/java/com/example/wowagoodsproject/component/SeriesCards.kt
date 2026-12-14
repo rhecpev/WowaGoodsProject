@@ -103,7 +103,9 @@ fun <T> seriesCards(
     charaInfo: (String) -> Pair<String, Int?> = { "" to null },
     noSeriesName: String,
     /** 대소문자만 다른 시리즈 이름을 한 카드로 묶는다(2차창작: 등록 시리즈도 대소문자를 가리지 않는다). 이름은 등록한 것을 먼저 쓴다 */
-    ignoreCase: Boolean = false
+    ignoreCase: Boolean = false,
+    /** 수집 안 함 표시. 켜진 굿즈는 수집률(보유 / 전체)에서 뺀다 */
+    excludedOf: (T) -> Boolean = { false },
 ): List<SeriesCard> {
     val canonical = HashMap<String, String>()
     if (ignoreCase) {
@@ -119,7 +121,8 @@ fun <T> seriesCards(
     return names.map { name ->
         val list = byName[name].orEmpty()
         val counts = linkedMapOf<String, IntArray>() // 이름 → [보유, 전체]
-        list.forEach { g ->
+        // 수집 안 함은 수집률(보유 / 전체)의 분모에서도 뺀다.
+        list.filter { !excludedOf(it) }.forEach { g ->
             charaOf(g).split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct().forEach { c ->
                 val a = counts.getOrPut(c) { IntArray(2) }
                 if (statusOf(g) == GoodsStatus.GOTTEN) a[0]++
@@ -138,7 +141,7 @@ fun <T> seriesCards(
         SeriesCard(
             name = name,
             cover = registered[name].orEmpty().ifEmpty { list.firstOrNull { imageOf(it).isNotEmpty() }?.let(imageOf).orEmpty() },
-            total = list.size,
+            total = list.count { !excludedOf(it) },
             gotten = list.count { statusOf(it) == GoodsStatus.GOTTEN },
             pending = list.count { statusOf(it) == GoodsStatus.PENDING },
             registered = name in registered,

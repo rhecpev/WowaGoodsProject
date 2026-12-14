@@ -276,9 +276,14 @@ fun AdaptiveSheet(
             dragHandle = handle,
             // 앱 전체에서 둥근 박스를 걷어내는 흐름에 맞춰 시트 위 모서리도 각지게 둔다.
             shape = RectangleShape,
-            containerColor = containerColor,
-            content = content
-        )
+            containerColor = containerColor
+        ) {
+            // 시트는 앱 화면과 다른 창이라 앱 화면의 되돌리기 스낵바가 가려진다. 시트 아래쪽에 겹쳐 띄운다.
+            Box {
+                Column(content = content)
+                UndoSnackbarHost(Modifier.align(Alignment.BottomCenter))
+            }
+        }
         return
     }
     // 2번 모드: 같은 창(앱 화면) 안에서 연 것만 오른쪽 고정 칸에 붙인다.
@@ -333,7 +338,10 @@ private fun OverlayPanel(
                             .padding(top = if (panelCloseButton) 0.dp else 12.dp)
                     ) {
                         if (panelCloseButton) PaneCloseRow(onDismiss)
-                        content()
+                        Box(modifier = Modifier.weight(1f, fill = false)) {
+                            Column(content = content)
+                            UndoSnackbarHost(Modifier.align(Alignment.BottomCenter))
+                        }
                     }
                 }
             }

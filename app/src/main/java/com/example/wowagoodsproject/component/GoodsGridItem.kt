@@ -1,6 +1,8 @@
 package com.example.wowagoodsproject.component
 
 import com.example.wowagoodsproject.i18n.DataTr
+import com.example.wowagoodsproject.i18n.GoodsTr
+import androidx.compose.ui.draw.alpha
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -33,6 +35,10 @@ fun GoodsGridItem(
     memo: String,
     /** false 면 사용자가 직접 적은 굿즈(비공식·배신): 메모는 그대로, 종류·시리즈는 번역표와 글자가 똑같을 때만 번역 */
     official: Boolean = true,
+    /** 고른 언어로 미리 넣어 둔 종류·메모·가격(공식 굿즈, [GoodsItem.categoryTr]). 비어 있으면 이름 번역표로 보여 준다 */
+    categoryTr: String = "",
+    memoTr: String = "",
+    priceTr: String = "",
     quantity: Int = 1,
     selected: Boolean? = null,
     /** 사진 칸에 붙일 것(보기 전환 애니메이션의 공유 요소 등) */
@@ -48,17 +54,21 @@ fun GoodsGridItem(
     showSeries: Boolean = true,
     /** 글자 칸 아래에 덧붙일 것(구매예정 목록의 구매 정보) */
     footer: (@Composable ColumnScope.() -> Unit)? = null,
+    /** 위시 표시가 켜져 있는지([GoodsItem.isWish]) */
+    wish: Boolean = false,
+    /** 있으면 사진 오른쪽 아래에 위시 하트를 단다([showListWishHeart]) */
+    onToggleWish: (() -> Unit)? = null,
     onClick: () -> Unit = {}
 ){
     val encodedPath = encodeGoodsImagePath(imgPath)
     val status = gottenStatus ?: if (isGotten) GottenStatus.GOTTEN else GottenStatus.NOT_GOTTEN
 
     if (compact != null) {
-        GridItemBody(encodedPath, series.takeIf { showSeries }, chara, category, price, status, memo, official, quantity, selected, imageModifier, textModifier, compact, footer, onClick)
+        GridItemBody(encodedPath, series.takeIf { showSeries }, chara, category, price, status, memo, official, categoryTr, memoTr, priceTr, quantity, selected, imageModifier, textModifier, compact, footer, wish, onToggleWish, onClick)
         return
     }
     BoxWithConstraints {
-        GridItemBody(encodedPath, series.takeIf { showSeries }, chara, category, price, status, memo, official, quantity, selected, imageModifier, textModifier, maxWidth < GRID_COMPACT_WIDTH, footer, onClick)
+        GridItemBody(encodedPath, series.takeIf { showSeries }, chara, category, price, status, memo, official, categoryTr, memoTr, priceTr, quantity, selected, imageModifier, textModifier, maxWidth < GRID_COMPACT_WIDTH, footer, wish, onToggleWish, onClick)
     }
 }
 
@@ -72,12 +82,17 @@ private fun GridItemBody(
     status: GottenStatus,
     memo: String,
     official: Boolean,
+    categoryTr: String,
+    memoTr: String,
+    priceTr: String,
     quantity: Int,
     selected: Boolean?,
     imageModifier: Modifier,
     textModifier: Modifier,
     compact: Boolean,
     footer: (@Composable ColumnScope.() -> Unit)?,
+    wish: Boolean,
+    onToggleWish: (() -> Unit)?,
     onClick: () -> Unit
 ) {
     run {
@@ -96,6 +111,8 @@ private fun GridItemBody(
                     // 한 줄 개수를 바꿔도 칸 모양이 유지되도록 높이를 너비에 맞춘다.
                     .aspectRatio(GRID_IMAGE_RATIO)
                     .then(imageModifier)
+                    // 수집 안 함은 사진을 흐리게
+                    .alpha(if (status == GottenStatus.EXCLUDED) 0.4f else 1f)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
@@ -122,6 +139,14 @@ private fun GridItemBody(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .padding(6.dp)
+                    )
+                }
+                // 다중 선택 중에는 하트를 감춘다(누르면 선택과 헷갈린다)
+                if (onToggleWish != null && selected == null && !compact && showListWishHeart(status, wish)) {
+                    WishHeart(
+                        on = wish,
+                        onToggle = onToggleWish,
+                        modifier = Modifier.align(Alignment.BottomEnd)
                     )
                 }
                 if (selected != null) {
@@ -162,7 +187,7 @@ private fun GridItemBody(
                 }
                 CardFieldRow(CardField.CATEGORY, 13.dp) {
                     Text(
-                        text = if (memo.isNotEmpty()) "${DataTr.category(category, official)} · ${DataTr.memo(memo, official)}" else DataTr.category(category, official),
+                        text = if (memo.isNotEmpty()) "${GoodsTr.pick(categoryTr) { DataTr.category(category, official) }} · ${GoodsTr.pick(memoTr) { DataTr.memo(memo, official) }}" else GoodsTr.pick(categoryTr) { DataTr.category(category, official) },
                         style = AppStyles.textCardSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -171,7 +196,7 @@ private fun GridItemBody(
                 }
                 CardFieldRow(CardField.PRICE, 13.dp) {
                     Text(
-                        text = DataTr.price(price, official),
+                        text = GoodsTr.pick(priceTr) { DataTr.price(price, official) },
                         style = AppStyles.textCardSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,

@@ -30,8 +30,9 @@ class GoodsSyncTest {
     )
 
     /** 폰에 저장된 굿즈. 사용자가 보유로 바꾸고 수량을 적어 둔 상태 */
+    /** 번호가 없는(0) 옛 굿즈는 DB 이전이 준 임시 번호 -id 를 갖는다 */
     private fun local(id: Int, from: GoodsEntity, uid: Int = from.goodsUid) = from.copy(
-        goodsId = id, goodsUid = uid, goodsStatus = GoodsStatus.GOTTEN.name, goodsQuantity = 3
+        goodsUid = if (uid > 0) uid else -id, goodsStatus = GoodsStatus.GOTTEN.name, goodsQuantity = 3
     )
 
     @Test
@@ -46,7 +47,7 @@ class GoodsSyncTest {
         val updated = l.withSourceOf(r)
         assertEquals("69위안", updated.goodsPrice)
         // 사용자 기록은 그대로
-        assertEquals(10, updated.goodsId)
+        assertEquals(1, updated.goodsUid)
         assertEquals(GoodsStatus.GOTTEN.name, updated.goodsStatus)
         assertEquals(3, updated.goodsQuantity)
     }
@@ -72,7 +73,7 @@ class GoodsSyncTest {
     fun 새_번호는_추가하고_사라진_번호는_지운다() {
         val plan = planGoodsSync(listOf(local(10, remote(1))), listOf(remote(2)))
         assertEquals(listOf(2), plan.inserts.map { it.goodsUid })
-        assertEquals(listOf(10), plan.deletes.map { it.goodsId })
+        assertEquals(listOf(1), plan.deletes.map { it.goodsUid })
     }
 
     @Test
@@ -92,28 +93,28 @@ class GoodsSyncTest {
             listOf(local(10, old)),
             listOf(remote(1, price = "69위안"), old.copy(goodsUid = 2))
         )
-        assertEquals(10, plan.updates.single().first.goodsId)
+        assertEquals(1, plan.updates.single().first.goodsUid)
         assertEquals(listOf(2), plan.inserts.map { it.goodsUid })
     }
 
     // ── 번호가 없는 굿즈의 첫 동기화에서 데이터가 오래된 경우 ─────────────
 
     private fun g(id: Int, uid: Int, price: String, memo: String, category: String = "인형") = GoodsEntity(
-        goodsId = id, goodsUid = uid, goodsSeries = "1.0", goodsChara = "감심", goodsCategory = category,
+        goodsUid = if (uid > 0) uid else -id, goodsSeries = "1.0", goodsChara = "감심", goodsCategory = category,
         goodsPrice = price, goodsMemo = memo, goodsStatus = GoodsStatus.GOTTEN.name
     )
 
     @Test
     fun 번호가_없는_굿즈는_그사이_가격이_바뀌었어도_메모가_같은_하나뿐인_짝을_찾는다() {
         val plan = planGoodsSync(listOf(g(10, 0, "59위안", "단품")), listOf(g(0, 5, "69위안", "단품")))
-        assertEquals(10, plan.updates.single().first.goodsId)
+        assertEquals(-10, plan.updates.single().first.goodsUid)
         assertTrue(plan.inserts.isEmpty() && plan.deletes.isEmpty())
     }
 
     @Test
     fun 가격이_숫자이던_옛_데이터도_메모가_같으면_찾는다() {
         val plan = planGoodsSync(listOf(g(10, 0, "59", "단품")), listOf(g(0, 5, "59위안", "단품")))
-        assertEquals(10, plan.updates.single().first.goodsId)
+        assertEquals(-10, plan.updates.single().first.goodsUid)
     }
 
     @Test
@@ -143,7 +144,7 @@ class GoodsSyncTest {
         // 3번이 원본에서 사라지고 비슷한 5번이 새로 생겼다 → 다른 굿즈로 본다
         val plan = planGoodsSync(listOf(g(10, 3, "59위안", "단품")), listOf(g(0, 5, "69위안", "단품")))
         assertTrue(plan.updates.isEmpty())
-        assertEquals(listOf(10), plan.deletes.map { it.goodsId })
+        assertEquals(listOf(3), plan.deletes.map { it.goodsUid })
     }
 
     @Test
@@ -153,7 +154,7 @@ class GoodsSyncTest {
             listOf(g(0, 5, "59위안", "단품"), g(0, 6, "109위안", "단품"))
         )
         // 10 ↔ 5 는 내용이 같아 먼저 짝지어지고, 남은 11 ↔ 6 은 메모가 같은 하나뿐인 짝이다
-        assertEquals(mapOf(10 to 5, 11 to 6), plan.updates.associate { (l, r) -> l.goodsId to r.goodsUid })
+        assertEquals(mapOf(-10 to 5, -11 to 6), plan.updates.associate { (l, r) -> l.goodsUid to r.goodsUid })
     }
 
     @Test

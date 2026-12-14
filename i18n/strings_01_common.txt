@@ -4,6 +4,14 @@
 app_name | wuwa 굿즈 스테이션 | wuwa Goods Bank | wuwaグッズドック | wuwa周边坞
 language_title | 언어 | Language | 言語 | 语言
 language_system | 시스템 | System | システム | 跟随系统
+language_pick_title | 언어를 골라 주세요 | Choose your language | 言語を選んでください | 请选择语言
+language_pick_hint | 굿즈 이름·검색도 이 언어로 보여요. 나중에 마이페이지에서 바꿀 수 있어요. | Goods names and search use this language. You can change it later in My Page. | グッズ名や検索もこの言語で表示されます。あとでマイページから変更できます。 | 周边名称和搜索也将使用此语言。之后可在"我的"中更改。
+language_switch_title | 언어 바꾸는 중 | Changing language | 言語を切り替え中 | 正在切换语言
+language_switch_clearing | 이전 번역 지우는 중 | Clearing previous translations | 以前の翻訳を消去中 | 正在清除旧翻译
+language_switch_downloading | 번역 받는 중 | Downloading translations | 翻訳をダウンロード中 | 正在下载翻译
+language_switch_applying | 번역 넣는 중 | Applying translations | 翻訳を反映中 | 正在应用翻译
+language_switch_applying_count | 번역 넣는 중 %1$d / %2$d | Applying translations %1$d / %2$d | 翻訳を反映中 %1$d / %2$d | 正在应用翻译 %1$d / %2$d
+language_switch_failed | 번역을 받지 못했어요. 다음 데이터 업데이트 때 다시 받아요. | Couldn't download translations. They'll be retried on the next data update. | 翻訳を取得できませんでした。次のデータ更新で再取得します。 | 无法下载翻译，将在下次数据更新时重试。
 common_filter | 필터 | Filter | フィルター | 筛选
 common_toggle_view | 보기 방식 전환 | Switch view | 表示切替 | 切换视图
 common_news | 소식 | News | お知らせ | 资讯
@@ -16,6 +24,7 @@ common_fan_n | 비공식 (%1$d) | Unofficial (%1$d) | 非公式 (%1$d) | 非官�
 common_update | 업데이트 | Update | アップデート | 更新
 common_owned_goods | 보유 굿즈 | Owned goods | 所持グッズ | 已拥有周边
 common_pending_goods | 구매예정 굿즈 | Planned goods | 購入予定グッズ | 待购周边
+common_wish_goods | 위시 굿즈 | Wishlist | ほしいグッズ | 想要的周边
 common_changed_goods | 변경된 굿즈 | Changed goods | 変更されたグッズ | 变更的周边
 common_betray_goods | 배신 굿즈 | Other fandom goods | ほかのジャンルのグッズ | 其他圈子的周边
 common_cancel | 취소 | Cancel | キャンセル | 取消
@@ -41,6 +50,8 @@ common_set | 세트 | Set | セット | 套装
 common_status_gotten | 보유 | Owned | 所持 | 已拥有
 common_status_pending | 구매예정 | Planned | 購入予定 | 待购
 common_status_none | 미보유 | Not owned | 未所持 | 未拥有
+common_status_wish | 위시 | Wish | ほしい | 想要
+common_status_excluded | 수집 안 함 | Not collecting | 収集しない | 不收集
 common_preparing | 준비 중... | Preparing... | 準備中... | 准备中...
 common_data_updating | 데이터 업데이트 중 | Updating data | データ更新中 | 正在更新数据
 common_first_data_failed | 데이터를 받지 못했습니다. 마이페이지에서 수동 업데이트를 눌러 주세요 | Couldn\'t download data. Tap Manual update in My Page. | データを取得できませんでした。マイページの手動アップデートを押してください | 未能获取数据，请在我的页面点击手动更新
@@ -94,6 +105,23 @@ mypage_version_latest | 최신 버전입니다 | You\'re on the latest version |
 mypage_release_notes | 변경점 | What\'s new | 変更点 | 更新内容
 mypage_theme | 테마 | Theme | テーマ | 主题
 mypage_theme_power_save | 절전 모드일 때 다크 테마 | Dark theme in battery saver | 省電力モード中はダークテーマ | 省电模式时使用深色主题
+mypage_detail_order | 굿즈 상세 순서 | Goods details order | グッズ詳細の並び順 | 周边详情顺序
+wish_on | 위시에 넣기 | Add to wishlist | ウィッシュに追加 | 加入心愿单
+wish_off | 위시에서 빼기 | Remove from wishlist | ウィッシュから外す | 移出心愿单
+mypage_tab_settings | 설정 | Settings | 設定 | 设置
+mypage_group_order | 화면 순서 | Screen order | 画面の並び順 | 页面顺序
+mypage_home_order | 홈 화면 순서 | Home screen order | ホーム画面の並び順 | 首页顺序
+order_edit_hint | 묶음을 길게 누르거나 ═ 손잡이를 끌어 순서를 바꿔요 | Long-press a section or drag its ═ handle to reorder | 項目を長押しするか、═ のつまみをドラッグして並べ替えます | 长按栏目或拖动 ═ 手柄即可调整顺序
+mypage_tab_data | 데이터 | Data | データ | 数据
+order_drag_handle | %1$s 옮기기 | Move %1$s | %1$sを移動 | 移动%1$s
+home_collection | 보유 굿즈 · 선호 캐릭터 | Owned goods · Favorites | 所持グッズ・お気に入りキャラ | 持有周边 · 喜爱角色
+home_favorites | 선호 캐릭터 | Favorite characters | お気に入りキャラ | 喜爱角色
+home_owned_status | 공식 굿즈 보유 현황 | Official goods owned | 公式グッズ所持状況 | 官方周边持有情况
+home_go_charas | 캐릭터별 보기 | View by character | キャラ別に見る | 按角色查看
+home_go_official | 공식 화면으로 | Go to Official | 公式画面へ | 前往官方
+common_move_up | 위로 | Move up | 上へ | 上移
+common_move_down | 아래로 | Move down | 下へ | 下移
+common_reset_default | 기본값으로 | Reset to default | デフォルトに戻す | 恢复默认
 mypage_theme_power_save_desc | 고른 테마는 그대로 두고 절전 모드인 동안만 어둡게 바꿔요 | Keeps your theme and switches to dark only while battery saver is on | 選んだテーマはそのままで、省電力モード中だけ暗くします | 保留所选主题，仅在省电模式期间切换为深色
 mypage_theme_power_save_active | 지금 절전 모드라 다크 테마로 보여요 | Battery saver is on, so the dark theme is in use | 省電力モード中のためダークテーマで表示中です | 当前处于省电模式，正在使用深色主题
 mypage_group_user_data | 유저 데이터 | User data | ユーザーデータ | 用户数据

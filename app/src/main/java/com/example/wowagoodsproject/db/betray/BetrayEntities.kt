@@ -39,9 +39,11 @@ enum class BetrayKind(val labelRes: Int) { OFFICIAL(R.string.common_official), F
 
 fun betrayKindOf(name: String?): BetrayKind = BetrayKind.entries.firstOrNull { it.name == name } ?: BetrayKind.FAN
 
-@Entity(tableName = "tb_betray_goods", indices = [Index("genreId")])
+/**
+ * 앱이 다루는 배신 굿즈 한 개. 굿즈 줄([BetrayGoodsRow])과 첫 구매예정 줄([BetrayGoodsPurchaseEntity])을 합친 모습이다(3.6, DB 9).
+ * 칸의 뜻은 공식 굿즈의 [com.example.wowagoodsproject.db.official.GoodsEntity] 와 같다. 나누고 합치는 일은 [BetrayDao] 가 한다.
+ */
 data class BetrayGoodsEntity(
-    @PrimaryKey(autoGenerate = true)
     val goodsId: Int = 0,
     val genreId: Int = 0,
     /** [BetrayKind] 이름 */
@@ -59,7 +61,15 @@ data class BetrayGoodsEntity(
     val goodsPurchaseStore: String = "",
     val goodsReceiveDate: String = "",
     val goodsQuantity: Int = 1,
-    val goodsShippingDate: String = ""
+    val goodsShippingDate: String = "",
+    /** 추가 구매 수량(3.6, DB 6). [GoodsItem.extraQuantity] */
+    val goodsExtraQuantity: Int = 0,
+    /** 위시 표시(3.6, DB 7). 상태와 따로 둔다. [GoodsItem.isWish] */
+    val goodsIsWish: Boolean = false,
+    /** 수집 안 함 표시(3.6, DB 8). 미보유일 때만. [GoodsItem.isExcluded] */
+    val goodsIsExcluded: Boolean = false,
+    /** 지금 보이는 구매예정 줄의 번호. 0 이면 없다. 되돌리기에 쓴다. */
+    val goodsPurchaseId: Int = 0
 ) : GoodsItem {
     val kind get() = betrayKindOf(goodsKind)
     override val imgPath get() = goodsImgPath
@@ -75,13 +85,19 @@ data class BetrayGoodsEntity(
     override val receiveDate get() = goodsReceiveDate
     override val quantity get() = goodsQuantity
     override val shippingDate get() = goodsShippingDate
+    override val extraQuantity get() = goodsExtraQuantity
+    override val isWish get() = goodsIsWish
+    override val isExcluded get() = goodsIsExcluded
 }
 
 /** 상태를 바꾼다. 규칙은 2차창작(withStatus)과 같다: 미보유면 수량 1, 구매예정이 아니면 배송 시작일을 지운다. */
 fun BetrayGoodsEntity.withStatus(status: GoodsStatus) = copy(
     goodsStatus = status.name,
-    goodsQuantity = if (status == GoodsStatus.NOT_GOTTEN) 1 else goodsQuantity,
-    goodsShippingDate = if (status == GoodsStatus.PENDING) goodsShippingDate else ""
+    // 수집 안 함 표시는 미보유일 때만 남는다
+    goodsIsExcluded = goodsIsExcluded && status == GoodsStatus.NOT_GOTTEN,
+    goodsQuantity = if (status == GoodsStatus.GOTTEN || status == GoodsStatus.PENDING) goodsQuantity else 1,
+    goodsShippingDate = if (status == GoodsStatus.PENDING || (status == GoodsStatus.GOTTEN && goodsExtraQuantity > 0)) goodsShippingDate else "",
+    goodsExtraQuantity = if (status == GoodsStatus.GOTTEN) goodsExtraQuantity else 0
 )
 
 fun BetrayGoodsEntity.withPurchaseInfo(info: PurchaseInfo) = copy(

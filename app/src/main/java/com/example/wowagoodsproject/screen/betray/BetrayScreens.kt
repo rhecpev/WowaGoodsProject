@@ -1,6 +1,7 @@
 package com.example.wowagoodsproject.screen.betray
 
 import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.component.isPendingPurchase
 import com.example.wowagoodsproject.R
 
 import androidx.activity.compose.BackHandler
@@ -496,6 +497,7 @@ private fun BetrayGenreApp(widthSizeClass: WindowWidthSizeClass, viewModel: Betr
             goods = mine,
             seriesOf = { it.goodsSeries },
             statusOf = { it.status },
+            excludedOf = { it.isExcluded },
             imageOf = { it.goodsImgPath },
             dateOf = { it.goodsRegDate },
             charaOf = { it.goodsChara },
@@ -796,7 +798,8 @@ private fun BetrayGenreApp(widthSizeClass: WindowWidthSizeClass, viewModel: Betr
                     val status = if (section == "pending") GoodsStatus.PENDING else GoodsStatus.GOTTEN
                     var kindIndex by rememberSaveable(section) { mutableIntStateOf(0) }
                     val kind = BetrayKind.entries[kindIndex]
-                    val inStatus = goods.filter { it.status == status }
+                    // 구매예정 목록에는 추가 구매 중인 보유 굿즈도 나온다
+                    val inStatus = goods.filter { if (status == GoodsStatus.PENDING) it.isPendingPurchase else it.status == status }
                     val pending = status == GoodsStatus.PENDING
                     BetrayGoodsBrowser(
                         title = if (pending) tr(R.string.common_pending_goods) else tr(R.string.common_owned_goods),

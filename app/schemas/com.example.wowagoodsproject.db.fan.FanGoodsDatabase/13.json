@@ -1,0 +1,333 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 13,
+    "identityHash": "01ddb4c3dc40ac9d5da884e544763ba8",
+    "entities": [
+      {
+        "tableName": "tb_fan_goods",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`fanGoodsId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `fanGoodsReleaseDate` TEXT NOT NULL, `fanGoodsSeries` TEXT NOT NULL, `fanGoodsPrice` TEXT NOT NULL, `fanGoodsChara` TEXT NOT NULL, `fanGoodsCategory` TEXT NOT NULL, `fanGoodsImgPath` TEXT NOT NULL, `fanGoodsIsGotten` INTEGER NOT NULL, `fanGoodsStatus` TEXT NOT NULL, `fanGoodsMemo` TEXT NOT NULL, `fanGoodsQuantity` INTEGER NOT NULL, `fanGoodsIsWish` INTEGER NOT NULL, `fanGoodsIsExcluded` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "fanGoodsId",
+            "columnName": "fanGoodsId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fanGoodsReleaseDate",
+            "columnName": "fanGoodsReleaseDate",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fanGoodsSeries",
+            "columnName": "fanGoodsSeries",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fanGoodsPrice",
+            "columnName": "fanGoodsPrice",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fanGoodsChara",
+            "columnName": "fanGoodsChara",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fanGoodsCategory",
+            "columnName": "fanGoodsCategory",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fanGoodsImgPath",
+            "columnName": "fanGoodsImgPath",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fanGoodsIsGotten",
+            "columnName": "fanGoodsIsGotten",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fanGoodsStatus",
+            "columnName": "fanGoodsStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fanGoodsMemo",
+            "columnName": "fanGoodsMemo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fanGoodsQuantity",
+            "columnName": "fanGoodsQuantity",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fanGoodsIsWish",
+            "columnName": "fanGoodsIsWish",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fanGoodsIsExcluded",
+            "columnName": "fanGoodsIsExcluded",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "fanGoodsId"
+          ]
+        }
+      },
+      {
+        "tableName": "tb_fan_series",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`seriesNm` TEXT NOT NULL, `seriesImgPath` TEXT NOT NULL, `seriesIconPath` TEXT NOT NULL, `seriesDate` TEXT NOT NULL, PRIMARY KEY(`seriesNm`))",
+        "fields": [
+          {
+            "fieldPath": "seriesNm",
+            "columnName": "seriesNm",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "seriesImgPath",
+            "columnName": "seriesImgPath",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "seriesIconPath",
+            "columnName": "seriesIconPath",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "seriesDate",
+            "columnName": "seriesDate",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "seriesNm"
+          ]
+        }
+      },
+      {
+        "tableName": "tb_fan_goods_purchase",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`purchaseId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `fanGoodsId` INTEGER NOT NULL, `purchaseStore` TEXT NOT NULL, `purchaseDate` TEXT NOT NULL, `receiveDate` TEXT NOT NULL, `shippingDate` TEXT NOT NULL, `quantity` INTEGER NOT NULL, FOREIGN KEY(`fanGoodsId`) REFERENCES `tb_fan_goods`(`fanGoodsId`) ON UPDATE CASCADE ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "purchaseId",
+            "columnName": "purchaseId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fanGoodsId",
+            "columnName": "fanGoodsId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "purchaseStore",
+            "columnName": "purchaseStore",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "purchaseDate",
+            "columnName": "purchaseDate",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "receiveDate",
+            "columnName": "receiveDate",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "shippingDate",
+            "columnName": "shippingDate",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "quantity",
+            "columnName": "quantity",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "purchaseId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_tb_fan_goods_purchase_fanGoodsId",
+            "unique": false,
+            "columnNames": [
+              "fanGoodsId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_tb_fan_goods_purchase_fanGoodsId` ON `${TABLE_NAME}` (`fanGoodsId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "tb_fan_goods",
+            "onDelete": "CASCADE",
+            "onUpdate": "CASCADE",
+            "columns": [
+              "fanGoodsId"
+            ],
+            "referencedColumns": [
+              "fanGoodsId"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "tb_fan_goods_purchase_hist",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`histId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `purchaseId` INTEGER NOT NULL, `fanGoodsId` INTEGER NOT NULL, `fanGoodsSeries` TEXT NOT NULL, `fanGoodsChara` TEXT NOT NULL, `fanGoodsCategory` TEXT NOT NULL, `fanGoodsPrice` TEXT NOT NULL, `fanGoodsMemo` TEXT NOT NULL, `purchaseStore` TEXT NOT NULL, `purchaseDate` TEXT NOT NULL, `receiveDate` TEXT NOT NULL, `shippingDate` TEXT NOT NULL, `quantity` INTEGER NOT NULL, `receivedDate` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "histId",
+            "columnName": "histId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "purchaseId",
+            "columnName": "purchaseId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fanGoodsId",
+            "columnName": "fanGoodsId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fanGoodsSeries",
+            "columnName": "fanGoodsSeries",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fanGoodsChara",
+            "columnName": "fanGoodsChara",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fanGoodsCategory",
+            "columnName": "fanGoodsCategory",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fanGoodsPrice",
+            "columnName": "fanGoodsPrice",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fanGoodsMemo",
+            "columnName": "fanGoodsMemo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "purchaseStore",
+            "columnName": "purchaseStore",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "purchaseDate",
+            "columnName": "purchaseDate",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "receiveDate",
+            "columnName": "receiveDate",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "shippingDate",
+            "columnName": "shippingDate",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "quantity",
+            "columnName": "quantity",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "receivedDate",
+            "columnName": "receivedDate",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "histId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_tb_fan_goods_purchase_hist_fanGoodsId",
+            "unique": false,
+            "columnNames": [
+              "fanGoodsId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_tb_fan_goods_purchase_hist_fanGoodsId` ON `${TABLE_NAME}` (`fanGoodsId`)"
+          },
+          {
+            "name": "index_tb_fan_goods_purchase_hist_purchaseId",
+            "unique": false,
+            "columnNames": [
+              "purchaseId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_tb_fan_goods_purchase_hist_purchaseId` ON `${TABLE_NAME}` (`purchaseId`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '01ddb4c3dc40ac9d5da884e544763ba8')"
+    ]
+  }
+}

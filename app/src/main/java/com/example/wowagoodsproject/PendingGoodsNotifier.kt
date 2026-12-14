@@ -1,6 +1,9 @@
 package com.example.wowagoodsproject
 
+import kotlinx.coroutines.flow.first
+
 import com.example.wowagoodsproject.i18n.tr
+
 import com.example.wowagoodsproject.i18n.DataTr
 
 import android.Manifest
@@ -69,6 +72,8 @@ object PendingGoodsNotifier {
     /** 공식/2차창작/배신 굿즈 id 가 겹쳐도 알림이 서로 덮지 않도록 이만큼 띄운다. */
     private const val FAN_ID_OFFSET = 1_000_000
     private const val BETRAY_ID_OFFSET = 4_000_000
+    /** 번호를 받기 전의 공식 굿즈(임시 음수 번호)는 다른 종류와 겹치지 않게 이 칸을 쓴다. */
+    private const val UNNUMBERED_ID_OFFSET = 8_000_000
 
     /**
      * @param slot 몇 번째 알림 차례인지. 같은 알림키에서 이 값이 커졌을 때만 다시 알린다.
@@ -87,11 +92,22 @@ object PendingGoodsNotifier {
             }
         }
 
-        /** 굿즈·알림 종류·날짜가 같으면 같은 알림이다. 날짜가 바뀌면 새 알림으로 본다. */
-        val key = "${kind.keyPrefix}:$type:$id:" +
-                (if (kind == Kind.RECEIVE) goods.receiveDate else goods.shippingDate)
+        /** 알림 번호에 쓰는 굿즈 번호. 공식 굿즈의 임시 음수 번호는 따로 둔 칸으로 옮긴다. */
+        private val idPart: Int = if (type == "o" && id < 0) UNNUMBERED_ID_OFFSET - id else typeOffset + id
 
-        val notificationId = kind.idOffset + typeOffset + id
+        /** 굿즈·알림 종류·날짜가 같으면 같은 알림이다. 날짜가 바뀌면 새 알림으로 본다. */
+        private val purchaseId = when (goods) {
+            is GoodsEntity -> goods.goodsPurchaseId
+            is FanGoodsEntity -> goods.fanGoodsPurchaseId
+            is BetrayGoodsEntity -> goods.goodsPurchaseId
+            else -> 0
+        }
+        val legacyKey = "${kind.keyPrefix}:$type:$id:" +
+                (if (kind == Kind.RECEIVE) goods.receiveDate else goods.shippingDate)
+        val key = "$legacyKey:$purchaseId"
+
+        val notificationId = if (purchaseId == 0) kind.idOffset + idPart
+            else Int.MIN_VALUE or (purchaseId shl 3) or ("ofb".indexOf(type) shl 1) or kind.ordinal
     }
 
     private fun dateFormat() = SimpleDateFormat("yyyy-MM-dd", Locale.KOREA)
@@ -109,12 +125,11 @@ object PendingGoodsNotifier {
         return ((today.time - then.time).toDouble() / DAY_MILLIS).roundToLong()
     }
 
-    /** 구매예정 굿즈(세트 굿즈 제외). 배신 굿즈도 함께 본다. */
+    /** 구매예정 굿즈(세트 굿즈 제외)와 추가 구매 중인 보유 굿즈. 배신 굿즈도 함께 본다. */
     private suspend fun pendingGoods(): List<GoodsItem> {
-        val official = App.database.goodsDao().getAll()
-            .filter { it.goodsCategory != CATEGORY_SET && it.status == GoodsStatus.PENDING }
-        val fan = App.fanDatabase.fanGoodsDao().getAll().filter { it.status == GoodsStatus.PENDING }
-        val betray = App.betrayDatabase.betrayDao().allGoods().filter { it.status == GoodsStatus.PENDING }
+        val official = App.database.goodsDao().pendingOrdersFlow().first().filter { it.goodsCategory != CATEGORY_SET }
+        val fan = App.fanDatabase.fanGoodsDao().pendingOrdersFlow().first()
+        val betray = App.betrayDatabase.betrayDao().pendingOrdersFlow().first()
         return official + fan + betray
     }
 
@@ -153,7 +168,7 @@ object PendingGoodsNotifier {
 
         // 권한이 없어 못 띄운 알림은 기록하지 않아 다음 확인 때 다시 시도한다.
         val sent = alerts.values.filter { alert ->
-            alert.key !in muted && alert.slot > (slots[alert.key] ?: -1) && notify(context, alert)
+            alert.key !in muted && alert.legacyKey !in muted && alert.slot > (slots[alert.key] ?: slots[alert.legacyKey] ?: -1) && notify(context, alert)
         }
         // 더 이상 해당하지 않는 기록은 지워, 날짜를 바꿨다가 다시 지나면 처음부터 알리게 한다.
         val newSlots = slots.filterKeys { it in alerts } + sent.associate { it.key to it.slot }
@@ -163,6 +178,32 @@ object PendingGoodsNotifier {
             .remove(LEGACY_KEY_NOTIFIED)
             .apply()
         return sent.size
+    }
+
+    /**
+     * 공식 굿즈의 기본 키가 기기 번호(goodsId)에서 굿즈 번호(goodsUid)로 바뀔 때(DB 13 → 14) 부른다.
+     * - 꺼 둔 알림은 새 번호의 알림키로 옮겨 계속 꺼 둔다.
+     * - 이미 띄운 공식 굿즈 알림은 옛 번호로 굿즈를 열기 때문에 지우고, 알린 기록도 지워 다음 확인 때 새 번호로 다시 띄운다.
+     * @param newIdOf 옛 goodsId → 새 goodsUid
+     */
+    internal fun remapOfficialIds(context: Context, newIdOf: Map<Int, Int>) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        fun officialId(key: String): Int? = key.split(":").takeIf { it.size >= 3 && it[1] == "o" }?.get(2)?.toIntOrNull()
+        val muted = prefs.getStringSet(KEY_MUTED, emptySet()).orEmpty().mapNotNull { key ->
+            val old = officialId(key) ?: return@mapNotNull key
+            val new = newIdOf[old] ?: return@mapNotNull null
+            key.split(":").toMutableList().also { it[2] = "$new" }.joinToString(":")
+        }.toSet()
+        val slots = prefs.getStringSet(KEY_NOTIFIED_SLOTS, emptySet()).orEmpty()
+        val (official, others) = slots.partition { officialId(it.substringBefore("|")) != null }
+        prefs.edit().putStringSet(KEY_MUTED, muted).putStringSet(KEY_NOTIFIED_SLOTS, others.toSet()).apply()
+        val manager = NotificationManagerCompat.from(context)
+        official.forEach { entry ->
+            val key = entry.substringBefore("|")
+            val old = officialId(key) ?: return@forEach
+            val kind = Kind.entries.firstOrNull { it.keyPrefix == key.substringBefore(":") } ?: return@forEach
+            manager.cancel(kind.idOffset + old)
+        }
     }
 
     /** 알림의 "이 굿즈 알림 받지 않기" 를 눌렀을 때 */
@@ -243,7 +284,7 @@ object PendingGoodsNotifier {
     private fun GoodsItem.target(): OpenTarget = when (this) {
         is BetrayGoodsEntity -> OpenTarget.BetrayGoods(goodsId)
         is FanGoodsEntity -> OpenTarget.Goods(isFan = true, id = fanGoodsId)
-        is GoodsEntity -> OpenTarget.Goods(isFan = false, id = goodsId)
+        is GoodsEntity -> OpenTarget.Goods(isFan = false, id = goodsUid)
         else -> OpenTarget.Goods(isFan = false, id = 0)
     }
 }

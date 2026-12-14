@@ -96,12 +96,14 @@ class AppUpdateAndImportUiTest {
         showDialogs()
         compose.runOnIdle { AppUpdater.setState(AppUpdater.State.Available(release, AppUpdater.Route.PLAY)) }
         compose.waitForIdle()
-        assertTrue(exists("업데이트 가능") && exists("플레이 스토어"))
+        // 단추는 '업데이트하러 가기'와 '나중에' 두 개, 안내 글로 어디로 가는지 알린다.
+        assertTrue(exists("업데이트 가능") && exists("업데이트하러 가기") && exists("나중에"))
+        assertTrue(exists("플레이 스토어에서 업데이트해 주세요. 지금 쓰는 앱에 그대로 덮어 설치돼요."))
         assertFalse("앱이 직접 받지 않는다", exists("업데이트"))
         compose.runOnIdle { AppUpdater.setState(AppUpdater.State.Available(release, AppUpdater.Route.PAGE)) }
         compose.waitForIdle()
-        assertTrue(exists("릴리즈 페이지"))
-        assertFalse(exists("플레이 스토어"))
+        assertTrue(exists("이 버전은 릴리즈 페이지에서 받아 주세요.") && exists("업데이트하러 가기"))
+        assertFalse(exists("플레이 스토어에서 업데이트해 주세요. 지금 쓰는 앱에 그대로 덮어 설치돼요."))
     }
 
     @Test

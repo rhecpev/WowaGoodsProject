@@ -3,13 +3,14 @@ package com.example.wowagoodsproject
 import com.example.wowagoodsproject.i18n.tr
 
 import com.example.wowagoodsproject.db.official.GoodsEntity
+import com.example.wowagoodsproject.db.official.isUnnumbered
 
 /*
  * 원본 굿즈 목록(goods.json)과 폰의 굿즈를 짝짓는다. DB 를 건드리지 않는 계산만 있어서 단위 테스트로 확인한다.
  *
  * 1. 굿즈 번호(goodsUid)가 같으면 같은 굿즈다. 가격·메모·이미지가 바뀌어도 사용자 기록은 그대로 둔다.
  * 2. 번호로 짝을 못 찾은 것끼리는 내용(시리즈·캐릭터·카테고리·가격·메모)이 같으면 같은 굿즈로 본다.
- *    번호 칸이 생기기 전에 받아 둔 굿즈(goodsUid = 0)는 첫 업데이트 때 이렇게 번호를 받는다.
+ *    번호 칸이 생기기 전에 받아 둔 굿즈(임시 번호, goodsUid <= 0)는 첫 업데이트 때 이렇게 번호를 받는다.
  * 3. 번호가 없는 굿즈는 데이터가 오래됐을 수 있어, 시리즈·캐릭터·카테고리가 같고 메모나 가격 중 하나가 같은
  *    짝이 양쪽 모두 하나뿐이면 같은 굿즈로 본다.
  * 4. 그래도 짝이 없는 원본 굿즈는 추가하고, 폰의 굿즈는 지운다.
@@ -40,10 +41,16 @@ internal data class GoodsSyncPlan(
     val deletes: List<GoodsEntity>
 )
 
+/** 공식 굿즈 번호의 상한. 알림 번호가 굿즈 종류별로 1,000,000 씩 떨어져 있어 그 안에 들어가야 한다. */
+internal const val MAX_GOODS_UID = 999_999
+
 /** 원본 굿즈마다 0 이 아닌 번호가 하나씩 있는지. 없으면 번호로 짝지을 수 없어 업데이트를 멈춘다. */
 internal fun requireGoodsUids(remote: List<GoodsEntity>) {
     val missing = remote.count { it.goodsUid <= 0 }
     if (missing > 0) throw IllegalStateException(tr(R.string.update_missing_ids, missing))
+    // 굿즈 번호는 알림 번호에도 쓰여(PendingGoodsNotifier) 이 값보다 작아야 한다
+    val tooBig = remote.count { it.goodsUid > MAX_GOODS_UID }
+    if (tooBig > 0) throw IllegalStateException(tr(R.string.update_big_ids, tooBig, MAX_GOODS_UID))
     val duplicated = remote.groupBy { it.goodsUid }.filterValues { it.size > 1 }.keys
     if (duplicated.isNotEmpty()) throw IllegalStateException(tr(R.string.update_dup_ids, duplicated.take(5).toString()))
 }
@@ -56,24 +63,24 @@ internal fun planGoodsSync(local: List<GoodsEntity>, remote: List<GoodsEntity>):
     for (r in remote) {
         val l = localByUid[r.goodsUid] ?: continue
         matched[r] = l
-        usedLocalIds += l.goodsId
+        usedLocalIds += l.goodsUid
     }
 
     val leftoverByContent = local
-        .filter { it.goodsId !in usedLocalIds }
+        .filter { it.goodsUid !in usedLocalIds }
         .groupBy { it.contentKey() }
         .mapValues { it.value.toMutableList() }
     for (r in remote) {
         if (r in matched) continue
         val l = leftoverByContent[r.contentKey()]?.removeFirstOrNull() ?: continue
         matched[r] = l
-        usedLocalIds += l.goodsId
+        usedLocalIds += l.goodsUid
     }
 
     // 아직 번호를 받지 못한 굿즈(업데이트 뒤 첫 동기화)는, 폰의 데이터가 오래돼 그사이 가격이나 메모가 바뀌었을 수 있다.
     // 시리즈·캐릭터·카테고리가 같고 메모나 가격 중 하나가 같은 짝이 양쪽 모두 하나뿐이면 같은 굿즈로 본다.
     // 번호가 있는 굿즈는 번호로만 짝짓는다(번호가 사라졌으면 정말 사라진 것).
-    val unnumbered = local.filter { it.goodsId !in usedLocalIds && it.goodsUid == 0 }
+    val unnumbered = local.filter { it.goodsUid !in usedLocalIds && it.isUnnumbered }
     if (unnumbered.isNotEmpty()) {
         val freeRemote = remote.filter { it !in matched }
         val remoteByLoose = freeRemote.groupBy { it.looseKey() }
@@ -82,10 +89,10 @@ internal fun planGoodsSync(local: List<GoodsEntity>, remote: List<GoodsEntity>):
         for (l in unnumbered) {
             val r = remoteByLoose[l.looseKey()].orEmpty().filter { it !in matched && sameOne(l, it) }.singleOrNull() ?: continue
             // 거꾸로 봐도 이 굿즈 하나뿐이어야 한다
-            val back = localByLoose[l.looseKey()].orEmpty().filter { it.goodsId !in usedLocalIds && sameOne(it, r) }
+            val back = localByLoose[l.looseKey()].orEmpty().filter { it.goodsUid !in usedLocalIds && sameOne(it, r) }
             if (back.singleOrNull() != l) continue
             matched[r] = l
-            usedLocalIds += l.goodsId
+            usedLocalIds += l.goodsUid
         }
     }
 
@@ -95,7 +102,7 @@ internal fun planGoodsSync(local: List<GoodsEntity>, remote: List<GoodsEntity>):
             if (l.withSourceOf(r) != l) l to r else null
         },
         inserts = remote.filter { it !in matched },
-        deletes = local.filter { it.goodsId !in usedLocalIds }
+        deletes = local.filter { it.goodsUid !in usedLocalIds }
     )
 }
 

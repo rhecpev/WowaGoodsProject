@@ -34,10 +34,10 @@ class CharaMatchTest {
     @Test
     fun 목록_필터도_한_명_단위로_거른다() {
         val list = listOf(
-            GoodsEntity(goodsId = 1, goodsChara = "양양", goodsCategory = "인형"),
-            GoodsEntity(goodsId = 2, goodsChara = "양양현령", goodsCategory = "인형"),
-            GoodsEntity(goodsId = 3, goodsChara = "감심,양양", goodsCategory = "키링")
+            GoodsEntity(goodsUid = 1, goodsChara = "양양", goodsCategory = "인형"),
+            GoodsEntity(goodsUid = 2, goodsChara = "양양현령", goodsCategory = "인형"),
+            GoodsEntity(goodsUid = 3, goodsChara = "감심,양양", goodsCategory = "키링")
         )
-        assertEquals(listOf(1, 3), filterGoodsList(list, charaFilter = "양양").map { it.goodsId })
+        assertEquals(listOf(1, 3), filterGoodsList(list, charaFilter = "양양").map { it.goodsUid })
     }
 }

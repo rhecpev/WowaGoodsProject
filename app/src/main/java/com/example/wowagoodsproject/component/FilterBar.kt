@@ -37,11 +37,19 @@ fun FilterBar(
     vertical: Boolean = false,
     selectionContent: (@Composable () -> Unit)? = null
 ) {
-    val options = listOf(
+    val excludedCount = goodsList.count { it.isExcluded }
+    val wishCount = goodsList.count { it.isWish }
+    val options = listOfNotNull(
         Triple(FilterType.ALL, tr(R.string.common_all), goodsList.size),
         Triple(FilterType.GOTTEN, tr(R.string.common_status_gotten), goodsList.count { it.isGotten }),
-        Triple(FilterType.NOT_GOTTEN, tr(R.string.common_status_none), goodsList.count { it.status == GoodsStatus.NOT_GOTTEN }),
-        Triple(FilterType.PENDING, tr(R.string.common_status_pending), goodsList.count { it.status == GoodsStatus.PENDING })
+        Triple(FilterType.NOT_GOTTEN, tr(R.string.common_status_none), goodsList.count { it.status == GoodsStatus.NOT_GOTTEN && !it.isExcluded }),
+        Triple(FilterType.PENDING, tr(R.string.common_status_pending), goodsList.count { it.status == GoodsStatus.PENDING }),
+        // 위시는 상태가 아니라 하트 표시라 보유·구매예정과 겹칠 수 있다. 하나라도 있을 때만(또는 보고 있는 중)
+        if (wishCount > 0 || filterType == FilterType.WISH)
+            Triple(FilterType.WISH, tr(R.string.common_status_wish), wishCount) else null,
+        // 수집 안 함은 하나라도 있을 때만(또는 그 필터를 보고 있는 중)
+        if (excludedCount > 0 || filterType == FilterType.EXCLUDED)
+            Triple(FilterType.EXCLUDED, tr(R.string.common_status_excluded), excludedCount) else null
     )
 
     FilterRow(

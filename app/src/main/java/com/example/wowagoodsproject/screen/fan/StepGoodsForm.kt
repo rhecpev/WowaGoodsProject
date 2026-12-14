@@ -387,7 +387,7 @@ internal fun StepGoodsForm(
                 GoodsStep.STATUS -> {
                     StepLabel(step.label, step)
                     StatusSegmentedButtons(current = status, onSelect = onStatus, showPending = showPending)
-                    if (status != GoodsStatus.NOT_GOTTEN) {
+                    if (status == GoodsStatus.GOTTEN || status == GoodsStatus.PENDING) {
                         Spacer(modifier = Modifier.height(12.dp))
                         QuantityStepper(quantity = quantity, onChange = onQuantity)
                     }
@@ -531,6 +531,7 @@ internal fun StepGoodsForm(
                                     GoodsStatus.GOTTEN -> AppStyles.colorGotten
                                     GoodsStatus.PENDING -> AppStyles.colorPending
                                     GoodsStatus.NOT_GOTTEN -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    else -> com.example.wowagoodsproject.component.statusColor(status)
                                 }
                                 SummaryRow(
                                     icon = { StepIcon(step) },
@@ -546,6 +547,7 @@ internal fun StepGoodsForm(
                                             GoodsStatus.GOTTEN -> tr(R.string.dup_status_gotten_n, quantity)
                                             GoodsStatus.PENDING -> tr(R.string.dup_status_pending_n, quantity)
                                             GoodsStatus.NOT_GOTTEN -> tr(R.string.common_status_none)
+                                            else -> com.example.wowagoodsproject.component.statusLabel(status)
                                         }
                                         GoodsStep.DONE -> ""
                                     },

@@ -32,6 +32,15 @@ data class CharaShares(
 }
 
 /**
+ * 캐릭터 색을 정하는 순서(마이페이지 수집 현황과 홈이 같은 색을 쓰게 한 곳에서 정한다):
+ * 보유 굿즈에서 따로 보이는 캐릭터 중 선호 캐릭터(우선순위 순) → 나머지(많은 순).
+ */
+fun favoriteColorOrder(gotten: List<GoodsItem>, favoritesInOrder: List<String>): List<String> {
+    val top = charaShares(gotten, favoritesInOrder, onlyFavorites = true).top.map { it.name }
+    return favoritesInOrder.filter { it in top } + top.filterNot { it in favoritesInOrder }
+}
+
+/**
  * 굿즈들의 캐릭터 비율. 캐릭터 칸("A,B")의 캐릭터마다 1씩 센다.
  * 많은 순으로 [topCount] 명만 따로 두고 나머지는 '기타'로 합친다. 같은 수면 선호 우선순위, 그다음 이름순.
  * [onlyFavorites] 면 선호 캐릭터만 따로 두고(많은 순) 선호가 아닌 캐릭터는 모두 '기타'로 합친다.
@@ -165,7 +174,8 @@ fun assignDistinctColors(
  */
 fun charaCollection(officialGoods: List<GoodsItem>): Map<String, Pair<Int, Int>> {
     val map = mutableMapOf<String, Pair<Int, Int>>()
-    officialGoods.filter { it.category != CATEGORY_SET }.forEach { g ->
+    // 수집 안 함은 수집률의 분모에서도 뺀다.
+    officialGoods.filter { it.category != CATEGORY_SET && it.isCollected }.forEach { g ->
         g.chara.split(",").map { it.trim() }.filter { it.isNotEmpty() }.forEach { name ->
             val (gotten, total) = map[name] ?: (0 to 0)
             map[name] = (if (g.status == GoodsStatus.GOTTEN) gotten + 1 else gotten) to total + 1
@@ -173,6 +183,19 @@ fun charaCollection(officialGoods: List<GoodsItem>): Map<String, Pair<Int, Int>>
     }
     return map
 }
+
+/** 캐릭터별 구매예정(아직 보유하지 않은) 공식 굿즈 수. [charaCollection] 과 같은 기준(세트·수집 안 함 제외). */
+fun charaPending(officialGoods: List<GoodsItem>): Map<String, Int> {
+    val map = mutableMapOf<String, Int>()
+    officialGoods.filter { it.category != CATEGORY_SET && it.isCollected && it.status == GoodsStatus.PENDING }.forEach { g ->
+        g.chara.split(",").map { it.trim() }.filter { it.isNotEmpty() }.forEach { name -> map[name] = (map[name] ?: 0) + 1 }
+    }
+    return map
+}
+
+/** 보유 수 글자. 구매예정이 있으면 "보유(+구매예정)/전체", 없으면 "보유/전체" */
+fun collectCountText(gotten: Int, pending: Int, total: Int): String =
+    if (pending > 0) "$gotten(+$pending)/$total" else "$gotten/$total"
 
 /**
  * 끌어서 바꾼 순서를 전체 선호 순서에 합친다.

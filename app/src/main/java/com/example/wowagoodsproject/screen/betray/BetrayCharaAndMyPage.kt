@@ -1,6 +1,7 @@
 package com.example.wowagoodsproject.screen.betray
 
 import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.component.isPendingPurchase
 import com.example.wowagoodsproject.R
 
 import android.os.SystemClock
@@ -31,7 +32,7 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.SearchOff
-import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -463,7 +464,7 @@ internal fun BetrayMyPage(
         onExport = { showExport = false; onExport() },
         onDismiss = { showExport = false }
     )
-    val pending = goods.count { it.status == GoodsStatus.PENDING }
+    val pending = goods.count { it.isPendingPurchase }
     val favoritesInOrder = remember(charas) {
         charas.filter { it.favorite }.sortedWith(compareBy<BetrayChara> { it.favoriteOrder }.thenBy { it.name }).map { it.name }
     }
@@ -495,7 +496,7 @@ internal fun BetrayMyPage(
     }
     val pendingRow: @Composable () -> Unit = {
         SettingsRow(
-            icon = Icons.Default.ShoppingCart,
+            icon = Icons.Default.Inventory2,
             title = tr(R.string.common_pending_goods),
             trailing = if (pending > 0) {
                 { StatusPill(text = tr(R.string.common_count, pending), color = AppStyles.colorPending) }

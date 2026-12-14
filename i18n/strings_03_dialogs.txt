@@ -38,6 +38,7 @@ set_pending_n | 구성품 %1$d개 구매예정 | Plan all %1$d items | セット
 set_bulk_change | 구성품 일괄 변경 | Change all items | セット内容を一括変更 | 批量修改全部
 set_tap_left | 왼쪽 구성품을 누르면 여기서 보유 상태를 바꿀 수 있어요 | Tap an item on the left to change its status here | 左のアイテムを押すとここで所持状態を変えられます | 点击左侧的周边即可在此修改拥有状态
 set_tap_below | 아래 구성품을 누르면 여기서 보유 상태를 바꿀 수 있어요 | Tap an item below to change its status here | 下のアイテムを押すとここで所持状態を変えられます | 点击下方的周边即可在此修改拥有状态
+set_no_selection | 굿즈 미선택 | No item selected | グッズ未選択 | 未选择周边
 set_items_n | 구성품 %2$d/%1$d | Items %2$d/%1$d | セット内容 %2$d/%1$d | 套装内容 %2$d/%1$d
 
 # ===== 필터 (GoodsFilterDialog) =====
@@ -61,6 +62,33 @@ multi_select_all | 전체 선택 | Select all | すべて選択 | 全选
 multi_done_gotten | %1$d개를 보유로 바꿨습니다 | Marked %1$d as owned | %1$d個を所持にしました | 已将%1$d个设为已拥有
 multi_done_not_gotten | %1$d개를 미보유로 바꿨습니다 | Marked %1$d as not owned | %1$d個を未所持にしました | 已将%1$d个设为未拥有
 multi_done_pending | %1$d개를 구매예정으로 바꿨습니다 | Marked %1$d as planned | %1$d個を購入予定にしました | 已将%1$d个设为待购
+multi_done_wish | %1$d개를 위시에 넣었습니다 | Added %1$d to wishlist | %1$d個をほしいものに追加しました | 已将%1$d个加入想要
+multi_done_excluded | %1$d개를 수집 안 함으로 바꿨습니다 | Marked %1$d as not collecting | %1$d個を収集しないにしました | 已将%1$d个设为不收集
+
+# ===== 상태 바꾼 뒤 되돌리기 스낵바 (UndoSnackbar) =====
+undo_action | 되돌리기 | Undo | 元に戻す | 撤销
+undo_undone | 되돌렸습니다 | Undone | 元に戻しました | 已撤销
+undo_done_gotten | 보유로 바꿨습니다 | Marked as owned | 所持にしました | 已设为已拥有
+undo_done_not_gotten | 미보유로 바꿨습니다 | Marked as not owned | 未所持にしました | 已设为未拥有
+undo_done_pending | 구매예정으로 바꿨습니다 | Marked as planned | 購入予定にしました | 已设为待购
+undo_done_wish | 위시에 넣었습니다 | Added to wishlist | ほしいものに追加しました | 已加入想要
+undo_done_excluded | 수집 안 함으로 바꿨습니다 | Marked as not collecting | 収集しないにしました | 已设为不收集
+
+# ===== 굿즈 상세: 추가 구매 (보유 굿즈를 더 사기로 함) =====
+extra_purchase | 추가 구매 | Buy more | 買い足し | 加购
+extra_purchase_title | 추가 구매 예정 | Buying more | 買い足し予定 | 计划加购
+extra_purchase_dialog | 추가 구매 정보 | Buy-more info | 買い足し情報 | 加购信息
+extra_purchase_confirm | 추가 구매 예정으로 | Plan to buy more | 買い足し予定にする | 设为计划加购
+extra_quantity | 추가 수량 | Extra quantity | 追加数 | 加购数量
+extra_received | 받았어요 | Received | 受け取った | 已收到
+extra_cancel | 추가 구매 취소 | Cancel buying more | 買い足しをやめる | 取消加购
+extra_badge | 추가 구매 ×%1$d | Buying %1$d more | 買い足し ×%1$d | 加购 ×%1$d
+extra_received_done | 보유 수량에 더했습니다 | Added to owned quantity | 所持数に追加しました | 已加入拥有数量
+
+# ===== 굿즈 상세: 수집 안 함 =====
+detail_exclude | 수집 안 함 | Don't collect | 収集しない | 不收集
+detail_excluded_note | 수집 안 함 · 수집률에서 빠집니다 | Not collecting · left out of completion | 収集しない · 収集率から除外 | 不收集 · 不计入收集率
+detail_collect_again | 다시 수집 | Collect again | 収集に戻す | 重新收集
 
 # ===== 구매 정보 입력 (PurchaseInfoDialog) =====
 purchase_input_title | 구매 정보 입력 | Purchase info | 購入情報を入力 | 填写购买信息

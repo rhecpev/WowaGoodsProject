@@ -1,5 +1,12 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.db.official.finishOrder
+import com.example.wowagoodsproject.db.fan.finishOrder
+import com.example.wowagoodsproject.db.official.editOrder
+import com.example.wowagoodsproject.db.fan.editOrder
+import com.example.wowagoodsproject.db.official.shipOrder
+import com.example.wowagoodsproject.db.fan.shipOrder
+
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 
@@ -8,14 +15,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import com.example.wowagoodsproject.db.fan.setShipping
-import com.example.wowagoodsproject.db.fan.applyPurchaseInfo
 import com.example.wowagoodsproject.db.fan.setQuantity
 import com.example.wowagoodsproject.db.fan.applyStatus
 import com.example.wowagoodsproject.db.fan.savePending
 import com.example.wowagoodsproject.db.fan.togglePending
 import com.example.wowagoodsproject.db.fan.toggleGotten
 import com.example.wowagoodsproject.db.official.setShipping
-import com.example.wowagoodsproject.db.official.applyPurchaseInfo
 import com.example.wowagoodsproject.db.official.setQuantity
 import com.example.wowagoodsproject.db.official.applyStatus
 import com.example.wowagoodsproject.db.official.savePending
@@ -61,6 +66,12 @@ class MyPageViewModel : ViewModel() {
 
     private val _fanGottenGoods = MutableStateFlow<List<FanGoodsEntity>>(emptyList())
     val fanGottenGoods: StateFlow<List<FanGoodsEntity>> = _fanGottenGoods
+
+    // 위시 굿즈(3.6). 마이페이지 '위시 굿즈' 목록은 보유 굿즈 목록과 같은 화면에 이 목록을 넣어 보여 준다.
+    private val _officialWishGoods = MutableStateFlow<List<GoodsEntity>>(emptyList())
+    val officialWishGoods: StateFlow<List<GoodsEntity>> = _officialWishGoods
+    private val _fanWishGoods = MutableStateFlow<List<FanGoodsEntity>>(emptyList())
+    val fanWishGoods: StateFlow<List<FanGoodsEntity>> = _fanWishGoods
 
     private val _pendingOfficialGoods = MutableStateFlow<List<GoodsEntity>>(emptyList())
     val pendingOfficialGoods: StateFlow<List<GoodsEntity>> = _pendingOfficialGoods
@@ -146,6 +157,14 @@ class MyPageViewModel : ViewModel() {
                 .combine(App.fanDatabase.fanGoodsDao().getAllFlow()) { goods, fan -> goods to fan }
                 .collectLatest { (goods, fan) -> applyGoods(goods, fan) }
         }
+        viewModelScope.launch {
+            App.database.goodsDao().pendingOrdersFlow().collectLatest { orders ->
+                _pendingOfficialGoods.value = orders.filter { it.goodsCategory != CATEGORY_SET }
+            }
+        }
+        viewModelScope.launch {
+            App.fanDatabase.fanGoodsDao().pendingOrdersFlow().collectLatest { _pendingFanGoods.value = it }
+        }
     }
 
     private fun observeUnreadNews() {
@@ -189,8 +208,13 @@ class MyPageViewModel : ViewModel() {
     /** 캐릭터별 공식 굿즈 수집 현황(보유, 전체). 캐릭터별 탭의 퍼센트와 같은 기준. */
     val charaCollection: StateFlow<Map<String, Pair<Int, Int>>> = _charaCollection
 
+    private val _charaPending = MutableStateFlow<Map<String, Int>>(emptyMap())
+    /** 캐릭터별 구매예정 공식 굿즈 수. 수집 현황 막대에 보유 뒤로 이어 그린다. */
+    val charaPending: StateFlow<Map<String, Int>> = _charaPending
+
     private fun applyGoods(allGoods: List<GoodsEntity>, allFanGoods: List<FanGoodsEntity>) {
         _charaCollection.value = com.example.wowagoodsproject.component.charaCollection(allGoods)
+        _charaPending.value = com.example.wowagoodsproject.component.charaPending(allGoods)
         // 세트 굿즈는 카운트/목록에서 제외하고 낱개 굿즈만 집계한다.
         // 구매예정은 '구매예정 굿즈' 페이지에서 따로 보므로 여기서는 보유만 센다.
         val gottenGoods = allGoods.filter {
@@ -199,16 +223,15 @@ class MyPageViewModel : ViewModel() {
         _officialGottenGoods.value = gottenGoods
         // 구매예정 굿즈도 상세/세트 팝업에서 최신 값을 찾을 수 있게 그 시리즈를 함께 담는다.
         val seriesSet = allGoods
-            .filter { it.goodsStatus == GoodsStatus.GOTTEN.name || it.goodsStatus == GoodsStatus.PENDING.name }
+            .filter { it.status == GoodsStatus.GOTTEN || it.status == GoodsStatus.PENDING || it.isWish }
             .map { it.goodsSeries }.toSet()
         _allSeriesGoods.value = allGoods.filter { it.goodsSeries in seriesSet }
         _fanGottenGoods.value = allFanGoods.filter { it.isGotten }
+        // 위시 굿즈: 위시 표시를 켠 굿즈(상태와 상관없이)
+        _officialWishGoods.value = allGoods.filter { it.goodsCategory != CATEGORY_SET && it.isWish }
+        _fanWishGoods.value = allFanGoods.filter { it.isWish }
 
-        // 구매예정 목록도 같은 조회 결과에서 뽑아 둔다(세트 굿즈는 제외).
-        _pendingOfficialGoods.value = allGoods.filter {
-            it.goodsCategory != CATEGORY_SET && it.status == GoodsStatus.PENDING
-        }
-        _pendingFanGoods.value = allFanGoods.filter { it.status == GoodsStatus.PENDING }
+
     }
 
     /**
@@ -222,8 +245,8 @@ class MyPageViewModel : ViewModel() {
     ) {
         if (edit.isEmpty) return
         viewModelScope.launch {
-            officialIds.forEach { App.database.goodsDao().applyPurchaseInfo(it, edit) }
-            fanIds.forEach { App.fanDatabase.fanGoodsDao().applyPurchaseInfo(it, edit) }
+            officialIds.forEach { App.database.goodsDao().editOrder(it, edit) }
+            fanIds.forEach { App.fanDatabase.fanGoodsDao().editOrder(it, edit) }
         }
     }
 
@@ -238,22 +261,29 @@ class MyPageViewModel : ViewModel() {
         }
     }
 
+    fun shipOrders(officialIds: Set<Int>, fanIds: Set<Int>, date: String, onlyNotStarted: Boolean = false) {
+        viewModelScope.launch {
+            officialIds.forEach { App.database.goodsDao().shipOrder(it, date, onlyNotStarted) }
+            fanIds.forEach { App.fanDatabase.fanGoodsDao().shipOrder(it, date, onlyNotStarted) }
+        }
+    }
+
     // 아래 쓰기 함수들은 DB 의 최신 값을 다시 읽어 저장한다(GoodsWrites.kt / FanGoodsWrites.kt).
     // 목록은 DB 변경을 지켜보는 observeGoods 가 알아서 다시 만든다.
     fun toggleOfficialGotten(goods: GoodsEntity) {
-        viewModelScope.launch { App.database.goodsDao().toggleGotten(goods.goodsId) }
+        viewModelScope.launch { App.database.goodsDao().toggleGotten(goods.goodsUid) }
     }
 
     fun setOfficialPending(goods: GoodsEntity) {
-        viewModelScope.launch { App.database.goodsDao().togglePending(goods.goodsId) }
+        viewModelScope.launch { App.database.goodsDao().togglePending(goods.goodsUid) }
     }
     /** 세트 구성품 + 세트 자신을 한 번에 같은 상태로 바꾼다. [info] 가 있으면 구성품에 구매 정보도 적는다. */
     fun bulkSetOfficialStatus(setGoods: GoodsEntity, status: GoodsStatus, info: PurchaseInfo? = null) {
-        viewModelScope.launch { App.database.goodsDao().bulkSetStatus(setGoods.goodsId, status, info) }
+        viewModelScope.launch { App.database.goodsDao().bulkSetStatus(setGoods.goodsUid, status, info) }
     }
     /** 구매예정으로 바꾸면서(또는 이미 구매예정이면 그대로) 구매 정보를 저장한다. */
     fun saveOfficialPendingInfo(goods: GoodsEntity, info: PurchaseInfo) {
-        viewModelScope.launch { App.database.goodsDao().savePending(goods.goodsId, info) }
+        viewModelScope.launch { App.database.goodsDao().savePending(goods.goodsUid, info) }
     }
 
     fun saveFanPendingInfo(goods: FanGoodsEntity, info: PurchaseInfo) {
@@ -262,7 +292,22 @@ class MyPageViewModel : ViewModel() {
 
     /** 다중 선택한 굿즈를 한 번에 같은 상태로 바꾼다. [edit] 는 구매예정일 때 입력한 구매 정보. */
     fun applyOfficialStatus(targets: List<GoodsEntity>, status: GoodsStatus, edit: PurchaseInfoEdit? = null) {
-        viewModelScope.launch { App.database.goodsDao().applyStatus(targets.map { it.goodsId }, status, edit) }
+        viewModelScope.launch { App.database.goodsDao().applyStatus(targets.map { it.goodsUid }, status, edit) }
+    }
+
+    /**
+     * 구매예정 목록의 일괄 변경: 공식·2차창작을 함께 같은 상태로 바꾼다(되돌리기 스낵바는 하나).
+     * 추가 구매 중인 보유 굿즈는 보유를 건드리지 않는다: 보유로 → 추가분을 받음, 그 밖의 상태로 → 추가 구매만 취소.
+     */
+    fun applyStatus(official: List<GoodsEntity>, fan: List<FanGoodsEntity>, status: GoodsStatus) {
+        viewModelScope.launch {
+            com.example.wowagoodsproject.component.undoableStatusChange(status, official.size + fan.size) {
+                val officialDao = App.database.goodsDao()
+                val fanDao = App.fanDatabase.fanGoodsDao()
+                official.forEach { officialDao.finishOrder(it, status) }
+                fan.forEach { fanDao.finishOrder(it, status) }
+            }
+        }
     }
 
     fun applyFanStatus(targets: List<FanGoodsEntity>, status: GoodsStatus, edit: PurchaseInfoEdit? = null) {
@@ -270,7 +315,7 @@ class MyPageViewModel : ViewModel() {
     }
 
     fun setOfficialQuantity(goods: GoodsEntity, quantity: Int) {
-        viewModelScope.launch { App.database.goodsDao().setQuantity(goods.goodsId, quantity) }
+        viewModelScope.launch { App.database.goodsDao().setQuantity(goods.goodsUid, quantity) }
     }
 
     fun setFanQuantity(goods: FanGoodsEntity, quantity: Int) {

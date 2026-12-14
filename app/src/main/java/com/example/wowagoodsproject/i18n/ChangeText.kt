@@ -124,6 +124,9 @@ object ChangeText {
         }
     }
 
-    private fun status(s: String) =
-        if (s == GoodsStatus.PENDING.name) tr(R.string.update_status_pending) else tr(R.string.update_status_gotten)
+    private fun status(s: String) = when (s) {
+        GoodsStatus.PENDING.name -> tr(R.string.update_status_pending)
+        com.example.wowagoodsproject.component.LEGACY_WISH_STATUS -> tr(R.string.update_status_wish)
+        else -> tr(R.string.update_status_gotten)
+    }
 }

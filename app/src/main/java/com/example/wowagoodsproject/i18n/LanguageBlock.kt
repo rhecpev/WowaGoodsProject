@@ -118,7 +118,8 @@ fun LanguageBlock() {
         if (active) {
             WheelOverlay(anchor = anchor, onDismiss = { active = false }) {
                 LanguageWheel(selected = selected, onClose = { active = false }) { lang ->
-                    context.findActivity()?.let { AppLocale.set(it, lang) }
+                    // 굿즈 번역 칸을 비우고 새 언어로 다시 채운다(진행 창은 MainActivity 가 띄운다)
+                    context.findActivity()?.let { GoodsTr.switchLanguage(it, lang) }
                 }
             }
         }

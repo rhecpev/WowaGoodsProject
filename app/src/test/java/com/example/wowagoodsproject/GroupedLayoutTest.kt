@@ -8,7 +8,7 @@ import org.junit.Test
 /** 시리즈별 묶음 목록의 항목 순번 ↔ 굿즈 순번(그리드/리스트를 바꿀 때 보던 굿즈 자리 잇기) */
 class GroupedLayoutTest {
     // A 시리즈 5개, B 시리즈 3개
-    private val goods = (0 until 8).map { GoodsEntity(goodsId = it, goodsSeries = if (it < 5) "A" else "B") }
+    private val goods = (0 until 8).map { GoodsEntity(goodsUid = it, goodsSeries = if (it < 5) "A" else "B") }
 
     @Test fun listMapping() {
         val l = GroupedLayout(listOf(goods), titled = false, grid = false, columns = 2)

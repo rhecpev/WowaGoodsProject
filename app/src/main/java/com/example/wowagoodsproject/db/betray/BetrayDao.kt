@@ -6,149 +6,276 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.Transaction
+import com.example.wowagoodsproject.component.GoodsStatus
+import com.example.wowagoodsproject.component.todayDateString
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 @Dao
-interface BetrayDao {
+abstract class BetrayDao {
+    @Query("$BETRAY_GOODS_PENDING_ORDERS ORDER BY p.purchaseId")
+    protected abstract fun joinedPendingOrders(): Flow<List<BetrayGoodsWithPurchase>>
+
+    @Query("$BETRAY_GOODS_PENDING_ORDERS WHERE p.purchaseId = :purchaseId")
+    protected abstract suspend fun joinedPendingOrder(purchaseId: Int): BetrayGoodsWithPurchase?
+
+    fun pendingOrdersFlow(): Flow<List<BetrayGoodsEntity>> = joinedPendingOrders().map { rows -> rows.map { it.toEntity() } }
+
+    suspend fun pendingOrder(purchaseId: Int): BetrayGoodsEntity? = joinedPendingOrder(purchaseId)?.toEntity()
+
     // ── 장르 ──
     @Query("SELECT * FROM tb_betray_genre ORDER BY genreOrder, genreId")
-    fun genresFlow(): Flow<List<BetrayGenreEntity>>
+    abstract fun genresFlow(): Flow<List<BetrayGenreEntity>>
 
     @Query("SELECT * FROM tb_betray_genre ORDER BY genreOrder, genreId")
-    suspend fun genres(): List<BetrayGenreEntity>
+    abstract suspend fun genres(): List<BetrayGenreEntity>
 
     @Query("SELECT * FROM tb_betray_genre WHERE genreId = :id")
-    suspend fun genre(id: Int): BetrayGenreEntity?
+    abstract suspend fun genre(id: Int): BetrayGenreEntity?
 
     @Insert
-    suspend fun insertGenre(genre: BetrayGenreEntity): Long
+    abstract suspend fun insertGenre(genre: BetrayGenreEntity): Long
 
     @Update
-    suspend fun updateGenre(genre: BetrayGenreEntity)
+    abstract suspend fun updateGenre(genre: BetrayGenreEntity)
 
     @Query("DELETE FROM tb_betray_genre WHERE genreId = :id")
-    suspend fun deleteGenre(id: Int)
+    abstract suspend fun deleteGenre(id: Int)
 
-    // ── 굿즈 ──
-    @Query("SELECT * FROM tb_betray_goods WHERE genreId = :genreId ORDER BY goodsRegDate DESC, goodsId DESC")
-    fun goodsFlow(genreId: Int): Flow<List<BetrayGoodsEntity>>
+    // ── 굿즈 ── 읽을 때 첫 구매예정 줄을 조인하고, 쓸 때 굿즈 줄과 구매예정 줄로 나눈다(공식 굿즈 GoodsDao 와 같다).
+    @Query("$BETRAY_GOODS_WITH_PURCHASE WHERE g.genreId = :genreId ORDER BY g.goodsRegDate DESC, g.goodsId DESC")
+    protected abstract fun joinedGoodsFlow(genreId: Int): Flow<List<BetrayGoodsWithPurchase>>
 
-    @Query("SELECT * FROM tb_betray_goods ORDER BY genreId, goodsRegDate DESC, goodsId DESC")
-    suspend fun allGoods(): List<BetrayGoodsEntity>
+    @Query("$BETRAY_GOODS_WITH_PURCHASE ORDER BY g.genreId, g.goodsRegDate DESC, g.goodsId DESC")
+    protected abstract suspend fun joinedAllGoods(): List<BetrayGoodsWithPurchase>
 
-    /** 적힌 구입처만(구입처 추천). 겹치는 값도 그대로 */
-    @Query("SELECT goodsPurchaseStore FROM tb_betray_goods WHERE goodsPurchaseStore != ''")
-    suspend fun purchaseStores(): List<String>
+    @Query("$BETRAY_GOODS_WITH_PURCHASE WHERE g.genreId = :genreId")
+    protected abstract suspend fun joinedGoodsOf(genreId: Int): List<BetrayGoodsWithPurchase>
 
-    @Query("SELECT * FROM tb_betray_goods WHERE genreId = :genreId")
-    suspend fun goodsOf(genreId: Int): List<BetrayGoodsEntity>
+    @Query("$BETRAY_GOODS_WITH_PURCHASE WHERE g.goodsId = :id")
+    protected abstract suspend fun joinedGoodsById(id: Int): BetrayGoodsWithPurchase?
+
+    open fun goodsFlow(genreId: Int): Flow<List<BetrayGoodsEntity>> = joinedGoodsFlow(genreId).map { list -> list.map { it.toEntity() } }
+
+    open suspend fun allGoods(): List<BetrayGoodsEntity> = joinedAllGoods().map { it.toEntity() }
+
+    open suspend fun goodsOf(genreId: Int): List<BetrayGoodsEntity> = joinedGoodsOf(genreId).map { it.toEntity() }
+
+    open suspend fun goodsById(id: Int): BetrayGoodsEntity? = joinedGoodsById(id)?.toEntity()
+
+    /** 적힌 구입처만(구입처 추천). 구매예정과 받은 기록 모두에서, 겹치는 값도 그대로 */
+    @Query("SELECT purchaseStore FROM tb_betray_goods_purchase WHERE purchaseStore != '' UNION ALL SELECT purchaseStore FROM tb_betray_goods_purchase_hist WHERE purchaseStore != ''")
+    abstract suspend fun purchaseStores(): List<String>
 
     @Query("SELECT * FROM tb_betray_goods WHERE goodsId = :id")
-    suspend fun goodsById(id: Int): BetrayGoodsEntity?
+    protected abstract suspend fun goodsRowById(id: Int): BetrayGoodsRow?
 
     @Insert
-    suspend fun insertGoods(goods: BetrayGoodsEntity): Long
-
-    @Insert
-    suspend fun insertAllGoods(goods: List<BetrayGoodsEntity>)
+    protected abstract suspend fun insertGoodsRow(row: BetrayGoodsRow): Long
 
     @Update
-    suspend fun updateGoods(goods: BetrayGoodsEntity)
+    protected abstract suspend fun updateGoodsRow(row: BetrayGoodsRow)
 
-    @Delete
-    suspend fun deleteGoods(goods: BetrayGoodsEntity)
+    @Query("DELETE FROM tb_betray_goods WHERE goodsId = :id")
+    protected abstract suspend fun deleteGoodsRow(id: Int)
+
+    @Query("SELECT * FROM tb_betray_goods_purchase WHERE goodsId = :id ORDER BY purchaseId")
+    abstract suspend fun purchasesOf(id: Int): List<BetrayGoodsPurchaseEntity>
+
+    @Query("SELECT * FROM tb_betray_goods_purchase ORDER BY purchaseId")
+    abstract suspend fun allPurchases(): List<BetrayGoodsPurchaseEntity>
+
+    @Insert
+    abstract suspend fun insertPurchase(purchase: BetrayGoodsPurchaseEntity): Long
+
+    @Update
+    protected abstract suspend fun updatePurchase(purchase: BetrayGoodsPurchaseEntity)
+
+    @Query("DELETE FROM tb_betray_goods_purchase WHERE purchaseId = :purchaseId")
+    protected abstract suspend fun deletePurchase(purchaseId: Int)
+
+    @Query("SELECT EXISTS(SELECT 1 FROM tb_betray_goods_purchase WHERE purchaseId = :purchaseId)")
+    protected abstract suspend fun purchaseExists(purchaseId: Int): Boolean
+
+    @Query("SELECT * FROM tb_betray_goods_purchase_hist ORDER BY histId")
+    abstract suspend fun allHist(): List<BetrayGoodsPurchaseHistEntity>
+
+    @Query("SELECT * FROM tb_betray_goods_purchase_hist WHERE goodsId = :id ORDER BY histId")
+    abstract suspend fun histOf(id: Int): List<BetrayGoodsPurchaseHistEntity>
+
+    @Insert
+    abstract suspend fun insertHist(hist: BetrayGoodsPurchaseHistEntity): Long
+
+    @Insert
+    abstract suspend fun insertAllHist(hist: List<BetrayGoodsPurchaseHistEntity>)
+
+    @Query("DELETE FROM tb_betray_goods_purchase_hist WHERE purchaseId = :purchaseId")
+    protected abstract suspend fun deleteHistOfPurchase(purchaseId: Int)
+
+    @Query("DELETE FROM tb_betray_goods_purchase_hist WHERE genreId = :genreId")
+    abstract suspend fun deleteHistOf(genreId: Int)
+
+    @Query("DELETE FROM tb_betray_goods_purchase_hist")
+    abstract suspend fun deleteAllHist()
+
+    /** 굿즈를 넣고 번호를 돌려준다. [BetrayGoodsEntity.goodsId] 가 0 이면 새 번호를 받는다. */
+    @Transaction
+    open suspend fun insertGoods(goods: BetrayGoodsEntity): Long {
+        val id = insertGoodsRow(goods.toRow())
+        goods.wantedPurchase(id.toInt())?.let { insertPurchase(it.copy(purchaseId = reusablePurchaseId(it.purchaseId))) }
+        return id
+    }
+
+    @Transaction
+    open suspend fun insertAllGoods(goods: List<BetrayGoodsEntity>) {
+        goods.forEach { insertGoods(it) }
+    }
+
+    @Transaction
+    open suspend fun updateGoods(goods: BetrayGoodsEntity, receive: Boolean? = null) {
+        val before = goodsRowById(goods.goodsId) ?: return
+        val orders = purchasesOf(goods.goodsId)
+        val order = if (goods.goodsPurchaseId == 0) orders.firstOrNull()
+            else orders.find { it.purchaseId == goods.goodsPurchaseId }
+        updateGoodsRow(goods.toRow())
+        val wanted = goods.wantedPurchase()
+        when {
+            wanted != null && order == null -> insertPurchase(wanted.copy(purchaseId = reusablePurchaseId(wanted.purchaseId)))
+            wanted != null && order != null -> {
+                val next = wanted.copy(purchaseId = order.purchaseId)
+                if (next != order) updatePurchase(next)
+            }
+            wanted == null && order != null -> {
+                val received = receive ?: (before.goodsStatus != GoodsStatus.GOTTEN.name && goods.isGotten)
+                if (received) insertHist(order.toHist(before, todayDateString()))
+                deletePurchase(order.purchaseId)
+            }
+        }
+    }
+
+    @Transaction
+    open suspend fun restoreStatus(before: BetrayGoodsEntity, after: BetrayGoodsEntity) {
+        val current = goodsRowById(before.goodsId) ?: return
+        val original = before.toRow()
+        updateGoodsRow(current.copy(
+            goodsStatus = original.goodsStatus,
+            goodsQuantity = original.goodsQuantity,
+            goodsIsExcluded = original.goodsStatus == GoodsStatus.NOT_GOTTEN.name && !current.goodsIsWish &&
+                (if (before.isExcluded != after.isExcluded) original.goodsIsExcluded else current.goodsIsExcluded)
+        ))
+        val wanted = before.wantedPurchase()
+        if (wanted != null) {
+            if (purchaseExists(wanted.purchaseId)) updatePurchase(wanted)
+            else insertPurchase(wanted.copy(purchaseId = reusablePurchaseId(wanted.purchaseId)))
+        } else if (after.goodsPurchaseId != 0) {
+            deletePurchase(after.goodsPurchaseId)
+        }
+    }
+
+    private suspend fun reusablePurchaseId(id: Int): Int {
+        if (id <= 0 || purchaseExists(id)) return 0
+        deleteHistOfPurchase(id)
+        return id
+    }
+
+    /** 굿즈를 지운다. 구매예정 줄은 함께 지워지고 받은 기록은 남는다. */
+    @Transaction
+    open suspend fun deleteGoods(goods: BetrayGoodsEntity) {
+        deleteGoodsRow(goods.goodsId)
+    }
 
     @Query("DELETE FROM tb_betray_goods WHERE genreId = :genreId")
-    suspend fun deleteGoodsOf(genreId: Int)
+    abstract suspend fun deleteGoodsOf(genreId: Int)
 
     // ── 선호 캐릭터 ──
     @Query("SELECT * FROM tb_betray_favorite WHERE genreId = :genreId ORDER BY favoriteOrder, charaNm")
-    fun favoritesFlow(genreId: Int): Flow<List<BetrayFavoriteEntity>>
+    abstract fun favoritesFlow(genreId: Int): Flow<List<BetrayFavoriteEntity>>
 
     @Query("SELECT * FROM tb_betray_favorite ORDER BY genreId, favoriteOrder, charaNm")
-    suspend fun allFavorites(): List<BetrayFavoriteEntity>
+    abstract suspend fun allFavorites(): List<BetrayFavoriteEntity>
 
     @Query("SELECT * FROM tb_betray_favorite WHERE genreId = :genreId ORDER BY favoriteOrder, charaNm")
-    suspend fun favoritesOf(genreId: Int): List<BetrayFavoriteEntity>
+    abstract suspend fun favoritesOf(genreId: Int): List<BetrayFavoriteEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsertFavorite(favorite: BetrayFavoriteEntity)
+    abstract suspend fun upsertFavorite(favorite: BetrayFavoriteEntity)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertAllFavorites(favorites: List<BetrayFavoriteEntity>)
+    abstract suspend fun insertAllFavorites(favorites: List<BetrayFavoriteEntity>)
 
     @Query("DELETE FROM tb_betray_favorite WHERE genreId = :genreId AND charaNm = :charaNm")
-    suspend fun deleteFavorite(genreId: Int, charaNm: String)
+    abstract suspend fun deleteFavorite(genreId: Int, charaNm: String)
 
     @Query("DELETE FROM tb_betray_favorite WHERE genreId = :genreId")
-    suspend fun deleteFavoritesOf(genreId: Int)
+    abstract suspend fun deleteFavoritesOf(genreId: Int)
 
     // ── 직접 추가한 캐릭터 ──
     @Query("SELECT * FROM tb_betray_chara WHERE genreId = :genreId ORDER BY charaNm")
-    fun charasFlow(genreId: Int): Flow<List<BetrayCharaEntity>>
+    abstract fun charasFlow(genreId: Int): Flow<List<BetrayCharaEntity>>
 
     @Query("SELECT * FROM tb_betray_chara WHERE genreId = :genreId ORDER BY charaNm")
-    suspend fun charasOf(genreId: Int): List<BetrayCharaEntity>
+    abstract suspend fun charasOf(genreId: Int): List<BetrayCharaEntity>
 
     @Query("SELECT * FROM tb_betray_chara ORDER BY genreId, charaNm")
-    suspend fun allCharas(): List<BetrayCharaEntity>
+    abstract suspend fun allCharas(): List<BetrayCharaEntity>
 
     @Query("SELECT * FROM tb_betray_chara WHERE genreId = :genreId AND charaNm = :charaNm")
-    suspend fun chara(genreId: Int, charaNm: String): BetrayCharaEntity?
+    abstract suspend fun chara(genreId: Int, charaNm: String): BetrayCharaEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsertChara(chara: BetrayCharaEntity)
+    abstract suspend fun upsertChara(chara: BetrayCharaEntity)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertAllCharas(charas: List<BetrayCharaEntity>)
+    abstract suspend fun insertAllCharas(charas: List<BetrayCharaEntity>)
 
     @Query("DELETE FROM tb_betray_chara WHERE genreId = :genreId AND charaNm = :charaNm")
-    suspend fun deleteChara(genreId: Int, charaNm: String)
+    abstract suspend fun deleteChara(genreId: Int, charaNm: String)
 
     @Query("DELETE FROM tb_betray_chara WHERE genreId = :genreId")
-    suspend fun deleteCharasOf(genreId: Int)
+    abstract suspend fun deleteCharasOf(genreId: Int)
 
     // ── 등록한 시리즈 ──
     @Query("SELECT * FROM tb_betray_series WHERE genreId = :genreId ORDER BY seriesNm")
-    fun seriesFlow(genreId: Int): Flow<List<BetraySeriesEntity>>
+    abstract fun seriesFlow(genreId: Int): Flow<List<BetraySeriesEntity>>
 
     @Query("SELECT * FROM tb_betray_series WHERE genreId = :genreId ORDER BY seriesNm")
-    suspend fun seriesOf(genreId: Int): List<BetraySeriesEntity>
+    abstract suspend fun seriesOf(genreId: Int): List<BetraySeriesEntity>
 
     @Query("SELECT * FROM tb_betray_series ORDER BY genreId, seriesNm")
-    suspend fun allSeries(): List<BetraySeriesEntity>
+    abstract suspend fun allSeries(): List<BetraySeriesEntity>
 
     @Query("SELECT * FROM tb_betray_series WHERE genreId = :genreId AND seriesNm = :seriesNm")
-    suspend fun series(genreId: Int, seriesNm: String): BetraySeriesEntity?
+    abstract suspend fun series(genreId: Int, seriesNm: String): BetraySeriesEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsertSeries(series: BetraySeriesEntity)
+    abstract suspend fun upsertSeries(series: BetraySeriesEntity)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertAllSeries(series: List<BetraySeriesEntity>)
+    abstract suspend fun insertAllSeries(series: List<BetraySeriesEntity>)
 
     @Query("DELETE FROM tb_betray_series WHERE genreId = :genreId AND seriesNm = :seriesNm")
-    suspend fun deleteSeries(genreId: Int, seriesNm: String)
+    abstract suspend fun deleteSeries(genreId: Int, seriesNm: String)
 
     @Query("DELETE FROM tb_betray_series WHERE genreId = :genreId")
-    suspend fun deleteSeriesOf(genreId: Int)
+    abstract suspend fun deleteSeriesOf(genreId: Int)
 
     @Query("DELETE FROM tb_betray_series")
-    suspend fun deleteAllSeries()
+    abstract suspend fun deleteAllSeries()
 
     // ── 백업 불러오기 ──
     @Query("DELETE FROM tb_betray_goods")
-    suspend fun deleteAllGoods()
+    abstract suspend fun deleteAllGoods()
 
     @Query("DELETE FROM tb_betray_favorite")
-    suspend fun deleteAllFavorites()
+    abstract suspend fun deleteAllFavorites()
 
     @Query("DELETE FROM tb_betray_genre")
-    suspend fun deleteAllGenres()
+    abstract suspend fun deleteAllGenres()
 
     @Query("DELETE FROM tb_betray_chara")
-    suspend fun deleteAllCharas()
+    abstract suspend fun deleteAllCharas()
 
     @Insert
-    suspend fun insertAllGenres(genres: List<BetrayGenreEntity>)
+    abstract suspend fun insertAllGenres(genres: List<BetrayGenreEntity>)
 }

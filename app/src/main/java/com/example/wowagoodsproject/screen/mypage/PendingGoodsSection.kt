@@ -22,7 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.LocalShipping
-import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -52,6 +52,8 @@ import com.example.wowagoodsproject.component.SelectionMark
 import com.example.wowagoodsproject.component.GoodsStatus
 import com.example.wowagoodsproject.component.LineActionButton
 import com.example.wowagoodsproject.component.statusColor
+import com.example.wowagoodsproject.component.statusLabel
+import com.example.wowagoodsproject.component.hasExtraPurchase
 import com.example.wowagoodsproject.component.encodeGoodsImagePath
 import com.example.wowagoodsproject.db.fan.FanGoodsEntity
 import com.example.wowagoodsproject.db.official.GoodsEntity
@@ -95,10 +97,10 @@ fun rememberPendingBulk(
     onSetStatus: (official: List<GoodsEntity>, fan: List<FanGoodsEntity>, status: GoodsStatus) -> Unit
 ): PendingBulk {
     // 필터로 가려진 굿즈가 선택에 남아 있어도 화면에 보이는 것만 다룬다.
-    val visibleOfficial = officialGoods.filter { it.goodsId in selectedOfficialIds }
-    val visibleFan = fanGoods.filter { it.fanGoodsId in selectedFanIds }
-    val officialIds = visibleOfficial.map { it.goodsId }.toSet()
-    val fanIds = visibleFan.map { it.fanGoodsId }.toSet()
+    val visibleOfficial = officialGoods.filter { it.goodsPurchaseId in selectedOfficialIds }
+    val visibleFan = fanGoods.filter { it.fanGoodsPurchaseId in selectedFanIds }
+    val officialIds = visibleOfficial.map { it.goodsPurchaseId }.toSet()
+    val fanIds = visibleFan.map { it.fanGoodsPurchaseId }.toSet()
     return rememberPendingBulkFor(
         totalCount = officialGoods.size + fanGoods.size,
         selected = visibleOfficial + visibleFan,
@@ -200,10 +202,7 @@ fun PendingBulkSlot(bulk: PendingBulk, vertical: Boolean) {
  */
 @Composable
 private fun PendingBulkStatusButtons(bulk: PendingBulk, vertical: Boolean) {
-    val buttons = listOf(
-        GoodsStatus.GOTTEN to tr(R.string.common_status_gotten),
-        GoodsStatus.NOT_GOTTEN to tr(R.string.common_status_none)
-    )
+    val buttons = listOf(GoodsStatus.GOTTEN, GoodsStatus.NOT_GOTTEN).map { it to statusLabel(it) }
     if (vertical) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         buttons.forEach { (status, label) ->
@@ -315,20 +314,20 @@ fun PendingGoodsSection(
     modifier: Modifier = Modifier
 ) {
     PendingGoodsList(
-        // 공식 다음에 2차창작
-        items = officialGoods + fanGoods,
+        // 공식 다음에 2차창작. 각각 명조 굿즈 순서(선호 단일 → 선호 여러 명 → 나머지)로
+        items = com.example.wowagoodsproject.component.rememberWuwaSorted(officialGoods) + com.example.wowagoodsproject.component.rememberWuwaSorted(fanGoods),
         selectionMode = selectionMode,
         isSelected = { g ->
             when (g) {
-                is GoodsEntity -> g.goodsId in selectedOfficialIds
-                is FanGoodsEntity -> g.fanGoodsId in selectedFanIds
+                is GoodsEntity -> g.goodsPurchaseId in selectedOfficialIds
+                is FanGoodsEntity -> g.fanGoodsPurchaseId in selectedFanIds
                 else -> false
             }
         },
         onToggle = { g ->
             when (g) {
-                is GoodsEntity -> onToggleOfficial(g.goodsId)
-                is FanGoodsEntity -> onToggleFan(g.fanGoodsId)
+                is GoodsEntity -> onToggleOfficial(g.goodsPurchaseId)
+                is FanGoodsEntity -> onToggleFan(g.fanGoodsPurchaseId)
             }
         },
         bulk = bulk,
@@ -370,7 +369,7 @@ fun PendingGoodsList(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(
-                    imageVector = Icons.Default.ShoppingCart,
+                    imageVector = Icons.Default.Inventory2,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(48.dp)
@@ -414,11 +413,7 @@ fun PendingGoodsList(
 }
 
 /** 굿즈의 발매일(시리즈 머리말·묶음 순서). 배신 굿즈는 부르는 쪽이 시리즈 정보로 넘긴다. */
-private fun defaultPendingDate(goods: GoodsItem): String = when (goods) {
-    is GoodsEntity -> goods.goodsReleaseDate
-    is FanGoodsEntity -> goods.fanGoodsReleaseDate
-    else -> ""
-}
+private fun defaultPendingDate(goods: GoodsItem): String = com.example.wowagoodsproject.component.WuwaSeriesDates.of(goods)
 
 /**
  * 구매예정 굿즈 칸에 붙는 구매 정보: 구입처 · 구매일 · 수령예정일을 세로로 층층이, 배송 중이면 배송 줄.
@@ -432,6 +427,15 @@ private fun PendingPurchaseInfo(goods: GoodsItem, onToggleShipping: () -> Unit) 
     val shipping = goods.shippingDate.isNotEmpty()
     val shippingOverdue = PendingGoodsNotifier.isShippingOverdue(goods.shippingDate)
     Column(verticalArrangement = Arrangement.Center) {
+        // 추가 구매 중인 보유 굿즈: 칸의 상태 표시는 '보유'이므로 추가분임을 따로 적는다
+        if (goods.hasExtraPurchase) {
+            Text(
+                tr(R.string.extra_badge, goods.extraQuantity),
+                style = AppStyles.textCardSmall.copy(fontWeight = FontWeight.Bold),
+                color = AppStyles.colorPending,
+                maxLines = 1
+            )
+        }
         PurchaseChip(
             icon = Icons.Default.Storefront,
             text = goods.purchaseStore.ifEmpty { tr(R.string.pending_filter_no_store) },
@@ -482,9 +486,9 @@ private fun isFanItem(goods: GoodsItem): Boolean = when (goods) {
 }
 
 private fun pendingKey(goods: GoodsItem): String = when (goods) {
-    is GoodsEntity -> "official-${goods.goodsId}"
-    is FanGoodsEntity -> "fan-${goods.fanGoodsId}"
-    is com.example.wowagoodsproject.db.betray.BetrayGoodsEntity -> "betray-${goods.goodsId}"
+    is GoodsEntity -> "official-${goods.goodsPurchaseId.takeIf { it > 0 } ?: "goods-${goods.goodsUid}"}"
+    is FanGoodsEntity -> "fan-${goods.fanGoodsPurchaseId.takeIf { it > 0 } ?: "goods-${goods.fanGoodsId}"}"
+    is com.example.wowagoodsproject.db.betray.BetrayGoodsEntity -> "betray-${goods.goodsPurchaseId.takeIf { it > 0 } ?: "goods-${goods.goodsId}"}"
     else -> goods.hashCode().toString()
 }
 

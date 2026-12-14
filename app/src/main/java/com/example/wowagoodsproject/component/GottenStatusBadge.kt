@@ -36,6 +36,7 @@ fun GottenStatusBadge(
         GottenStatus.NOT_GOTTEN -> tr(R.string.common_status_none)
         GottenStatus.PARTIAL -> tr(R.string.common_status_partial)
         GottenStatus.PENDING -> tr(R.string.common_status_pending)
+        GottenStatus.EXCLUDED -> tr(R.string.common_status_excluded)
     }
     val color = status.color()
     val showQuantity = quantity > 1 && (status == GottenStatus.GOTTEN || status == GottenStatus.PENDING)
@@ -71,6 +72,7 @@ fun GottenStatus.color(): Color = when (this) {
     GottenStatus.NOT_GOTTEN -> AppStyles.colorNotGotten
     GottenStatus.PARTIAL -> AppStyles.colorPartialGotten
     GottenStatus.PENDING -> AppStyles.colorPending
+    GottenStatus.EXCLUDED -> AppStyles.colorExcluded
 }
 
 fun GoodsStatus.asGottenStatus(): GottenStatus = when (this) {

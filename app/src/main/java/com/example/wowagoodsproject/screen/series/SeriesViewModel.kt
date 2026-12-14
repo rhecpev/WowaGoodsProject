@@ -1,6 +1,7 @@
 package com.example.wowagoodsproject.screen.series
 
 import com.example.wowagoodsproject.i18n.DataTr
+import com.example.wowagoodsproject.component.isCollected
 
 import com.example.wowagoodsproject.db.official.setQuantity
 import com.example.wowagoodsproject.db.official.applyStatus
@@ -132,7 +133,8 @@ class SeriesViewModel : ViewModel() {
     /** 캐릭터마다 (보유, 전체) 굿즈 수. 세트 굿즈는 뺀 목록을 받는다. */
     private fun countCharas(goods: List<GoodsEntity>): Map<String, Pair<Int, Int>> {
         val countMap = mutableMapOf<String, Pair<Int, Int>>()
-        goods.forEach { g ->
+        // 수집 안 함은 수집률의 분모에서도 뺀다.
+        goods.filter { it.isCollected }.forEach { g ->
             g.goodsChara.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct().forEach { name ->
                 val current = countMap[name] ?: Pair(0, 0)
                 val gotten = if (g.goodsStatus == GoodsStatus.GOTTEN.name) current.first + 1 else current.first
@@ -149,7 +151,7 @@ class SeriesViewModel : ViewModel() {
         series.forEach { s ->
             val inSeries = bySeries[s.seriesNm].orEmpty()
             s.seriesCharas.split(",").map { it.trim() }.filter { it.isNotEmpty() }.forEach { name ->
-                val charaGoods = inSeries.filter { hasChara(it.goodsChara, name) }
+                val charaGoods = inSeries.filter { hasChara(it.goodsChara, name) && it.isCollected }
                 countMap["${s.seriesNm}|$name"] = Pair(charaGoods.count { it.goodsStatus == GoodsStatus.GOTTEN.name }, charaGoods.size)
             }
         }
@@ -213,29 +215,29 @@ class SeriesViewModel : ViewModel() {
     // 아래 쓰기 함수들은 DB 의 최신 값을 다시 읽어 저장한다(GoodsWrites.kt).
     // 목록·개수는 DB 변경을 지켜보는 init 의 collect 가 알아서 다시 읽는다.
     fun toggleGotten(goods: GoodsEntity) {
-        viewModelScope.launch { App.database.goodsDao().toggleGotten(goods.goodsId) }
+        viewModelScope.launch { App.database.goodsDao().toggleGotten(goods.goodsUid) }
     }
 
     fun setPending(goods: GoodsEntity) {
-        viewModelScope.launch { App.database.goodsDao().togglePending(goods.goodsId) }
+        viewModelScope.launch { App.database.goodsDao().togglePending(goods.goodsUid) }
     }
     /** 세트 구성품 + 세트 자신을 한 번에 같은 상태로 바꾼다. [info] 가 있으면 구성품에 구매 정보도 적는다. */
     fun bulkSetStatus(setGoods: GoodsEntity, status: GoodsStatus, info: PurchaseInfo? = null) {
-        viewModelScope.launch { App.database.goodsDao().bulkSetStatus(setGoods.goodsId, status, info) }
+        viewModelScope.launch { App.database.goodsDao().bulkSetStatus(setGoods.goodsUid, status, info) }
     }
 
     /** 구매예정으로 바꾸면서(또는 이미 구매예정이면 그대로) 구매 정보를 저장한다. */
     fun savePendingInfo(goods: GoodsEntity, info: PurchaseInfo) {
-        viewModelScope.launch { App.database.goodsDao().savePending(goods.goodsId, info) }
+        viewModelScope.launch { App.database.goodsDao().savePending(goods.goodsUid, info) }
     }
 
     /** 다중 선택한 굿즈를 한 번에 같은 상태로 바꾼다. [edit] 는 구매예정일 때 입력한 구매 정보. */
     fun applyStatus(targets: List<GoodsEntity>, status: GoodsStatus, edit: PurchaseInfoEdit? = null) {
-        viewModelScope.launch { App.database.goodsDao().applyStatus(targets.map { it.goodsId }, status, edit) }
+        viewModelScope.launch { App.database.goodsDao().applyStatus(targets.map { it.goodsUid }, status, edit) }
     }
 
     fun setQuantity(goods: GoodsEntity, quantity: Int) {
-        viewModelScope.launch { App.database.goodsDao().setQuantity(goods.goodsId, quantity) }
+        viewModelScope.launch { App.database.goodsDao().setQuantity(goods.goodsUid, quantity) }
     }
 
     fun getCharasForSeries(series: SeriesEntity): List<CharaEntity> {

@@ -29,6 +29,11 @@ interface ChangedGoodsDao {
     @Query("UPDATE tb_changed_goods SET isRestored = 1, isChecked = 1 WHERE changedId = :id")
     suspend fun markRestored(id: Int)
 
+    /** 굿즈에 연결했다: 되돌린 것과 같고, 기록은 이제 연결한 굿즈를 가리킨다. */
+    @Query("UPDATE tb_changed_goods SET isRestored = 1, isChecked = 1, newUid = :uid, newSeries = :series, newChara = :chara, " +
+        "newCategory = :category, newPrice = :price, newMemo = :memo, newUrl = :url WHERE changedId = :id")
+    suspend fun markConnected(id: Int, uid: Int, series: String, chara: String, category: String, price: String, memo: String, url: String)
+
     @Query("UPDATE tb_changed_goods SET isChecked = 1 WHERE changedId IN (:ids)")
     suspend fun markChecked(ids: List<Int>)
 
@@ -38,9 +43,29 @@ interface ChangedGoodsDao {
     @Query("DELETE FROM tb_changed_goods")
     suspend fun deleteAll()
 
-    @Query("SELECT * FROM tb_changed_goods WHERE isChecked = 1")
+    @Query("SELECT * FROM tb_changed_goods WHERE isChecked = 1 AND changedId NOT IN (SELECT changedId FROM tb_purchase_hist_error)")
     suspend fun getChecked(): List<ChangedGoodsEntity>
 
-    @Query("DELETE FROM tb_changed_goods WHERE isChecked = 1")
+    /** 확인한 기록을 지운다. 구매 정보(hist_error)가 걸려 있는 기록은 연결하거나 하나씩 지울 때까지 남긴다. */
+    @Query("DELETE FROM tb_changed_goods WHERE isChecked = 1 AND changedId NOT IN (SELECT changedId FROM tb_purchase_hist_error)")
     suspend fun deleteChecked()
+
+    // ── 걸려 있던 구매(hist_error) ──
+    @Query("SELECT * FROM tb_purchase_hist_error ORDER BY errorId")
+    fun purchasesFlow(): Flow<List<PurchaseHistErrorEntity>>
+
+    @Query("SELECT * FROM tb_purchase_hist_error ORDER BY errorId")
+    suspend fun allPurchases(): List<PurchaseHistErrorEntity>
+
+    @Query("SELECT * FROM tb_purchase_hist_error WHERE changedId = :changedId ORDER BY errorId")
+    suspend fun purchasesOf(changedId: Int): List<PurchaseHistErrorEntity>
+
+    @Insert
+    suspend fun insertPurchases(purchases: List<PurchaseHistErrorEntity>)
+
+    @Query("DELETE FROM tb_purchase_hist_error WHERE changedId = :changedId")
+    suspend fun deletePurchasesOf(changedId: Int)
+
+    @Insert
+    suspend fun insertAll(changed: List<ChangedGoodsEntity>)
 }

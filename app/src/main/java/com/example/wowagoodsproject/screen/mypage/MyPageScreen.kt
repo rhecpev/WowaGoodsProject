@@ -1,5 +1,7 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import androidx.compose.runtime.mutableIntStateOf
+import com.example.wowagoodsproject.component.SubTabLayout
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 
@@ -21,7 +23,6 @@ import kotlinx.coroutines.launch
 import android.os.Build
 import android.Manifest
 import com.example.wowagoodsproject.component.MultiSelectToggle
-import com.example.wowagoodsproject.component.bulkStatusMessage
 import com.example.wowagoodsproject.component.rememberGoodsSelection
 import com.example.wowagoodsproject.component.swipeToChangeTab
 import com.example.wowagoodsproject.component.purchaseInfo
@@ -41,8 +42,11 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.ChangeCircle
 import androidx.compose.material.icons.filled.Diversity3
 import androidx.compose.material.icons.filled.FileDownload
@@ -60,7 +64,7 @@ import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material3.*
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.*
@@ -135,16 +139,22 @@ fun MyPageScreen(
     onNavigateToChangedGoods: () -> Unit = {},
     onNavigateToNews: () -> Unit = {},
     onNavigateToSeries: (String) -> Unit = {},
+    /** 공식 굿즈의 시리즈로 옮겨 그 굿즈 상세를 띄운다(세트 창의 구성품 시리즈명). */
+    onOpenGoodsInSeries: (GoodsEntity) -> Unit = { onNavigateToSeries(it.goodsSeries) },
     /** 비공식 굿즈의 시리즈 이름을 누르면 비공식 탭의 그 시리즈로 간다 */
     onNavigateToFanSeries: (String) -> Unit = {},
-    onNavigateToBetray: () -> Unit = {}
+    onNavigateToBetray: () -> Unit = {},
+    /** '홈 화면 순서': 홈으로 가서 순서 바꾸기 모드로 연다 */
+    onNavigateToHome: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val charaList by viewModel.charaList.collectAsState()
     val charaCollection by viewModel.charaCollection.collectAsState()
-    val officialGottenGoods by viewModel.officialGottenGoods.collectAsState()
+    val officialOwnedGoods by viewModel.officialGottenGoods.collectAsState()
     val allSeriesGoods by viewModel.allSeriesGoods.collectAsState()
-    val fanGottenGoods by viewModel.fanGottenGoods.collectAsState()
+    val fanOwnedGoods by viewModel.fanGottenGoods.collectAsState()
+    val officialWishGoods by viewModel.officialWishGoods.collectAsState()
+    val fanWishGoods by viewModel.fanWishGoods.collectAsState()
     val selectedTab by viewModel.selectedTab.collectAsState()
     val isGridMode by listModeViewModel.isGridMode.collectAsState()
     val isPendingGridMode by pendingListModeViewModel.isGridMode.collectAsState()
@@ -152,6 +162,12 @@ fun MyPageScreen(
     // 마이페이지 → 구매예정 목록 → 달력. 뒤로 가기는 달력을 닫고 목록으로 돌아간다. 구매예정을 새로 열면 늘 목록부터.
     var pendingCalendarMode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val currentSection by viewModel.currentSection.collectAsState()
+    // 마이페이지 첫 화면의 세부 탭(굿즈 · 유저 데이터 · 굿즈 데이터 업데이트 · 설정 · 앱 정보). 하위 화면에 다녀와도 그대로
+    var myPageTab by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
+    // '위시 굿즈'(3.6)는 보유 굿즈 목록과 같은 화면이다. 그 화면이 보여 줄 목록만 위시로 바꾼다.
+    val wishSection = currentSection == "wish"
+    val officialGottenGoods = if (wishSection) officialWishGoods else officialOwnedGoods
+    val fanGottenGoods = if (wishSection) fanWishGoods else fanOwnedGoods
     val selectedCharaFilter by viewModel.selectedCharaFilter.collectAsState()
     val selectedCategoryFilter by viewModel.selectedCategoryFilter.collectAsState()
     val selectedSeriesFilter by viewModel.selectedSeriesFilter.collectAsState()
@@ -391,11 +407,11 @@ fun MyPageScreen(
 
     // 세트 다이얼로그에서 상태를 바꿔도 아래에 깔린 굿즈 다이얼로그가 최신 값을 보여주도록 다시 조회한다.
     // 구매예정 목록에서 연 굿즈도 배송/구매 정보를 바꾸면 바로 보이도록 구매예정 목록에서도 찾는다.
-    val displayedGoods = remember(selectedGoods, allSeriesGoods, fanGottenGoods, pendingFanGoods) {
+    val displayedGoods = remember(selectedGoods, allSeriesGoods, fanOwnedGoods, fanWishGoods, pendingFanGoods) {
         selectedGoods?.let { selected ->
             when (selected) {
-                is GoodsEntity -> allSeriesGoods.find { it.goodsId == selected.goodsId } ?: selected
-                is FanGoodsEntity -> (fanGottenGoods + pendingFanGoods)
+                is GoodsEntity -> allSeriesGoods.find { it.goodsUid == selected.goodsUid } ?: selected
+                is FanGoodsEntity -> (fanOwnedGoods + fanWishGoods + pendingFanGoods)
                     .find { it.fanGoodsId == selected.fanGoodsId } ?: selected
                 else -> selected
             }
@@ -416,9 +432,19 @@ fun MyPageScreen(
             category = goods.category,
             price = goods.price,
             isGotten = goods.isGotten,
+            goodsStatus = goods.status,
+            isWish = goods.isWish,
+            onToggleWish = { com.example.wowagoodsproject.db.toggleGoodsWish(goods) },
+            isExcluded = goods.isExcluded,
+            onToggleExcluded = { com.example.wowagoodsproject.db.toggleGoodsExcluded(goods) },
+            extraPurchase = com.example.wowagoodsproject.db.extraPurchaseOf(goods),
+            onSetStatus = { s -> com.example.wowagoodsproject.db.setGoodsStatus(goods, s) },
             isPending = goods.status == GoodsStatus.PENDING,
             memo = (goods as? GoodsEntity)?.goodsMemo ?: (goods as? FanGoodsEntity)?.fanGoodsMemo
             ?: "",
+            categoryTr = goods.categoryTr,
+            memoTr = goods.memoTr,
+            priceTr = goods.priceTr,
             setGoods = parentSet,
             setComponentTotal = setComponents.size,
             setComponentGotten = setComponents.count { it.isGotten },
@@ -442,7 +468,7 @@ fun MyPageScreen(
             onToggleShipping = {
                 val today = SimpleDateFormat("yyyy-MM-dd", Locale.KOREA).format(Date())
                 val date = if (goods.shippingDate.isEmpty()) today else ""
-                officialGoods?.let { viewModel.setShipping(setOf(it.goodsId), emptySet(), date) }
+                officialGoods?.let { viewModel.setShipping(setOf(it.goodsUid), emptySet(), date) }
                 fanGoods?.let { viewModel.setShipping(emptySet(), setOf(it.fanGoodsId), date) }
             },
             quantity = goods.quantity,
@@ -485,6 +511,14 @@ fun MyPageScreen(
                 viewModel.bulkSetOfficialStatus(setGoods, GoodsStatus.PENDING, info)
                 selectedSetGoods = null
                 setDialogComponent = null
+            },
+            onQuantityChange = { component, q -> viewModel.setOfficialQuantity(component, q) },
+            // 태블릿 칸 보기에서 구성품 시리즈명: 세트를 닫고 그 구성품 상세를 띄운 채 시리즈로 옮겨 간다.
+            onSeriesClick = { component ->
+                selectedSetGoods = null
+                setDialogComponent = null
+                detailViewModel.dismissDialog()
+                onOpenGoodsInSeries(component)
             }
         )
     }
@@ -563,6 +597,7 @@ fun MyPageScreen(
         TopBar(
             title = when (currentSection) {
                 "goods" -> tr(R.string.common_owned_goods)
+                "wish" -> tr(R.string.common_wish_goods)
                 "pending" -> tr(R.string.common_pending_goods)
                 else -> tr(R.string.mypage_title)
             },
@@ -573,7 +608,7 @@ fun MyPageScreen(
             },
             actions = {
                 // 필터와 보기 방식 전환은 보유/구매예정 양쪽에 있고, 보기 방식은 화면마다 따로 기억한다.
-                if (currentSection == "goods" || currentSection == "pending") {
+                if (currentSection == "goods" || currentSection == "wish" || currentSection == "pending") {
                     TopBarAction(
                         icon = Icons.Default.FilterList,
                         contentDescription = tr(R.string.common_filter),
@@ -581,7 +616,7 @@ fun MyPageScreen(
                         active = selectedCharaFilter != null || selectedCategoryFilter != null || selectedSeriesFilter != null
                     )
                 }
-                if (currentSection == "goods") {
+                if (currentSection == "goods" || currentSection == "wish") {
                     TopBarAction(
                         icon = if (isGridMode) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
                         contentDescription = tr(R.string.common_toggle_view),
@@ -629,7 +664,7 @@ fun MyPageScreen(
                 }
             }
         )
-        if (currentSection == "goods" || currentSection == "pending") {
+        if (currentSection == "goods" || currentSection == "wish" || currentSection == "pending") {
             ActiveFilterChips(
                 filters = listOfNotNull(
                     selectedCharaFilter?.let { ActiveFilter(it) { viewModel.setCharaFilter(null) } },
@@ -644,51 +679,29 @@ fun MyPageScreen(
 
         if (currentSection == null) {
             // 줄 하나하나를 따로 만들어 두고, 세로 화면은 묶음 카드로, 가로 화면은 두 칸짜리 표처럼 배치한다.
-            val summaryCard: @Composable () -> Unit = {
-                // 보유 굿즈의 캐릭터 비율. 색은 선호 캐릭터부터(우선순위 순), 그다음 많은 순으로 정해 서로 헷갈리지 않게 한다.
-                val favoritesInOrder = remember(charaList) {
-                    charaList.filter { it.charaIsFavorite }
-                        .sortedWith(compareBy<CharaEntity> { it.charaFavoriteOrder }.thenBy { it.charaNm })
-                        .map { it.charaNm }
-                }
-                // 선호 캐릭터는 각자 색, 선호가 아닌 캐릭터는 '기타'로 합친다(선호가 없으면 상위 6명).
-                val shares = remember(officialGottenGoods, fanGottenGoods, favoritesInOrder) {
-                    charaShares(officialGottenGoods + fanGottenGoods, favoritesInOrder, onlyFavorites = true)
-                }
-                val colorOrder = remember(shares, favoritesInOrder) {
-                    val topNames = shares.top.map { it.name }
-                    favoritesInOrder.filter { it in topNames } + topNames.filterNot { it in favoritesInOrder }
-                }
-                val charaColors by rememberCharaColors(colorOrder, charaList)
-                CollectionSummaryCard(
-                    officialCount = officialGottenGoods.size,
-                    fanCount = fanGottenGoods.size,
-                    onClick = { viewModel.setSection("goods") },
-                    gauge = {
-                        val avatars = remember(charaList) { charaList.associate { it.charaNm to it.charaUrl } }
-                        CharaShareGauge(shares = shares, colors = charaColors, avatars = avatars)
-                        // 선호 캐릭터 수집률은 게이지 범례와 따로 목록으로 둔다(캐릭터별 탭의 퍼센트와 같은 값).
-                        Spacer(modifier = Modifier.height(20.dp))
-                        FavoriteCollectionList(
-                            favorites = favoritesInOrder.mapNotNull { name -> charaList.find { it.charaNm == name } },
-                            collection = charaCollection,
-                            colors = charaColors
-                        )
-                    }
-                )
-            }
             val pendingRow: @Composable () -> Unit = {
                 val pendingTotal = pendingOfficialGoods.size + pendingFanGoods.size
                 // 수령 예정일이 지났거나 배송이 오래 걸리는 구매예정 굿즈가 있으면 빨간 점
                 val pendingOverdue by viewModel.pendingOverdue.collectAsState()
                 SettingsRow(
-                    icon = Icons.Default.ShoppingCart,
+                    icon = Icons.Default.Inventory2,
                     title = tr(R.string.common_pending_goods),
                     alert = pendingOverdue,
                     trailing = if (pendingTotal > 0) {
                         { StatusPill(text = tr(R.string.common_count, pendingTotal), color = AppStyles.colorPending) }
                     } else null,
                     onClick = { viewModel.setSection("pending") }
+                )
+            }
+            val wishRow: @Composable () -> Unit = {
+                val wishTotal = officialWishGoods.size + fanWishGoods.size
+                SettingsRow(
+                    icon = Icons.Default.Favorite,
+                    title = tr(R.string.common_wish_goods),
+                    trailing = if (wishTotal > 0) {
+                        { StatusPill(text = tr(R.string.common_count, wishTotal), color = AppStyles.colorWish) }
+                    } else null,
+                    onClick = { viewModel.setSection("wish") }
                 )
             }
             val changedRow: @Composable () -> Unit = {
@@ -823,6 +836,31 @@ fun MyPageScreen(
                     onClick = { com.example.wowagoodsproject.component.UserGuide.open(context) }
                 )
             }
+            // 굿즈 상세에 보이는 묶음(굿즈 정보 · 세트 굿즈 · 구매 정보) 순서
+            val detailOrderRow: @Composable () -> Unit = {
+                var showOrder by remember { mutableStateOf(false) }
+                val order by com.example.wowagoodsproject.component.DetailSectionOrder.order.collectAsState()
+                SettingsRow(
+                    icon = Icons.AutoMirrored.Filled.Sort,
+                    title = tr(R.string.mypage_detail_order),
+                    subtitle = order.joinToString(" → ") { it.label },
+                    onClick = { showOrder = true }
+                )
+                if (showOrder) DetailOrderDialog(onDismiss = { showOrder = false })
+            }
+            // 홈에 보이는 묶음(보유 굿즈·선호 캐릭터 · 최신 시리즈) 순서: 실제 홈을 순서 바꾸기 모드로 연다
+            val homeOrderRow: @Composable () -> Unit = {
+                val order by com.example.wowagoodsproject.screen.home.HomeSectionOrder.order.collectAsState()
+                SettingsRow(
+                    icon = Icons.Default.Home,
+                    title = tr(R.string.mypage_home_order),
+                    subtitle = order.joinToString(" → ") { it.label },
+                    onClick = {
+                        com.example.wowagoodsproject.screen.home.HomeSectionOrder.editing.value = true
+                        onNavigateToHome()
+                    }
+                )
+            }
             val themeBlock: @Composable () -> Unit = {
                 Column {
                     // 제목 줄에 지금 쓰는 테마 이름을 적어 두고, 아래는 색 동그라미만 둔다.
@@ -891,130 +929,55 @@ fun MyPageScreen(
                 }
             }
 
-            // 앱 정보: 평소엔 제목 줄만. 누르면 아래로 현재 버전·변경점·안내 문구가 펼쳐진다(언어·테마 줄과 같은 모양).
-            val appInfoBlock: @Composable () -> Unit = {
-                var expanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-                val latest = latestVersion
-                val hasNewVersion = if (com.example.wowagoodsproject.AppUpdater.checksRelease)
-                    latest != null && isNewerVersion(latest, BuildConfig.VERSION_NAME)
-                else playUpdate != null
-                // 펼칠 때 늘어나는 만큼 화면이 따라 내려가게 한다(앱 정보는 맨 아래라 펼친 내용이 화면 밖에 생긴다).
-                val bringIntoView = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
-                val followScope = rememberCoroutineScope()
-                // 펼치는 애니메이션 동안만 true. 화면을 다시 그리면 false 로 시작한다(rememberSaveable 이 아님).
-                var following by remember { mutableStateOf(false) }
-                LaunchedEffect(following) {
-                    if (following) {
-                        kotlinx.coroutines.delay(800)
-                        following = false
-                    }
-                }
-                Column(
-                    modifier = Modifier
-                        .bringIntoViewRequester(bringIntoView)
-                        // 사용자가 방금 펼쳤을 때(펼쳐지는 동안)만 따라 내려간다. 펼친 채로 돌아와 다시 그려질 때나
-                        // 새 버전 알약이 생겨 크기만 바뀔 때는 보던 위치를 그대로 둔다.
-                        .onSizeChanged { if (expanded && following) followScope.launch { bringIntoView.bringIntoView() } }
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .clickable {
-                                expanded = !expanded
-                                following = expanded
-                            }
-                            .padding(horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = tr(R.string.mypage_group_app_info),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.weight(1f)
-                        )
-                        // 접혀 있어도 새 버전이 있으면 알 수 있게
-                        if (hasNewVersion && !expanded) {
-                            StatusPill(text = tr(R.string.common_update), color = MaterialTheme.colorScheme.error)
-                            Spacer(modifier = Modifier.width(8.dp))
-                        }
-                        val rotation by androidx.compose.animation.core.animateFloatAsState(
-                            targetValue = if (expanded) 180f else 0f,
-                            label = "appInfoArrow"
-                        )
-                        Icon(
-                            imageVector = Icons.Default.KeyboardArrowDown,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .size(20.dp)
-                                .rotate(rotation)
-                        )
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    androidx.compose.animation.AnimatedVisibility(visible = expanded) {
-                        Column {
-                            versionRow()
-                            SettingsDivider()
-                            guideRow()
-                            SettingsDivider()
-                            // 오류·굿즈 제보: 앱 버전과 기기 정보를 미리 채운 구글 폼을 연다.
-                            SettingsRow(
-                                icon = Icons.Default.Feedback,
-                                title = tr(R.string.mypage_report),
-                                subtitle = tr(R.string.mypage_report_desc),
-                                onClick = { com.example.wowagoodsproject.component.ReportForm.open(context) }
-                            )
-                            SettingsDivider()
-                            // 사진은 폼에 올릴 수 없어(구글 로그인이 필요해짐) 메일로 받는다. 앱 버전·기기는 본문에 미리 채운다.
-                            SettingsRow(
-                                icon = Icons.Default.Email,
-                                title = tr(R.string.mypage_report_mail),
-                                subtitle = tr(R.string.mypage_report_mail_desc),
-                                onClick = { com.example.wowagoodsproject.component.ReportForm.email(context) }
-                            )
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            Spacer(modifier = Modifier.height(8.dp))
-                            AppNotice()
-                        }
-                    }
-                }
+            // 앱 정보 탭: 현재 버전 · 사용 가이드 · 제보 · 안내 문구
+            val appInfoContent: @Composable () -> Unit = {
+                versionRow()
+                SettingsDivider()
+                guideRow()
+                SettingsDivider()
+                // 오류·굿즈 제보: 앱 버전과 기기 정보를 미리 채운 구글 폼을 연다.
+                SettingsRow(
+                    icon = Icons.Default.Feedback,
+                    title = tr(R.string.mypage_report),
+                    subtitle = tr(R.string.mypage_report_desc),
+                    onClick = { com.example.wowagoodsproject.component.ReportForm.open(context) }
+                )
+                SettingsDivider()
+                // 사진은 폼에 올릴 수 없어(구글 로그인이 필요해짐) 메일로 받는다. 앱 버전·기기는 본문에 미리 채운다.
+                SettingsRow(
+                    icon = Icons.Default.Email,
+                    title = tr(R.string.mypage_report_mail),
+                    subtitle = tr(R.string.mypage_report_mail_desc),
+                    onClick = { com.example.wowagoodsproject.component.ReportForm.email(context) }
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Spacer(modifier = Modifier.height(8.dp))
+                AppNotice()
             }
 
-            if (isLandscape) {
-                // 가로 화면: 보유 굿즈 요약(캐릭터 비율 게이지)은 한 줄을 다 쓰고, 나머지는 두 칸씩 나란히.
-                // 짝이 없는 줄(화면 테마 등)도 폭을 다 쓴다.
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(AppStyles.paddingLarge),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    summaryCard()
-                    SettingsPairRow(
-                        left = { SettingsCard(fillHeight = true, content = pendingRow) },
-                        right = { SettingsCard(fillHeight = true, content = changedRow) }
-                    )
-                    SettingsCard(content = betrayRow)
-                    SettingsPairRow(
-                        left = { SettingsCard(fillHeight = true, content = exportRow) },
-                        right = { SettingsCard(fillHeight = true, content = importRow) }
-                    )
-                    SettingsPairRow(
-                        left = { SettingsCard(fillHeight = true, content = historyRow) },
-                        right = { SettingsCard(fillHeight = true, content = manualUpdateRow) }
-                    )
-                    SettingsPairRow(
-                        left = { SettingsCard(fillHeight = true, content = lastUpdateRow) },
-                        right = { SettingsCard(fillHeight = true, content = storageRow) }
-                    )
-                    com.example.wowagoodsproject.i18n.LanguageBlock()
-                    themeBlock()
-                    appInfoBlock()
-                }
-            } else {
+            // 마이페이지 세부 탭: 굿즈 | 데이터 | 설정 | 앱 정보.
+            // 알릴 것이 있는 줄(빨간 점·새 버전)이 들어 있는 탭은 탭 이름에도 빨간 점을 붙인다.
+            val pendingOverdueTab by viewModel.pendingOverdue.collectAsState()
+            val hasNewVersionTab = run {
+                val latest = latestVersion
+                if (com.example.wowagoodsproject.AppUpdater.checksRelease) latest != null && isNewerVersion(latest, BuildConfig.VERSION_NAME)
+                else playUpdate != null
+            }
+            val tabTitles = listOf(
+                tr(R.string.common_goods),
+                tr(R.string.mypage_tab_data),
+                tr(R.string.mypage_tab_settings),
+                tr(R.string.mypage_group_app_info)
+            )
+            val tabAlerts = listOf(pendingOverdueTab || changedGoodsCount > 0, false, false, hasNewVersionTab)
+            SubTabLayout(
+                tabs = tabTitles,
+                selectedIndex = myPageTab,
+                onSelect = { myPageTab = it },
+                vertical = isLandscape,
+                alerts = tabAlerts,
+                modifier = Modifier.fillMaxSize()
+            ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1022,31 +985,48 @@ fun MyPageScreen(
                         .padding(AppStyles.paddingLarge),
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
-                    summaryCard()
-                    SettingsGroup(title = tr(R.string.common_goods)) {
-                        pendingRow()
-                        SettingsDivider()
-                        changedRow()
-                        SettingsDivider()
-                        betrayRow()
+                    when (myPageTab) {
+                        0 -> SettingsGroup(title = null) {
+                            OwnedGoodsGauge(viewModel, onClick = { viewModel.setSection("goods") })
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            pendingRow()
+                            SettingsDivider()
+                            wishRow()
+                            SettingsDivider()
+                            changedRow()
+                            SettingsDivider()
+                            betrayRow()
+                        }
+                        // 데이터: 내 데이터(추출·입력·정리)와 굿즈 데이터 업데이트
+                        1 -> {
+                            SettingsGroup(title = tr(R.string.mypage_group_user_data)) {
+                                exportRow()
+                                SettingsDivider()
+                                importRow()
+                                SettingsDivider()
+                                storageRow()
+                            }
+                            SettingsGroup(title = tr(R.string.mypage_group_goods_update)) {
+                                manualUpdateRow()
+                                SettingsDivider()
+                                historyRow()
+                                SettingsDivider()
+                                lastUpdateRow()
+                            }
+                        }
+                        2 -> {
+                            com.example.wowagoodsproject.i18n.LanguageBlock()
+                            themeBlock()
+                            SettingsGroup(title = tr(R.string.mypage_group_order)) {
+                                homeOrderRow()
+                                SettingsDivider()
+                                detailOrderRow()
+                            }
+                        }
+                        else -> SettingsGroup(title = null) {
+                            appInfoContent()
+                        }
                     }
-                    SettingsGroup(title = tr(R.string.mypage_group_user_data)) {
-                        exportRow()
-                        SettingsDivider()
-                        importRow()
-                        SettingsDivider()
-                        storageRow()
-                    }
-                    SettingsGroup(title = tr(R.string.mypage_group_goods_update)) {
-                        manualUpdateRow()
-                        SettingsDivider()
-                        historyRow()
-                        SettingsDivider()
-                        lastUpdateRow()
-                    }
-                    com.example.wowagoodsproject.i18n.LanguageBlock()
-                    themeBlock()
-                    appInfoBlock()
                 }
             }
         } else when (currentSection) {
@@ -1060,8 +1040,8 @@ fun MyPageScreen(
                     selectedFanIds = selectedPendingFanIds,
                     onSelectAll = {
                         // 필터가 걸려 있으면 보이는 것만 고른다.
-                        selectedPendingOfficialIds = filteredPendingOfficial.map { it.goodsId }.toSet()
-                        selectedPendingFanIds = filteredPendingFan.map { it.fanGoodsId }.toSet()
+                        selectedPendingOfficialIds = filteredPendingOfficial.map { it.goodsPurchaseId }.toSet()
+                        selectedPendingFanIds = filteredPendingFan.map { it.fanGoodsPurchaseId }.toSet()
                     },
                     onClearSelection = {
                         selectedPendingOfficialIds = emptySet()
@@ -1079,17 +1059,16 @@ fun MyPageScreen(
                     },
                     onStartShipping = { officialIds, fanIds ->
                         val today = SimpleDateFormat("yyyy-MM-dd", Locale.KOREA).format(Date())
-                        viewModel.setShipping(officialIds, fanIds, today, onlyNotStarted = true)
+                        viewModel.shipOrders(officialIds, fanIds, today, onlyNotStarted = true)
                         selectedPendingOfficialIds = emptySet()
                         selectedPendingFanIds = emptySet()
                         Toast.makeText(context, tr(R.string.mypage_shipping_marked), Toast.LENGTH_SHORT).show()
                     },
                     onSetStatus = { official, fan, status ->
-                        if (official.isNotEmpty()) viewModel.applyOfficialStatus(official, status)
-                        if (fan.isNotEmpty()) viewModel.applyFanStatus(fan, status)
+                        // 되돌리기 스낵바가 결과를 알린다
+                        viewModel.applyStatus(official, fan, status)
                         selectedPendingOfficialIds = emptySet()
                         selectedPendingFanIds = emptySet()
-                        Toast.makeText(context, bulkStatusMessage(official.size + fan.size, status), Toast.LENGTH_SHORT).show()
                     }
                 )
                 if (pendingCalendarMode) {
@@ -1137,8 +1116,8 @@ fun MyPageScreen(
                             val today = SimpleDateFormat("yyyy-MM-dd", Locale.KOREA).format(Date())
                             val date = if (goods.shippingDate.isEmpty()) today else ""
                             when (goods) {
-                                is GoodsEntity -> viewModel.setShipping(setOf(goods.goodsId), emptySet(), date)
-                                is FanGoodsEntity -> viewModel.setShipping(emptySet(), setOf(goods.fanGoodsId), date)
+                                is GoodsEntity -> viewModel.shipOrders(setOf(goods.goodsPurchaseId), emptySet(), date)
+                                is FanGoodsEntity -> viewModel.shipOrders(emptySet(), setOf(goods.fanGoodsPurchaseId), date)
                             }
                         },
                         officialGoods = filteredPendingOfficial,
@@ -1162,7 +1141,7 @@ fun MyPageScreen(
                 }
             }
 
-            "goods" -> {
+            "goods", "wish" -> {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -1170,18 +1149,17 @@ fun MyPageScreen(
                         .swipeToChangeTab(selectedTab, 2) { if (!selection.mode) viewModel.setSelectedTab(it) }
                 ) {
                     // 다중 선택으로 고른 굿즈와 일괄 변경 동작. 보고 있는 탭(공식/2차창작)의 것만 다룬다.
-                    val pickedOfficial = selection.visible(filteredOfficialGoods) { it.goodsId }
+                    val pickedOfficial = selection.visible(filteredOfficialGoods) { it.goodsUid }
                     val pickedFan = selection.visible(filteredFanGoods) { it.fanGoodsId }
                     val bulk = if (selectedTab == 0) {
                         BulkSelection(
                             selectedItems = pickedOfficial,
                             allSelected = filteredOfficialGoods.isNotEmpty() && pickedOfficial.size == filteredOfficialGoods.size,
-                            onSelectAll = { selection.selectAll(filteredOfficialGoods.map { it.goodsId }) },
+                            onSelectAll = { selection.selectAll(filteredOfficialGoods.map { it.goodsUid }) },
                             onClearSelection = { selection.clear() },
                             onApply = { status, edit ->
                                 viewModel.applyOfficialStatus(pickedOfficial, status, edit)
                                 selection.clear()
-                                Toast.makeText(context, bulkStatusMessage(pickedOfficial.size, status), Toast.LENGTH_SHORT).show()
                             }
                         )
                     } else {
@@ -1193,7 +1171,6 @@ fun MyPageScreen(
                             onApply = { status, edit ->
                                 viewModel.applyFanStatus(pickedFan, status, edit)
                                 selection.clear()
-                                Toast.makeText(context, bulkStatusMessage(pickedFan.size, status), Toast.LENGTH_SHORT).show()
                             }
                         )
                     }
@@ -1263,9 +1240,10 @@ fun MyPageScreen(
                                         isGridMode = isGridMode,
                                         gridColumns = gridColumns,
                                         onGoodsClick = {
-                                            if (selection.mode) selection.toggle(it.goodsId) else detailViewModel.toggleGoods(it)
+                                            if (selection.mode) selection.toggle(it.goodsUid) else detailViewModel.toggleGoods(it)
                                         },
-                                        selectedIds = if (selection.mode) selection.ids else null
+                                        selectedIds = if (selection.mode) selection.ids else null,
+                                        onToggleWish = { g -> com.example.wowagoodsproject.db.toggleGoodsWish(g) }
                                     )
                                 }
 
@@ -1278,7 +1256,8 @@ fun MyPageScreen(
                                         onGoodsClick = {
                                             if (selection.mode) selection.toggle(it.fanGoodsId) else detailViewModel.toggleGoods(it)
                                         },
-                                        selectedIds = if (selection.mode) selection.ids else null
+                                        selectedIds = if (selection.mode) selection.ids else null,
+                                        onToggleWish = { g -> com.example.wowagoodsproject.db.toggleGoodsWish(g) }
                                     )
                                 }
                             }
@@ -1295,56 +1274,6 @@ fun MyPageScreen(
  * 맨 위의 보유 굿즈 요약. 누르면 보유 굿즈 목록으로 들어간다.
  * 박스 없이 위쪽 굵은 강조선과 아래 얇은 선 사이에 제목과 큰 숫자를 둔다.
  */
-@Composable
-private fun CollectionSummaryCard(
-    officialCount: Int,
-    fanCount: Int,
-    onClick: () -> Unit,
-    /** 숫자 아래에 두는 캐릭터 비율 게이지 */
-    gauge: @Composable () -> Unit = {}
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-    ) {
-        HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.primary)
-        Column(modifier = Modifier.padding(horizontal = 4.dp, vertical = 16.dp)) {
-            // 공식/2차창작 숫자 대신 총 개수 하나와 캐릭터 비율 게이지(범례에 캐릭터별 개수·비율)만 둔다.
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    text = tr(R.string.common_owned_goods),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "${officialCount + fanCount}",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.weight(1f))
-                Text(
-                    text = tr(R.string.mypage_view_list),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            gauge()
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    }
-}
-
 @Composable
 private fun SectionLabel(text: String) {
     Text(
@@ -1373,11 +1302,12 @@ private fun AppNotice() {
 
 @Composable
 private fun SettingsGroup(
-    title: String,
+    /** null 이면 제목 없이(세부 탭 안에서는 탭 이름이 제목이다) */
+    title: String?,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column {
-        SectionLabel(title)
+        if (title != null) SectionLabel(title)
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Column(content = content)
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -1597,4 +1527,87 @@ private fun readManualUpdateCount(prefs: SharedPreferences): Int =
 private fun formatRemainTime(millis: Long): String {
     val totalSeconds = millis / 1000
     return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
+}
+
+/** 보유 굿즈의 캐릭터 비율과 색(홈 '보유 굿즈' 묶음) */
+private class OwnedShares(
+    val total: Int,
+    val shares: com.example.wowagoodsproject.component.CharaShares,
+    val colors: Map<String, androidx.compose.ui.graphics.Color>,
+    val avatars: Map<String, String>,
+    /** 선호 캐릭터(우선순위 순) */
+    val favorites: List<CharaEntity> = emptyList()
+)
+
+@Composable
+private fun rememberOwnedShares(viewModel: MyPageViewModel): OwnedShares {
+    val charaList by viewModel.charaList.collectAsState()
+    val officialGottenGoods by viewModel.officialGottenGoods.collectAsState()
+    val fanGottenGoods by viewModel.fanGottenGoods.collectAsState()
+    // 보유 굿즈의 캐릭터 비율. 색은 선호 캐릭터부터(우선순위 순), 그다음 많은 순으로 정해 서로 헷갈리지 않게 한다.
+    val favoritesInOrder = remember(charaList) {
+        charaList.filter { it.charaIsFavorite }
+            .sortedWith(compareBy<CharaEntity> { it.charaFavoriteOrder }.thenBy { it.charaNm })
+            .map { it.charaNm }
+    }
+    // 선호 캐릭터는 각자 색, 선호가 아닌 캐릭터는 '기타'로 합친다(선호가 없으면 상위 6명).
+    val shares = remember(officialGottenGoods, fanGottenGoods, favoritesInOrder) {
+        charaShares(officialGottenGoods + fanGottenGoods, favoritesInOrder, onlyFavorites = true)
+    }
+    val colorOrder = remember(officialGottenGoods, fanGottenGoods, favoritesInOrder) {
+        com.example.wowagoodsproject.component.favoriteColorOrder(officialGottenGoods + fanGottenGoods, favoritesInOrder)
+    }
+    val charaColors by rememberCharaColors(colorOrder, charaList)
+    val avatars = remember(charaList) { charaList.associate { it.charaNm to it.charaUrl } }
+    return OwnedShares(
+        total = officialGottenGoods.size + fanGottenGoods.size,
+        shares = shares,
+        colors = charaColors,
+        avatars = avatars,
+        favorites = favoritesInOrder.mapNotNull { name -> charaList.find { it.charaNm == name } }
+    )
+}
+
+/**
+ * 마이페이지 굿즈 탭 맨 위 '보유 굿즈': 캐릭터 비율 게이지, 막대 오른쪽에 '보유 굿즈 N', 그 아래 선호 캐릭터 수집 현황.
+ * 누르면 보유 굿즈 목록으로. (예전엔 홈에 있던 묶음)
+ */
+@Composable
+fun OwnedGoodsGauge(viewModel: MyPageViewModel, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val o = rememberOwnedShares(viewModel)
+    val label: @Composable () -> Unit = {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = tr(R.string.common_owned_goods),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = "${o.total}",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1
+            )
+        }
+    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 14.dp)
+    ) {
+        // 보유 굿즈가 없으면 게이지가 안 그려지므로 글자만 둔다
+        if (o.shares.total == 0) label()
+        else CharaShareGauge(shares = o.shares, colors = o.colors, avatars = o.avatars, barEnd = label)
+        // 선호 캐릭터 수집 현황(캐릭터별 탭의 퍼센트와 같은 값). 게이지 범례와 따로 목록으로 둔다.
+        val charaCollection by viewModel.charaCollection.collectAsState()
+        val charaPending by viewModel.charaPending.collectAsState()
+        if (o.favorites.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(20.dp))
+            FavoriteCollectionList(favorites = o.favorites, collection = charaCollection, colors = o.colors, pending = charaPending)
+        }
+    }
 }

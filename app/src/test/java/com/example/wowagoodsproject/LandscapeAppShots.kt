@@ -176,7 +176,7 @@ class LandscapeAppShots {
         }
         tap("비공식"); shot("${p}_07_fan")
         if (tap("코믹월드")) { if (tap("키링", substring = true)) { detailOpen("fan"); shot("${p}_07b_fan_detail"); tapDesc("닫기", last = true) }; tapDesc("뒤로") }
-        tap("굿즈 검색")
+        tap("홈"); tapDesc("굿즈 검색")
         runCatching { compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("키링"); settle() }
         shot("${p}_08_search")
         if (tap("장리", substring = true, last = true)) { detailOpen("search"); shot("${p}_08b_search_detail"); tapDesc("닫기", last = true) }

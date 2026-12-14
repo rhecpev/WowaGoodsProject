@@ -1,6 +1,10 @@
 package com.example.wowagoodsproject
 
 import android.app.Application
+import com.example.wowagoodsproject.component.PurchaseInfo
+import com.example.wowagoodsproject.db.official.saveExtraPurchase
+import com.example.wowagoodsproject.db.official.setWish
+import com.example.wowagoodsproject.db.official.setExcluded
 import com.example.wowagoodsproject.component.GoodsStatus
 import com.example.wowagoodsproject.db.betray.BetrayGenreEntity
 import com.example.wowagoodsproject.db.betray.BetrayGoodsEntity
@@ -68,6 +72,19 @@ class ImportPreviewTest {
         assertEquals(ImportPart.entries.toSet(), p.sections.map { it.part }.toSet())
         p.sections.forEach { assertFalse("${it.part} 같음", it.changed) }
         assertTrue(p.defaultSelection.isEmpty())
+    }
+
+    @Test
+    fun 보유_상태가_같아도_위시와_수집_제외와_추가_구매의_변경을_표시한다() = runBlocking {
+        goods.setWish(2, true)
+        assertEquals(setOf(ImportPart.OFFICIAL), plan().defaultSelection)
+        goods.setExcluded(2, true)
+        assertEquals(setOf(ImportPart.OFFICIAL), plan().defaultSelection)
+        goods.setExcluded(2, false)
+        goods.saveExtraPurchase(1, PurchaseInfo(purchaseStore = "샵"))
+        assertEquals(setOf(ImportPart.OFFICIAL), plan().defaultSelection)
+        BackupZip.write(zip)
+        assertTrue(plan().defaultSelection.isEmpty())
     }
 
     @Test

@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.db.official.wantedPurchase
+import com.example.wowagoodsproject.db.fan.wantedPurchase
+
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 import com.example.wowagoodsproject.i18n.DataTr
@@ -263,20 +266,32 @@ object ImportPreviewer {
         // ── 공식 굿즈 보유 현황 ──
         list<OfficialGoodsBackup>("official_gotten.json", object : TypeToken<List<OfficialGoodsBackup>>() {}.type)?.let { backups ->
             val current = App.database.goodsDao().getAll()
-            val pairs = matchOfficialBackups(backups, current)
-            val after = current.associate { it.goodsId to GoodsStatus.NOT_GOTTEN }.toMutableMap()
-            pairs.forEach { (b, g) -> after[g.goodsId] = b.restoredStatus }
+            val pairs = matchOfficialBackups(backups, current).filter { it.first.isOwned }
+            val after = current.associate { it.goodsUid to GoodsStatus.NOT_GOTTEN }.toMutableMap()
+            pairs.forEach { (b, g) -> after[g.goodsUid] = b.restoredStatus }
             fun summary(st: (Int) -> GoodsStatus): String {
-                val list = current.map { st(it.goodsId) }
+                val list = current.map { st(it.goodsUid) }
                 return tr(R.string.import_owned_pending, list.count { it == GoodsStatus.GOTTEN }, list.count { it == GoodsStatus.PENDING })
             }
-            val nowById = current.associate { it.goodsId to goodsStatusOf(it.goodsStatus) }
-            val changedCount = current.count { nowById[it.goodsId] != after[it.goodsId] }
+            val nowById = current.associate { it.goodsUid to goodsStatusOf(it.goodsStatus) }
+            val backupById = pairs.associate { (backup, goods) -> goods.goodsUid to backup }
+            val orders = App.database.goodsDao().allPurchases().groupBy { it.goodsUid }
+            val changedCount = current.count { goods ->
+                val backup = backupById[goods.goodsUid]
+                val currentOrders = orders[goods.goodsUid].orEmpty().map { PurchaseBackup.of(it) }
+                val restoredOrders = if (backup?.hasRecordLists == true) backup.restoredPurchases
+                    else listOfNotNull(backup?.applyTo(goods)?.wantedPurchase()?.let { PurchaseBackup.of(it) })
+                nowById[goods.goodsUid] != after[goods.goodsUid] ||
+                    goods.isWish != (backup?.restoredWish == true) ||
+                    goods.isExcluded != (backup?.restoredExcluded == true) ||
+                    (goods.isGotten && goods.quantity != (backup?.goodsQuantity ?: 1).coerceAtLeast(1)) ||
+                    currentOrders != restoredOrders
+            }
             val missing = backups.count { it.isOwned } - pairs.size
             // 캐릭터별 보유·구매예정 개수(세트 줄은 빼고 낱개만)
             val single = current.filter { it.goodsCategory != com.example.wowagoodsproject.component.CATEGORY_SET }
             fun count(st: GoodsStatus, of: (Int) -> GoodsStatus?) =
-                countByChara(single.filter { (of(it.goodsId) ?: GoodsStatus.NOT_GOTTEN) == st }) { it.goodsChara }
+                countByChara(single.filter { (of(it.goodsUid) ?: GoodsStatus.NOT_GOTTEN) == st }) { it.goodsChara }
             sections += ImportSection(
                 rows = diffRows(count(GoodsStatus.GOTTEN) { nowById[it] }, count(GoodsStatus.GOTTEN) { after[it] }, avatarOf),
                 pendingRows = diffRows(count(GoodsStatus.PENDING) { nowById[it] }, count(GoodsStatus.PENDING) { after[it] }, avatarOf),
@@ -297,15 +312,28 @@ object ImportPreviewer {
             fun key(series: String, chara: String, category: String, price: String, memo: String, status: String, img: String) =
                 listOf(series.trim(), chara.trim(), category.trim(), price.trim(), memo.trim(), status, File(img).name).joinToString("\u0001")
             val now = current.map { key(it.fanGoodsSeries, it.fanGoodsChara, it.fanGoodsCategory, it.fanGoodsPrice, it.fanGoodsMemo, it.fanGoodsStatus, it.fanGoodsImgPath) }
-            val fileEntities = backups.map { it.toEntity(it.fanGoodsImgPath.orEmpty()) }
+            val fileEntities = backups.map { it.shownEntity(it.fanGoodsImgPath.orEmpty()) }
             val file = fileEntities
                 .map { key(it.fanGoodsSeries, it.fanGoodsChara, it.fanGoodsCategory, it.fanGoodsPrice, it.fanGoodsMemo, it.fanGoodsStatus, it.fanGoodsImgPath) }
             val (added, removed) = multisetDiff(now, file)
+            val orders = App.fanDatabase.fanGoodsDao().allPurchases().groupBy { it.fanGoodsId }
+            val currentDetails = now.zip(current).map { (key, goods) ->
+                key to Triple(goods.isWish, goods.isExcluded,
+                    goods.quantity to orders[goods.fanGoodsId].orEmpty().map { PurchaseBackup.of(it) })
+            }
+            val fileDetails = backups.indices.map { index ->
+                val backup = backups[index]
+                val goods = fileEntities[index]
+                val purchases = if (backup.hasRecordLists) backup.restoredPurchases
+                    else listOfNotNull(backup.toEntity("").wantedPurchase()?.let { PurchaseBackup.of(it) })
+                file[index] to Triple(goods.isWish, goods.isExcluded, goods.quantity to purchases)
+            }
+            val detailsChanged = currentDetails.groupingBy { it }.eachCount() != fileDetails.groupingBy { it }.eachCount()
             // 굿즈 하나하나의 바뀜은 굿즈 확인 단계('바뀌는 굿즈')에서 보인다
             sections += ImportSection(
                 rows = diffRows(countByChara(current) { it.fanGoodsChara }, countByChara(fileEntities) { it.fanGoodsChara }, avatarOf),
-                part = ImportPart.FAN, now = tr(R.string.common_count, current.size), file = tr(R.string.common_count, backups.size), changed = added + removed > 0,
-                details = if (added + removed == 0) listOf(tr(R.string.import_same))
+                part = ImportPart.FAN, now = tr(R.string.common_count, current.size), file = tr(R.string.common_count, backups.size), changed = added + removed > 0 || detailsChanged,
+                details = if (added + removed == 0 && !detailsChanged) listOf(tr(R.string.import_same))
                 else listOfNotNull(
                     tr(R.string.import_fan_replaced),
                     if (added > 0) tr(R.string.import_fan_added_n, added) else null,
@@ -402,10 +430,10 @@ object ImportPreviewer {
     /** 파일대로 불러왔을 때의 명조 '보유 굿즈'(공식은 이 기기 굿즈 목록에 파일 상태를 입힌 것) */
     private suspend fun wuwaGraph(official: List<OfficialGoodsBackup>, fan: List<FanGoodsBackup>, favorites: List<String>): FileGraph {
         val local = App.database.goodsDao().getAll()
-        val fileStatus = matchOfficialBackups(official, local).associate { (b, g) -> g.goodsId to b.restoredStatus }
-        val after = local.map { it.copy(goodsStatus = (fileStatus[it.goodsId] ?: GoodsStatus.NOT_GOTTEN).name) }
+        val fileStatus = matchOfficialBackups(official, local).filter { it.first.isOwned }.associate { (b, g) -> g.goodsUid to b.restoredStatus }
+        val after = local.map { it.copy(goodsStatus = (fileStatus[it.goodsUid] ?: GoodsStatus.NOT_GOTTEN).name) }
         val gotten = after.filter { it.goodsCategory != com.example.wowagoodsproject.component.CATEGORY_SET && it.status == GoodsStatus.GOTTEN } +
-            fan.map { it.toEntity("") }.filter { it.status == GoodsStatus.GOTTEN }
+            fan.map { it.shownEntity("") }.filter { it.status == GoodsStatus.GOTTEN }
         return FileGraph(
             title = tr(R.string.common_owned_goods),
             gotten = gotten,
@@ -422,7 +450,7 @@ object ImportPreviewer {
         val genres = b.genres.orEmpty().filterNotNull().filter { (it.genreId ?: 0) > 0 }.distinctBy { it.genreId }.sortedBy { it.genreOrder ?: 0 }
         return genres.map { g ->
             val id = g.genreId!!
-            val goods = b.goods.orEmpty().filterNotNull().filter { it.genreId == id }.map { it.toEntity(local(it.goodsImgPath)) }
+            val goods = b.goods.orEmpty().filterNotNull().filter { it.genreId == id }.map { it.shownEntity(local(it.goodsImgPath)) }
             val favs = b.favorites.orEmpty().filterNotNull().filter { it.genreId == id && !it.charaNm.isNullOrBlank() }
                 .map { com.example.wowagoodsproject.db.betray.BetrayFavoriteEntity(id, it.charaNm!!.trim(), it.favoriteOrder ?: 0) }
             val charas = b.charas.orEmpty().filterNotNull().filter { it.genreId == id && !it.charaNm.isNullOrBlank() }
@@ -450,7 +478,7 @@ object ImportPreviewer {
         val ids = genres.mapNotNull { it.genreId }.toSet()
         return ExportPreview.betrayReviewOf(
             genres = genres.sortedBy { it.genreOrder ?: 0 }.map { it.genreId!! to it.genreNm.orEmpty() },
-            goods = b.goods.orEmpty().filterNotNull().filter { it.genreId in ids }.map { it.toEntity(local(it.goodsImgPath)) },
+            goods = b.goods.orEmpty().filterNotNull().filter { it.genreId in ids }.map { it.shownEntity(local(it.goodsImgPath)) },
             favorites = b.favorites.orEmpty().filterNotNull().filter { it.genreId in ids && !it.charaNm.isNullOrBlank() }
                 .map { com.example.wowagoodsproject.db.betray.BetrayFavoriteEntity(it.genreId!!, it.charaNm!!.trim(), it.favoriteOrder ?: 0) },
             charas = b.charas.orEmpty().filterNotNull().filter { it.genreId in ids && !it.charaNm.isNullOrBlank() }
@@ -467,8 +495,8 @@ object ImportPreviewer {
         fanInFile: Boolean
     ): List<ReviewGoods> {
         val local = App.database.goodsDao().getAll()
-        val pairs = matchOfficialBackups(official, local)
-        val matched = pairs.map { it.second.goodsId }.toSet()
+        val pairs = matchOfficialBackups(official, local).filter { it.first.isOwned }
+        val matched = pairs.map { it.second.goodsUid }.toSet()
         val officialRows = pairs.map { (b, g) ->
             val before = goodsStatusOf(g.goodsStatus)
             val beforeQty = reviewQuantity(before, g.goodsQuantity)
@@ -484,7 +512,7 @@ object ImportPreviewer {
             )
         } + local
             // 지금 보유·구매예정인데 파일에서 짝을 못 찾은 굿즈: 불러오면 미보유가 된다(세트 줄은 구성품에 따라 정해지므로 뺀다)
-            .filter { officialInFile && it.goodsId !in matched && goodsStatusOf(it.goodsStatus) != GoodsStatus.NOT_GOTTEN && it.goodsCategory != com.example.wowagoodsproject.component.CATEGORY_SET }
+            .filter { officialInFile && it.goodsUid !in matched && goodsStatusOf(it.goodsStatus) != GoodsStatus.NOT_GOTTEN && it.goodsCategory != com.example.wowagoodsproject.component.CATEGORY_SET }
             .map { g ->
                 ReviewGoods(
                     official = true, series = g.goodsSeries, chara = g.goodsChara, category = g.goodsCategory,
@@ -497,7 +525,7 @@ object ImportPreviewer {
         fun fanKey(series: String, chara: String, category: String, price: String, memo: String, img: String) =
             listOf(series.trim(), chara.trim(), category.trim(), price.trim(), memo.trim(), File(img).name).joinToString("\u0001")
         val fileFan = fan.map { f ->
-            val e = f.toEntity("")
+            val e = f.shownEntity("")
             ReviewGoods(
                 official = false, series = e.fanGoodsSeries, chara = e.fanGoodsChara, category = e.fanGoodsCategory,
                 price = e.fanGoodsPrice, memo = e.fanGoodsMemo, status = e.status, quantity = e.quantity,

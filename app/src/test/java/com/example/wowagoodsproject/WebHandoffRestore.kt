@@ -45,7 +45,7 @@ class WebHandoffRestore {
         val gson = Gson()
         runBlocking {
             gson.fromJson<List<GoodsEntity>>(File(dataDir, "goods.json").readText(), object : TypeToken<List<GoodsEntity>>() {}.type)
-                .forEach { App.database.goodsDao().insert(it.copy(goodsId = 0)) }
+                .forEach { App.database.goodsDao().insert(it) }
             gson.fromJson<List<CharaEntity>>(File(dataDir, "characters.json").readText(), object : TypeToken<List<CharaEntity>>() {}.type)
                 .forEach { App.charaDatabase.charaDao().insert(it.copy(charaId = 0)) }
         }

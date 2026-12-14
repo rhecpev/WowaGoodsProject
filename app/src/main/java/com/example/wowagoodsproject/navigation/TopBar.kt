@@ -87,7 +87,7 @@ fun TopBar(
         }
         HorizontalDivider(
             thickness = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant
+            color = com.example.wowagoodsproject.ui.theme.AppStyles.headerDivider
         )
     }
 }

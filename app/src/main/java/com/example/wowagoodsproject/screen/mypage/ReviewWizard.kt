@@ -467,7 +467,10 @@ private fun ColumnScope.GoodsReviewList(
                 }
             }
             .filter { g ->
-                val text = DataTr.searchKey(g.chara, g.series, g.category, g.memo, g.price)
+                // 화면에 보이는 글(고른 언어)과 한글 이름표로 찾는다
+                val text = com.example.wowagoodsproject.screen.search.searchText(
+                    g.chara, g.series, DataTr.category(g.category), DataTr.memo(g.memo, g.official), DataTr.price(g.price, g.official), g.official
+                )
                 words.all { it in text }
             }
             // 바뀌는 굿즈(특히 지금 보유인데 미보유가 되는 굿즈)가 위에 오게

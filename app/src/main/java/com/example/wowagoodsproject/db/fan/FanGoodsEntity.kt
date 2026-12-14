@@ -1,15 +1,15 @@
 package com.example.wowagoodsproject.db.fan
 
-import androidx.room.Entity
-import androidx.room.PrimaryKey
 import com.example.wowagoodsproject.component.GoodsItem
 import com.example.wowagoodsproject.component.GoodsStatus
 import com.example.wowagoodsproject.component.goodsStatusOf
 import com.example.wowagoodsproject.component.PurchaseInfo
 
-@Entity(tableName = "tb_fan_goods")
+/**
+ * 앱이 다루는 2차창작 굿즈 한 개. 굿즈 줄([FanGoodsRow])과 첫 구매예정 줄([FanGoodsPurchaseEntity])을 합친 모습이다(3.6, DB 13).
+ * 칸의 뜻은 공식 굿즈의 [com.example.wowagoodsproject.db.official.GoodsEntity] 와 같다. 나누고 합치는 일은 [FanGoodsDao] 가 한다.
+ */
 data class FanGoodsEntity(
-    @PrimaryKey(autoGenerate = true)
     val fanGoodsId: Int = 0,
     val fanGoodsReleaseDate: String = "",
     val fanGoodsSeries: String = "",
@@ -24,7 +24,15 @@ data class FanGoodsEntity(
     val fanGoodsPurchaseStore: String = "",
     val fanGoodsReceiveDate: String = "",
     val fanGoodsQuantity: Int = 1,
-    val fanGoodsShippingDate: String = ""
+    val fanGoodsShippingDate: String = "",
+    /** 추가 구매 수량(3.6, DB 10). [GoodsItem.extraQuantity] */
+    val fanGoodsExtraQuantity: Int = 0,
+    /** 위시 표시(3.6, DB 11). 상태와 따로 둔다. [GoodsItem.isWish] */
+    val fanGoodsIsWish: Boolean = false,
+    /** 수집 안 함 표시(3.6, DB 12). 미보유일 때만. [GoodsItem.isExcluded] */
+    val fanGoodsIsExcluded: Boolean = false,
+    /** 지금 보이는 구매예정 줄의 번호. 0 이면 없다. 되돌리기에 쓴다. */
+    val fanGoodsPurchaseId: Int = 0
 ) : GoodsItem {
     override val imgPath get() = fanGoodsImgPath
     override val series get() = fanGoodsSeries
@@ -39,6 +47,9 @@ data class FanGoodsEntity(
     override val receiveDate get() = fanGoodsReceiveDate
     override val quantity get() = fanGoodsQuantity
     override val shippingDate get() = fanGoodsShippingDate
+    override val extraQuantity get() = fanGoodsExtraQuantity
+    override val isWish get() = fanGoodsIsWish
+    override val isExcluded get() = fanGoodsIsExcluded
 
 }
 
@@ -49,12 +60,15 @@ fun FanGoodsEntity.withPurchaseInfo(info: PurchaseInfo) = copy(
 )
 
 /**
- * 상태를 바꾼다. 미보유가 되면 수량도 1로 되돌리고, 구매예정에서 벗어나면 배송 시작일을 지운다.
+ * 상태를 바꾼다. 보유·구매예정이 아니게 되면(미보유·위시·수집 안 함) 수량도 1로 되돌리고, 구매예정에서 벗어나면 배송 시작일을 지운다.
  * 예전 칸인 fanGoodsIsGotten 도 함께 맞춰, 이 칸을 보는 옛 버전 백업과 어긋나지 않게 한다.
  */
 fun FanGoodsEntity.withStatus(status: String) = copy(
     fanGoodsStatus = status,
     fanGoodsIsGotten = status == GoodsStatus.GOTTEN.name,
-    fanGoodsQuantity = if (status == GoodsStatus.NOT_GOTTEN.name) 1 else fanGoodsQuantity,
-    fanGoodsShippingDate = if (status == GoodsStatus.PENDING.name) fanGoodsShippingDate else ""
+    // 수집 안 함 표시는 미보유일 때만 남는다
+    fanGoodsIsExcluded = fanGoodsIsExcluded && status == GoodsStatus.NOT_GOTTEN.name,
+    fanGoodsQuantity = if (status == GoodsStatus.GOTTEN.name || status == GoodsStatus.PENDING.name) fanGoodsQuantity else 1,
+    fanGoodsShippingDate = if (status == GoodsStatus.PENDING.name || (status == GoodsStatus.GOTTEN.name && fanGoodsExtraQuantity > 0)) fanGoodsShippingDate else "",
+    fanGoodsExtraQuantity = if (status == GoodsStatus.GOTTEN.name) fanGoodsExtraQuantity else 0
 )

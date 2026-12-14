@@ -29,7 +29,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationCompat
@@ -175,15 +174,16 @@ object AppUpdater {
     private fun playState(info: AppUpdateInfo): State =
         State.Available(Release(tag = "", notes = "", apkUrl = null, apkName = "", apkSize = -1L), Route.PLAY, playInfo = info)
 
-    /** 앱을 켤 때: 플레이에 새 버전이 있으면 안내 창을 띄운다(이번 실행에서 '나중에'로 닫은 버전은 다시 묻지 않는다). */
+    /** 앱을 켤 때: 플레이에 새 버전이 있으면 안내 창을 띄운다(하루 한 번, '나중에'를 눌렀으면 일주일 뒤). */
     suspend fun offerPlay(context: Context) {
         if (checksRelease) return
         val info = checkPlay(context) ?: return
         val key = "play:${info.availableVersionCode()}"
-        if (key == offeredTag || alreadyOffered(context, key)) return
+        if (key == offeredTag || !canOffer(context, key)) return
         if (_state.value is State.Idle) {
             offeredTag = key
-            markOffered(context, key)
+            promptKey = key
+            snoozeOffer(context, key, 1)
             _state.value = playState(info)
         }
     }
@@ -337,7 +337,10 @@ object AppUpdater {
             _state.value = State.Checking
             scope.launch {
                 val info = checkPlay(context)
-                if (info != null) _state.value = playState(info)
+                if (info != null) {
+                    promptKey = "play:${info.availableVersionCode()}"
+                    _state.value = playState(info)
+                }
                 else {
                     _state.value = State.Idle
                     openStorePage(context)
@@ -354,7 +357,10 @@ object AppUpdater {
                 val r = UpdateManager.refreshAppUpdate()
                 offeredTag = r.tag
                 onChecked(r.tag)
-                if (r.isNewer) _state.value = stateFor(context, r)
+                if (r.isNewer) {
+                    promptKey = r.tag
+                    _state.value = stateFor(context, r)
+                }
                 else {
                     _state.value = State.Idle
                     if (toastIfLatest) Toast.makeText(context, tr(R.string.appupd_latest_toast, BuildConfig.VERSION_NAME), Toast.LENGTH_SHORT).show()
@@ -371,34 +377,60 @@ object AppUpdater {
     }
 
     /** 앱을 켤 때 이미 찾은 새 버전으로 받을지 묻는 창을 띄운다. */
-    /** 이번 실행에서 이미 안내한 버전. '나중에'로 닫으면 화면이 다시 만들어져도 그날은 다시 묻지 않는다. */
+    /** 이번 실행에서 이미 안내한 버전. 화면이 다시 만들어져도 이번 실행에서는 다시 묻지 않는다. */
     private var offeredTag: String? = null
 
     /**
-     * 앱을 켤 때 새 버전 창은 버전마다 한 번만 띄운다(매번 뜨면 귀찮다). 그 뒤로는 마이페이지 '현재 버전' 줄의
-     * '업데이트' 표시와 '현재 버전'을 눌렀을 때만 보인다. 옛 깃허브판의 '새 앱으로 옮기기'는 옮겨야 하므로 매번 띄운다.
+     * 앱을 켤 때 새 버전 창은 하루에 한 번만 띄운다(창 밖을 눌러 닫아도 다음 날 다시). '나중에'를 누르면 일주일 뒤에 다시 띄운다.
+     * 버전마다 '다음에 띄워도 되는 날'을 적어 두고, 새 버전이 나오면 그 기록과 상관없이 바로 띄운다.
+     * 옛 깃허브판의 '새 앱으로 옮기기'는 옮겨야 하므로 매번 띄운다.
      */
-    private const val PREF_OFFERED = "app_update_offered_version"
+    private const val PREF_OFFER_KEY = "app_update_offer_key"
+    private const val PREF_OFFER_NEXT_DAY = "app_update_offer_next_day"
+    /** '나중에'를 누르면 이만큼 뒤에 다시 띄운다 */
+    internal const val LATER_DAYS = 7
 
-    private fun alreadyOffered(context: Context, key: String): Boolean =
-        context.getSharedPreferences("wowa_prefs", Context.MODE_PRIVATE).getString(PREF_OFFERED, null) == key
+    /** 지금 떠 있는(또는 마지막으로 띄운) 안내 창의 버전. '나중에'가 이 버전을 미룬다. */
+    private var promptKey: String? = null
 
-    private fun markOffered(context: Context, key: String) {
-        context.getSharedPreferences("wowa_prefs", Context.MODE_PRIVATE).edit().putString(PREF_OFFERED, key).apply()
+    /** 이 기기 시간대 기준 오늘(1970-01-01 부터 센 날 수). */
+    internal fun today(now: Long = System.currentTimeMillis()): Long =
+        (now + java.util.TimeZone.getDefault().getOffset(now)) / 86_400_000L
+
+    /** [key] 버전 창을 [today] 에 띄워도 되는지. 적어 둔 버전과 다르면(새 버전) 바로 띄운다. */
+    internal fun offerAllowed(savedKey: String?, nextDay: Long, key: String, today: Long): Boolean =
+        savedKey != key || today >= nextDay
+
+    private fun canOffer(context: Context, key: String): Boolean {
+        val prefs = context.getSharedPreferences("wowa_prefs", Context.MODE_PRIVATE)
+        return offerAllowed(prefs.getString(PREF_OFFER_KEY, null), prefs.getLong(PREF_OFFER_NEXT_DAY, 0L), key, today())
+    }
+
+    /** [key] 버전 창을 [days] 일 뒤까지 띄우지 않는다. */
+    private fun snoozeOffer(context: Context, key: String, days: Int) {
+        context.getSharedPreferences("wowa_prefs", Context.MODE_PRIVATE).edit()
+            .putString(PREF_OFFER_KEY, key).putLong(PREF_OFFER_NEXT_DAY, today() + days).apply()
+    }
+
+    /** 안내 창의 '나중에': 그 버전은 일주일 뒤에 다시 띄운다. */
+    fun later() {
+        promptKey?.let { snoozeOffer(App.appContext, it, LATER_DAYS) }
+        dismiss()
     }
 
     suspend fun offer(release: Release) {
         if (!checksRelease) return
         if (release.tag == offeredTag) return
-        if (!selfUpdate && alreadyOffered(App.appContext, release.tag)) return
+        if (!selfUpdate && !canOffer(App.appContext, release.tag)) return
         if (_state.value is State.Idle && release.isNewer) {
             offeredTag = release.tag
             val next = stateFor(App.appContext, release)
             // 스토어 공개 여부를 확인하는 사이 다른 창이 떴으면 덮어쓰지 않는다.
-            // '안내함' 기록은 창을 실제로 띄웠을 때만 남긴다(못 띄웠으면 다음에 앱을 켤 때 다시 안내).
+            // '오늘 안내함' 기록은 창을 실제로 띄웠을 때만 남긴다(못 띄웠으면 다음에 앱을 켤 때 다시 안내).
             if (_state.value is State.Idle) {
+                promptKey = release.tag
                 _state.value = next
-                if (!selfUpdate) markOffered(App.appContext, release.tag)
+                if (!selfUpdate) snoozeOffer(App.appContext, release.tag, 1)
             }
         }
     }
@@ -699,7 +731,7 @@ fun AppUpdateDialogs() {
             // 플레이 빌드를 깃허브 APK 로 깐 경우: 앱이 받지 않고 스토어나 릴리즈 페이지로 보낸다.
             val toPlay = s.route == AppUpdater.Route.PLAY
             AlertDialog(
-                shape = RectangleShape,
+                shape = AppStyles.noticeDialogShape,
                 onDismissRequest = { AppUpdater.dismiss() },
                 title = { Text(tr(R.string.appupd_available)) },
                 text = {
@@ -733,19 +765,13 @@ fun AppUpdateDialogs() {
                         }
                         AppUpdater.dismiss()
                     }) {
-                        Text(
-                            when {
-                                s.playInfo != null -> tr(R.string.common_update)
-                                toPlay -> tr(R.string.appupd_open_play)
-                                else -> tr(R.string.appupd_release_page)
-                            }
-                        )
+                        Text(tr(R.string.appupd_go_update))
                     }
                 },
-                dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { Text(tr(R.string.appupd_later)) } }
+                dismissButton = { TextButton(onClick = { AppUpdater.later() }) { Text(tr(R.string.appupd_later)) } }
             )
         } else AlertDialog(
-            shape = RectangleShape,
+            shape = AppStyles.noticeDialogShape,
             onDismissRequest = { AppUpdater.dismiss() },
             title = { Text(tr(R.string.appupd_available)) },
             text = {
@@ -767,14 +793,14 @@ fun AppUpdateDialogs() {
                     Text(if (s.release.apkUrl != null) tr(R.string.common_update) else tr(R.string.appupd_release_page))
                 }
             },
-            dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { Text(tr(R.string.appupd_later)) } }
+            dismissButton = { TextButton(onClick = { AppUpdater.later() }) { Text(tr(R.string.appupd_later)) } }
         )
         is AppUpdater.State.Migrate -> {
             // 새 앱을 깔고 돌아오면(화면 복귀) 다시 확인해 '데이터 옮기기'로 바꾼다.
             val tick by AppUpdater.resumeTick.collectAsState()
             val installed = androidx.compose.runtime.remember(tick, s) { AppUpdater.newAppInstalled(context) }
             AlertDialog(
-                shape = RectangleShape,
+                shape = AppStyles.noticeDialogShape,
                 onDismissRequest = { AppUpdater.dismiss() },
                 title = { Text(tr(R.string.migrate_title)) },
                 text = {
@@ -801,7 +827,7 @@ fun AppUpdateDialogs() {
             )
         }
         is AppUpdater.State.Exporting -> AlertDialog(
-            shape = RectangleShape,
+            shape = AppStyles.noticeDialogShape,
             onDismissRequest = {},
             title = { Text(tr(R.string.migrate_exporting)) },
             text = {
@@ -814,7 +840,7 @@ fun AppUpdateDialogs() {
             confirmButton = {}
         )
         is AppUpdater.State.Downloading -> AlertDialog(
-            shape = RectangleShape,
+            shape = AppStyles.noticeDialogShape,
             onDismissRequest = {},
             title = { Text(tr(R.string.appupd_downloading, s.release.display)) },
             text = {
@@ -828,7 +854,7 @@ fun AppUpdateDialogs() {
             dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { Text(tr(R.string.common_cancel)) } }
         )
         is AppUpdater.State.NeedPermission -> AlertDialog(
-            shape = RectangleShape,
+            shape = AppStyles.noticeDialogShape,
             onDismissRequest = { AppUpdater.dismiss() },
             title = { Text(tr(R.string.appupd_need_permission)) },
             text = { Text(tr(R.string.appupd_permission_text)) },
@@ -836,7 +862,7 @@ fun AppUpdateDialogs() {
             dismissButton = { TextButton(onClick = { AppUpdater.openInstallPermissionSettings(context) }) { Text(tr(R.string.appupd_open_settings)) } }
         )
         is AppUpdater.State.ReadyToInstall -> AlertDialog(
-            shape = RectangleShape,
+            shape = AppStyles.noticeDialogShape,
             onDismissRequest = { AppUpdater.dismiss() },
             title = { Text(tr(R.string.appupd_downloaded, s.release.display)) },
             text = { Text(tr(R.string.appupd_tap_install)) },
@@ -844,7 +870,7 @@ fun AppUpdateDialogs() {
             dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { Text(tr(R.string.appupd_later)) } }
         )
         is AppUpdater.State.Failed -> AlertDialog(
-            shape = RectangleShape,
+            shape = AppStyles.noticeDialogShape,
             onDismissRequest = { AppUpdater.dismiss() },
             title = { Text(tr(R.string.appupd_failed)) },
             text = { Text(tr(R.string.appupd_failed_text, s.message)) },

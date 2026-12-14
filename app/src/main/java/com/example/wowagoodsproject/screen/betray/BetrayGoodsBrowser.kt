@@ -1,6 +1,8 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.component.displayStatus
 import com.example.wowagoodsproject.component.seriesGroupedItems
+import com.example.wowagoodsproject.component.isPendingPurchase
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 
@@ -42,7 +44,6 @@ import com.example.wowagoodsproject.component.ListModeViewModel
 import com.example.wowagoodsproject.component.SeriesBoundaryDivider
 import com.example.wowagoodsproject.component.SidePanelLayout
 import com.example.wowagoodsproject.component.asGottenStatus
-import com.example.wowagoodsproject.component.bulkStatusMessage
 import com.example.wowagoodsproject.component.chunkBySeries
 import com.example.wowagoodsproject.component.hasChara
 import com.example.wowagoodsproject.component.isSeriesStart
@@ -94,6 +95,7 @@ fun BetrayGoodsBrowser(
 ) {
     val context = LocalContext.current
     val allGoods by viewModel.goods.collectAsState()
+    val pendingOrders by viewModel.pendingOrders.collectAsState()
     val favorites by viewModel.favorites.collectAsState()
     // 시리즈 머리말·묶음 순서에 쓰는 시리즈 발매일(등록한 시리즈 정보)
     val registeredSeries by viewModel.series.collectAsState()
@@ -118,8 +120,13 @@ fun BetrayGoodsBrowser(
     BackHandler(enabled = calendarMode) { calendarMode = false }
 
     // 구매예정 목록은 명조 마이페이지처럼 공식 다음에 2차창작, 각각 시리즈 순
-    val sorted = remember(goods, pendingMode) {
-        if (pendingMode) com.example.wowagoodsproject.db.betray.BetrayKind.entries.flatMap { k -> sortForList(goods.filter { it.kind == k }) }
+    val sorted = remember(goods, pendingOrders, pendingMode) {
+        if (pendingMode) {
+            val ids = goods.map { it.goodsId }.toSet()
+            com.example.wowagoodsproject.db.betray.BetrayKind.entries.flatMap { k ->
+                sortForList(pendingOrders.filter { it.goodsId in ids && it.kind == k })
+            }
+        }
         else sortForList(goods)
     }
     // 캐릭터·카테고리·시리즈를 먼저 거르고(필터 칩 숫자용), 그다음 보유 상태로 거른다.
@@ -131,13 +138,15 @@ fun BetrayGoodsBrowser(
         }
     }
     // 구매예정 목록은 구매예정 굿즈만, 구매 정보 필터로 거른다.
-    val scopedPending = remember(scoped, pendingMode) { if (pendingMode) scoped.filter { it.status == GoodsStatus.PENDING } else emptyList() }
+    val scopedPending = remember(scoped, pendingMode) { if (pendingMode) scoped.filter { it.isPendingPurchase } else emptyList() }
     val shown = remember(scoped, filterType, scopedPending, pendingInfoFilter) {
         if (pendingMode) scopedPending.filterPendingInfo(pendingInfoFilter) else when (filterType) {
             FilterType.ALL -> scoped
             FilterType.GOTTEN -> scoped.filter { it.status == GoodsStatus.GOTTEN }
-            FilterType.NOT_GOTTEN -> scoped.filter { it.status == GoodsStatus.NOT_GOTTEN }
+            FilterType.NOT_GOTTEN -> scoped.filter { it.status == GoodsStatus.NOT_GOTTEN && !it.isExcluded }
             FilterType.PENDING -> scoped.filter { it.status == GoodsStatus.PENDING }
+            FilterType.WISH -> scoped.filter { it.isWish }
+            FilterType.EXCLUDED -> scoped.filter { it.isExcluded }
         }
     }
 
@@ -162,8 +171,18 @@ fun BetrayGoodsBrowser(
             category = g.category,
             price = g.price,
             isGotten = g.isGotten,
+            goodsStatus = g.status,
+            isWish = g.isWish,
+            onToggleWish = { com.example.wowagoodsproject.db.toggleGoodsWish(g) },
+            isExcluded = g.isExcluded,
+            onToggleExcluded = { com.example.wowagoodsproject.db.toggleGoodsExcluded(g) },
+            extraPurchase = com.example.wowagoodsproject.db.extraPurchaseOf(g),
+            onSetStatus = { s -> com.example.wowagoodsproject.db.setGoodsStatus(g, s) },
             isPending = g.status == GoodsStatus.PENDING,
             memo = g.memo,
+            categoryTr = g.categoryTr,
+            memoTr = g.memoTr,
+            priceTr = g.priceTr,
             onDismiss = { selectedId = null },
             onToggleGotten = { viewModel.toggleGotten(g) },
             onSetPending = { viewModel.togglePending(g) },
@@ -245,7 +264,7 @@ fun BetrayGoodsBrowser(
             onClearAll = { charaFilter = null; categoryFilter = null; seriesFilter = null }
         )
 
-        val picked = selection.visible(shown) { it.goodsId }
+        val picked = selection.visible(shown) { if (pendingMode) it.goodsPurchaseId else it.goodsId }
         val bulk = BulkSelection(
             selectedItems = picked,
             allSelected = shown.isNotEmpty() && picked.size == shown.size,
@@ -254,7 +273,6 @@ fun BetrayGoodsBrowser(
             onApply = { status, edit ->
                 viewModel.applyStatus(picked, status, edit)
                 selection.clear()
-                Toast.makeText(context, bulkStatusMessage(picked.size, status), Toast.LENGTH_SHORT).show()
             }
         )
         val today = { SimpleDateFormat("yyyy-MM-dd", Locale.KOREA).format(Date()) }
@@ -262,21 +280,24 @@ fun BetrayGoodsBrowser(
         val pendingBulk = com.example.wowagoodsproject.screen.mypage.rememberPendingBulkFor(
             totalCount = shown.size,
             selected = picked,
-            onSelectAll = { selection.selectAll(shown.map { it.goodsId }) },
+            onSelectAll = { selection.selectAll(shown.map { it.goodsPurchaseId }) },
             onClearSelection = { selection.clear() },
             onApply = { edit ->
-                viewModel.applyStatus(picked, GoodsStatus.PENDING, edit)
+                viewModel.applyPendingListInfo(picked, edit)
                 selection.clear()
                 Toast.makeText(context, tr(R.string.mypage_purchase_applied), Toast.LENGTH_SHORT).show()
             },
             onStartShipping = {
                 // 이미 배송 중인 굿즈는 시작일을 그대로 두고, 배송 전인 것만 오늘로 시작한다.
                 val d = today()
-                picked.filter { it.shippingDate.isEmpty() }.forEach { viewModel.setShipping(it, d) }
+                picked.forEach { viewModel.shipOrder(it, d, onlyNotStarted = true) }
                 selection.clear()
                 Toast.makeText(context, tr(R.string.mypage_shipping_marked), Toast.LENGTH_SHORT).show()
             },
-            onSetStatus = { status -> bulk.onApply(status, null) }
+            onSetStatus = { status ->
+                viewModel.applyPendingListStatus(picked, status)
+                selection.clear()
+            }
         )
         if (calendarMode) {
             com.example.wowagoodsproject.screen.mypage.PendingCalendar(
@@ -314,15 +335,15 @@ fun BetrayGoodsBrowser(
                 com.example.wowagoodsproject.screen.mypage.PendingGoodsList(
                     items = shown,
                     selectionMode = selection.mode,
-                    isSelected = { (it as? BetrayGoodsEntity)?.goodsId in selection.ids },
-                    onToggle = { g -> (g as? BetrayGoodsEntity)?.let { selection.toggle(it.goodsId) } },
+                    isSelected = { (it as? BetrayGoodsEntity)?.goodsPurchaseId in selection.ids },
+                    onToggle = { g -> (g as? BetrayGoodsEntity)?.let { selection.toggle(it.goodsPurchaseId) } },
                     bulk = pendingBulk,
                     showBulkButtons = !isLandscape,
                     isGridMode = isGridMode,
                     gridColumns = gridColumns,
                     isFiltered = pendingInfoFilter != null || charaFilter != null || categoryFilter != null || seriesFilter != null,
                     onToggleShipping = { g ->
-                        (g as? BetrayGoodsEntity)?.let { viewModel.setShipping(it, if (it.shippingDate.isEmpty()) today() else "") }
+                        (g as? BetrayGoodsEntity)?.let { viewModel.shipOrder(it, if (it.shippingDate.isEmpty()) today() else "") }
                     },
                     onOpenGoods = { g -> (g as? BetrayGoodsEntity)?.let { selectedId = if (selectedId == it.goodsId) null else it.goodsId } },
                     dateOf = seriesDateOf
@@ -379,7 +400,8 @@ fun BetrayGoodsList(
             idOf = { it.goodsId }, dateOf = seriesDateOf, official = { false },
             empty = {},
             isSelected = selectedIds?.let { ids -> { g: BetrayGoodsEntity -> g.goodsId in ids } },
-            contentPadding = padding
+            contentPadding = padding,
+            onToggleWish = { g -> com.example.wowagoodsproject.db.toggleGoodsWish(g) }
         )
         return
     }
@@ -398,8 +420,10 @@ fun BetrayGoodsList(
                                     official = false,
                                     imgPath = item.imgPath, series = item.series, chara = item.chara,
                                     category = item.category, price = item.price, isGotten = item.isGotten,
-                                    gottenStatus = item.status.asGottenStatus(), memo = item.memo, quantity = item.quantity,
+                                    gottenStatus = item.displayStatus(), memo = item.memo, quantity = item.quantity,
                                     selected = selectedIds?.let { item.goodsId in it },
+                                    wish = item.isWish,
+                                    onToggleWish = { com.example.wowagoodsproject.db.toggleGoodsWish(item) },
                                     onClick = { onClick(item) }
                                 )
                             }
@@ -418,8 +442,10 @@ fun BetrayGoodsList(
                         official = false,
                         imgPath = item.imgPath, series = item.series, chara = item.chara,
                         category = item.category, price = item.price, isGotten = item.isGotten,
-                        gottenStatus = item.status.asGottenStatus(), memo = item.memo, quantity = item.quantity,
+                        gottenStatus = item.displayStatus(), memo = item.memo, quantity = item.quantity,
                         selected = selectedIds?.let { item.goodsId in it },
+                        wish = item.isWish,
+                        onToggleWish = { com.example.wowagoodsproject.db.toggleGoodsWish(item) },
                         onClick = { onClick(item) }
                     )
                     if (index < goods.lastIndex) {

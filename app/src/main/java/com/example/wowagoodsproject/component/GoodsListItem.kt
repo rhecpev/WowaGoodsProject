@@ -1,8 +1,10 @@
 package com.example.wowagoodsproject.component
 
 import com.example.wowagoodsproject.i18n.tr
+import androidx.compose.ui.draw.alpha
 import com.example.wowagoodsproject.R
 import com.example.wowagoodsproject.i18n.DataTr
+import com.example.wowagoodsproject.i18n.GoodsTr
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -30,6 +32,10 @@ fun GoodsListItem(
     memo: String,
     /** false 면 사용자가 직접 적은 굿즈(비공식·배신): 메모는 그대로, 종류·시리즈는 번역표와 글자가 똑같을 때만 번역 */
     official: Boolean = true,
+    /** 고른 언어로 미리 넣어 둔 종류·메모·가격(공식 굿즈, [GoodsItem.categoryTr]). 비어 있으면 이름 번역표로 보여 준다 */
+    categoryTr: String = "",
+    memoTr: String = "",
+    priceTr: String = "",
     quantity: Int = 1,
     selected: Boolean? = null,
     /** false 면 시리즈 줄을 뺀다(시리즈별로 묶어 위에 시리즈 머리말이 있는 목록) */
@@ -47,6 +53,10 @@ fun GoodsListItem(
     textModifier: Modifier = Modifier,
     /** 글자 칸 오른쪽에 둘 것(구매예정 목록의 구매 정보를 세로로 층층이) */
     trailing: (@Composable () -> Unit)? = null,
+    /** 위시 표시가 켜져 있는지([GoodsItem.isWish]) */
+    wish: Boolean = false,
+    /** 있으면 상태 배지 옆에 위시 하트를 단다([showListWishHeart]) */
+    onToggleWish: (() -> Unit)? = null,
     onClick: () -> Unit = {}
 ){
     val encodedPath = encodeGoodsImagePath(imgPath)
@@ -73,6 +83,8 @@ fun GoodsListItem(
                 .width(AppStyles.cardImageWidth)
                 .fillMaxHeight()
                 .then(imageModifier)
+                // 수집 안 함은 사진을 흐리게
+                .alpha(if (status == GottenStatus.EXCLUDED) 0.4f else 1f)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {
@@ -112,7 +124,7 @@ fun GoodsListItem(
             }
             CardFieldRow(CardField.CATEGORY, 15.dp) {
                 Text(
-                    text = if (memo.isNotEmpty()) "${DataTr.category(category, official)} · ${DataTr.memo(memo, official)}" else DataTr.category(category, official),
+                    text = if (memo.isNotEmpty()) "${GoodsTr.pick(categoryTr) { DataTr.category(category, official) }} · ${GoodsTr.pick(memoTr) { DataTr.memo(memo, official) }}" else GoodsTr.pick(categoryTr) { DataTr.category(category, official) },
                     style = AppStyles.textCardSubtitle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -122,7 +134,7 @@ fun GoodsListItem(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CardFieldRow(CardField.PRICE, 15.dp, Modifier.weight(1f)) {
                     Text(
-                        text = DataTr.price(price, official),
+                        text = GoodsTr.pick(priceTr) { DataTr.price(price, official) },
                         style = AppStyles.textPrice,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -132,7 +144,12 @@ fun GoodsListItem(
                 if (change == null && trailing != null) {
                     // 구매예정 목록: 모두 구매예정이라 상태 배지는 빼고 수량만
                     if (quantity > 1) Text("×$quantity", style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else if (change == null) GottenStatusBadge(status = status, quantity = quantity)
+                } else if (change == null) {
+                    if (onToggleWish != null && selected == null && showListWishHeart(status, wish)) {
+                        WishHeart(on = wish, onToggle = onToggleWish, size = 20.dp)
+                    }
+                    GottenStatusBadge(status = status, quantity = quantity)
+                }
                 else StatusChangeBadges(change.first, change.second, quantity, changeBeforeQuantity)
             }
         }

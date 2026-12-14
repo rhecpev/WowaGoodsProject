@@ -1,6 +1,12 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.db.betray.finishOrder
+import com.example.wowagoodsproject.db.betray.editOrder
+import com.example.wowagoodsproject.db.betray.shipOrder
+import com.example.wowagoodsproject.component.undoableStatusChange
+
 import com.example.wowagoodsproject.i18n.tr
+import com.example.wowagoodsproject.component.isCollected
 import com.example.wowagoodsproject.R
 
 import android.content.Context
@@ -15,6 +21,8 @@ import com.example.wowagoodsproject.db.betray.BetrayFavoriteEntity
 import com.example.wowagoodsproject.db.betray.BetrayGenreEntity
 import com.example.wowagoodsproject.db.betray.BetrayGoodsEntity
 import com.example.wowagoodsproject.db.betray.applyStatus
+import com.example.wowagoodsproject.db.betray.applyPendingListStatus
+import com.example.wowagoodsproject.db.betray.applyPendingListInfo
 import com.example.wowagoodsproject.db.betray.deleteGenreWithGoods
 import com.example.wowagoodsproject.db.betray.deleteWithImage
 import com.example.wowagoodsproject.db.betray.deleteSeriesWithImages
@@ -66,7 +74,7 @@ class BetrayGenresViewModel : ViewModel() {
                 val goods = dao.allGoods().groupBy { it.genreId }
                 _rows.value = genres.map { g ->
                     val list = goods[g.genreId].orEmpty()
-                    GenreRow(g, list.size, list.count { it.status == GoodsStatus.GOTTEN })
+                    GenreRow(g, list.count { it.isCollected }, list.count { it.status == GoodsStatus.GOTTEN })
                 }
             }
         }
@@ -78,7 +86,7 @@ class BetrayGenresViewModel : ViewModel() {
             val goods = dao.allGoods().groupBy { it.genreId }
             _rows.value = dao.genres().map { g ->
                 val list = goods[g.genreId].orEmpty()
-                GenreRow(g, list.size, list.count { it.status == GoodsStatus.GOTTEN })
+                GenreRow(g, list.count { it.isCollected }, list.count { it.status == GoodsStatus.GOTTEN })
             }
         }
     }
@@ -175,6 +183,9 @@ class BetrayViewModel(val genreId: Int) : ViewModel() {
         .map { genres -> genres.find { it.genreId == genreId } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    val pendingOrders = dao.pendingOrdersFlow().map { orders -> orders.filter { it.genreId == genreId } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val goods: StateFlow<List<BetrayGoodsEntity>> = dao.goodsFlow(genreId)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -196,6 +207,14 @@ class BetrayViewModel(val genreId: Int) : ViewModel() {
     fun savePending(g: BetrayGoodsEntity, info: PurchaseInfo) = launch { dao.savePending(g.goodsId, info) }
     fun setQuantity(g: BetrayGoodsEntity, q: Int) = launch { dao.setQuantity(g.goodsId, q) }
     fun setShipping(g: BetrayGoodsEntity, date: String) = launch { dao.setShipping(g.goodsId, date) }
+    /** 구매예정 목록의 일괄 변경: 추가 구매 중인 보유 굿즈는 받음·취소로 다룬다 */
+    fun applyPendingListStatus(targets: List<BetrayGoodsEntity>, status: GoodsStatus) =
+        launch { undoableStatusChange(status, targets.size) { targets.forEach { dao.finishOrder(it, status) } } }
+    fun applyPendingListInfo(targets: List<BetrayGoodsEntity>, edit: PurchaseInfoEdit) =
+        launch { targets.forEach { dao.editOrder(it.goodsPurchaseId, edit) } }
+
+    fun shipOrder(goods: BetrayGoodsEntity, date: String, onlyNotStarted: Boolean = false) =
+        launch { dao.shipOrder(goods.goodsPurchaseId, date, onlyNotStarted) }
     fun applyStatus(targets: List<BetrayGoodsEntity>, status: GoodsStatus, edit: PurchaseInfoEdit?) =
         launch { dao.applyStatus(targets.map { it.goodsId }, status, edit) }
     fun delete(g: BetrayGoodsEntity) = launch { dao.deleteWithImage(g) }

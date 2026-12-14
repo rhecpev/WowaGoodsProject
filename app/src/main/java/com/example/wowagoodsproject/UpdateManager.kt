@@ -361,21 +361,26 @@ object UpdateManager {
         // 변경 기록과 그 소식. 기록은 다른 DB 라 굿즈 트랜잭션이 실패해도 되돌려지지 않으므로,
         // 여기 모아 두었다가 굿즈 저장이 끝난 뒤에 넣는다. 그래야 재시도 때 같은 기록이 겹쳐 쌓이지 않는다.
         val changedRecords = mutableListOf<Pair<ChangedGoodsEntity, NewsEntity>>()
+        // 사라지는 굿즈에 걸려 있던 구매예정(기록 순서와 같은 자리). 기록을 넣은 뒤 hist_error 에 넣는다.
+        val removedPurchases = mutableMapOf<Int, List<com.example.wowagoodsproject.db.official.GoodsPurchaseEntity>>()
 
         // 한 트랜잭션으로 묶어 빠르게 쓰고, 도중에 앱이 꺼져도 반만 바뀐 채로 남지 않게 한다.
         App.database.withTransaction {
             plan.updates.forEachReporting("goods.json", tr(R.string.update_stage_applying), 0.4f, 0.6f) { (local, remote) ->
                 // 업데이트는 새벽에 조용히 돌기도 해서 그사이 사용자가 바꾼 값이 있을 수 있다.
                 // 시작할 때 읽어 둔 값을 통째로 저장하지 않고 원본 칸만 고친다.
-                App.database.goodsDao().modify(local.goodsId) { it.withSourceOf(remote) }
+                // 기본 키가 굿즈 번호라, 번호를 처음 받거나(임시 번호) 원본에서 번호가 바뀐 굿즈는 키부터 옮긴다.
+                // 새 번호는 다른 굿즈가 쓰고 있지 않다: 그 번호의 굿즈가 폰에 있었다면 번호로 먼저 짝지어졌다.
+                if (local.goodsUid != remote.goodsUid) App.database.goodsDao().rekey(local.goodsUid, remote.goodsUid)
+                App.database.goodsDao().modify(remote.goodsUid) { it.withSourceOf(remote) }
 
                 val details = sourceChanges(local, remote)
                 // 번호만 처음 받은 굿즈는 바뀐 것이 없으니 기록하지 않는다.
                 if (details.isEmpty()) return@forEachReporting
                 update.updated.add(goodsLog(ChangeText.Log.GOODS_CHANGED, local) + "\n  ${details.joinToString("\n  ")}")
 
-                if (local.goodsStatus != GoodsStatus.NOT_GOTTEN.name && remote.goodsCategory != CATEGORY_SET) {
-                    val status = local.goodsStatus
+                if (local.tracksChanges() && remote.goodsCategory != CATEGORY_SET) {
+                    val status = com.example.wowagoodsproject.component.recordStatusOf(local.goodsStatus, local.goodsIsWish)
                     val detail = if (details == listOf(IMAGE_CHANGED)) ChangeText.imageLabel(status)
                     else (details + ChangeText.kept(status)).joinToString("\n")
                     // 마이페이지의 변경된 굿즈에 남긴다. 상태는 그대로라 되돌릴 것은 없다.
@@ -387,7 +392,7 @@ object UpdateManager {
             }
 
             plan.inserts.forEachReporting("goods.json", tr(R.string.update_stage_adding), 0.6f, 0.9f) { remote ->
-                App.database.goodsDao().insert(remote.copy(goodsId = 0, goodsStatus = GoodsStatus.NOT_GOTTEN.name))
+                App.database.goodsDao().insert(remote.copy(goodsStatus = GoodsStatus.NOT_GOTTEN.name))
                 update.added.add(goodsLog(ChangeText.Log.GOODS_ADDED, remote))
 
                 if (!isFirstLoad &&
@@ -401,11 +406,13 @@ object UpdateManager {
 
             plan.deletes.forEachReporting("goods.json", tr(R.string.update_stage_cleaning), 0.9f, 1f) { local ->
                 if (!isFirstLoad &&
-                    local.goodsStatus != GoodsStatus.NOT_GOTTEN.name &&
+                    local.tracksChanges() &&
                     local.goodsCategory != CATEGORY_SET
                 ) {
                     // 사라지기 직전의 최신 값(수량·구매 정보)을 기록해 둔다.
-                    val latest = App.database.goodsDao().getById(local.goodsId) ?: local
+                    val latest = App.database.goodsDao().getByUid(local.goodsUid) ?: local
+                    // 구매예정 줄은 굿즈와 함께 지워지므로 미리 읽어 둔다. 받은 기록은 남아 있다가 연결할 때 옮긴다.
+                    removedPurchases[changedRecords.size] = App.database.goodsDao().purchasesOf(local.goodsUid)
                     changedRecords.add(removedGoodsRecord(latest, localKeys, remoteByLooseKey, newsTime))
                 }
                 App.database.goodsDao().delete(local)
@@ -413,8 +420,20 @@ object UpdateManager {
             }
         }
 
-        changedRecords.forEach { (record, newsItem) ->
+        changedRecords.forEachIndexed { index, (record, newsItem) ->
             val changedId = App.changedGoodsDatabase.changedGoodsDao().insert(record).toInt()
+            removedPurchases[index]?.takeIf { it.isNotEmpty() }?.let { purchases ->
+                App.changedGoodsDatabase.changedGoodsDao().insertPurchases(purchases.map {
+                    com.example.wowagoodsproject.db.changed.PurchaseHistErrorEntity(
+                        changedId = changedId,
+                        purchaseStore = it.purchaseStore,
+                        purchaseDate = it.purchaseDate,
+                        receiveDate = it.receiveDate,
+                        shippingDate = it.shippingDate,
+                        quantity = it.quantity
+                    )
+                })
+            }
             news.add(newsItem.copy(newsChangedId = changedId))
         }
         saveNews(news)
@@ -465,7 +484,7 @@ object UpdateManager {
         val replacement = remoteByLooseKey[looseKey].orEmpty().firstOrNull { candidate ->
             "$looseKey|${candidate.goodsPrice}|${candidate.goodsMemo}" !in localKeys
         }
-        val status = local.goodsStatus
+        val status = com.example.wowagoodsproject.component.recordStatusOf(local.goodsStatus, local.goodsIsWish)
 
         val details = mutableListOf<String>()
         if (replacement == null) {
@@ -486,6 +505,14 @@ object UpdateManager {
             newsOf(NewsType.CHANGED_GOODS, newsTime, replacement ?: local, detail)
     }
 
+    /**
+     * 원본이 바뀌거나 사라질 때 '변경된 굿즈'에 남길 굿즈: 보유·구매예정, 그리고 위시 표시를 켠 굿즈(수집 안 함은 빼고).
+     * 그 밖의 미보유와 수집 안 함은 사용자가 따로 챙기지 않는 굿즈라 남기지 않는다.
+     */
+    private fun GoodsEntity.tracksChanges() = status.let {
+        it == GoodsStatus.GOTTEN || it == GoodsStatus.PENDING || goodsIsWish
+    }
+
     /** 바뀌기 전 굿즈([local], 사용자 기록 포함)와 바뀐 뒤 굿즈([new], 완전 삭제면 null)의 기록 */
     private fun changedRecord(local: GoodsEntity, new: GoodsEntity?, time: Long, detail: String) = ChangedGoodsEntity(
         changedTime = time,
@@ -495,7 +522,7 @@ object UpdateManager {
         oldPrice = local.goodsPrice,
         oldMemo = local.goodsMemo,
         oldUrl = local.goodsUrl,
-        oldStatus = local.goodsStatus,
+        oldStatus = com.example.wowagoodsproject.component.recordStatusOf(local.goodsStatus, local.goodsIsWish),
         newSeries = new?.goodsSeries ?: "",
         newChara = new?.goodsChara ?: "",
         newCategory = new?.goodsCategory ?: "",
@@ -504,11 +531,9 @@ object UpdateManager {
         newUrl = new?.goodsUrl ?: "",
         newUid = new?.goodsUid ?: 0,
         changedDetail = detail,
-        oldQuantity = local.goodsQuantity,
-        oldPurchaseStore = local.goodsPurchaseStore,
-        oldPurchaseDate = local.goodsPurchaseDate,
-        oldReceiveDate = local.goodsReceiveDate,
-        oldShippingDate = local.goodsShippingDate
+        // 보유 수량만. 구매예정은 hist_error 에 따로 남긴다.
+        oldQuantity = if (local.status == GoodsStatus.GOTTEN) local.goodsQuantity else 1,
+        oldUid = local.goodsUid
     )
 
     /** 굿즈의 캐릭터 문자열에 선호 캐릭터가 한 명으로 들어 있는지. 글자 일부만 같은 다른 캐릭터는 아니다. */
@@ -565,29 +590,54 @@ object UpdateManager {
     }
 
     /**
-     * 굿즈 데이터 번역표(wuwa-goods-data/i18n/{en,ja,zh}.json)를 받아 filesDir/i18n 에 둔다.
-     * 저장소의 i18n 폴더가 바뀌었을 때만 받고, 받은 글이 번역표가 아니면 저장하지 않는다.
+     * 지금 언어의 번역(wuwa-goods-data/i18n/names_<언어>.json 이름 번역, goods_<언어>.json 굿즈별 번역)을 받아
+     * filesDir/i18n 에 두고 굿즈 번역 칸을 맞춘다. 저장소의 i18n 폴더가 바뀌었을 때만 받는다.
+     * 다른 언어는 받지 않는다(언어를 바꾸면 [com.example.wowagoodsproject.i18n.GoodsTr] 가 그때 받는다).
      */
-    private fun updateTranslations() {
+    private suspend fun updateTranslations() {
         val prefs = App.appContext.getSharedPreferences("wowa_prefs", Context.MODE_PRIVATE)
-        // 바뀐 시각을 모르면(깃허브 호출 제한 등) 이번에는 받지 않는다. 그냥 받으면 그럴 때마다 세 언어 표를 다 다시 받는다.
-        val lastModified = getFileLastModified("rhecpev", "wuwa-goods-data", "i18n") ?: return
-        if (lastModified == prefs.getString(I18N_PREFS_KEY, "")) return
-        val dir = java.io.File(App.appContext.filesDir, com.example.wowagoodsproject.i18n.DataTr.DIR).apply { mkdirs() }
-        for (lang in com.example.wowagoodsproject.i18n.DataTr.LANGS) {
-            val text = fetchJson("https://raw.githubusercontent.com/rhecpev/wuwa-goods-data/refs/heads/main/i18n/$lang.json")
-            val ok = runCatching { com.google.gson.JsonParser.parseString(text).asJsonObject.has("version") }.getOrDefault(false)
-            if (!ok) throw IllegalStateException("i18n/$lang.json 형식이 아닙니다")
-            val tmp = java.io.File(dir, "$lang.json.tmp")
-            tmp.writeText(text)
-            val target = java.io.File(dir, "$lang.json")
-            if (!tmp.renameTo(target)) { target.writeText(text); tmp.delete() }
+        val lang = com.example.wowagoodsproject.i18n.AppLocale.dataLanguage()
+        // 바뀐 시각을 모르면(깃허브 호출 제한 등) 이번에는 받지 않는다. 받아 둔 것이 없으면 그래도 받는다.
+        val lastModified = getFileLastModified("rhecpev", "wuwa-goods-data", "i18n")
+        val have = com.example.wowagoodsproject.i18n.GoodsTr.read(lang) != null
+        if (have && (lastModified == null || lastModified == prefs.getString("$I18N_PREFS_KEY$lang", ""))) {
+            com.example.wowagoodsproject.i18n.GoodsTr.apply() // 새로 들어온 굿즈의 칸을 채운다
+            return
         }
-        prefs.edit().putString(I18N_PREFS_KEY, lastModified).apply()
-        com.example.wowagoodsproject.i18n.DataTr.reload()
+        downloadTranslations(lang)
+        if (lastModified != null) prefs.edit().putString("$I18N_PREFS_KEY$lang", lastModified).apply()
     }
 
-    private const val I18N_PREFS_KEY = "i18n_last_modified"
+    /** [lang] 의 이름 번역·굿즈 번역을 받아 저장하고 다시 읽게 한다. 받은 글이 번역 파일이 아니면 저장하지 않는다. */
+    internal suspend fun downloadTranslations(lang: String, apply: Boolean = true) {
+        val dir = java.io.File(App.appContext.filesDir, com.example.wowagoodsproject.i18n.DataTr.DIR).apply { mkdirs() }
+        val files = listOf(
+            com.example.wowagoodsproject.i18n.DataTr.namesFile(lang),
+            com.example.wowagoodsproject.i18n.GoodsTr.goodsFile(lang)
+        )
+        // 둘 다 받은 뒤에 한꺼번에 바꿔 넣어, 한쪽만 새것이 되지 않게 한다.
+        val texts = files.map { name ->
+            val text = withContext(Dispatchers.IO) {
+                fetchJson("https://raw.githubusercontent.com/rhecpev/wuwa-goods-data/refs/heads/main/i18n/$name")
+            }
+            val ok = runCatching { com.google.gson.JsonParser.parseString(text).asJsonObject.has("version") }.getOrDefault(false)
+            if (!ok) throw IllegalStateException("i18n/$name 형식이 아닙니다")
+            name to text
+        }
+        withContext(Dispatchers.IO) {
+            texts.forEach { (name, text) ->
+                val tmp = java.io.File(dir, "$name.tmp")
+                tmp.writeText(text)
+                val target = java.io.File(dir, name)
+                if (!tmp.renameTo(target)) { target.writeText(text); tmp.delete() }
+            }
+        }
+        com.example.wowagoodsproject.i18n.DataTr.reload()
+        if (apply) com.example.wowagoodsproject.i18n.GoodsTr.apply()
+    }
+
+    /** 언어마다 붙여 쓴다(i18n_last_modified_v2_en …). 3.5 까지의 i18n_last_modified 와는 받는 파일이 달라 따로 둔다. */
+    private const val I18N_PREFS_KEY = "i18n_last_modified_v2_"
 
     private fun fetchJson(urlStr: String): String {
         android.util.Log.d("UpdateManager", "fetchJson: $urlStr")

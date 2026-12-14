@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -80,10 +81,20 @@ class MainActivity : ComponentActivity() {
         else openTarget.value = target
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        (openTarget.value as? OpenTarget.ImportBackup)?.let { outState.putString("pending_backup_uri", it.uri.toString()) }
+        super.onSaveInstanceState(outState)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        savedInstanceState?.getString("pending_backup_uri")?.let {
+            openTarget.value = OpenTarget.ImportBackup(android.net.Uri.parse(it))
+        }
         // 언어가 바뀌어 다시 만들어졌을 수 있으니 문구·데이터 번역 캐시를 비운다.
         com.example.wowagoodsproject.i18n.AppLocale.invalidate()
+        // 굿즈 번역 칸을 지금 언어로 맞춘다(언어를 바꿨거나 아직 못 받았으면 받아 온다).
+        com.example.wowagoodsproject.i18n.GoodsTr.start()
         // 업데이트하고 나면 받아 둔 APK 는 필요 없다.
         AppUpdater.cleanup(this)
         // 설치를 기다리던 APK 가 있으면 먼저 그 '설치' 창을 띄운다(새 버전 알림으로 켠 경우에도 다시 받지 않게).
@@ -125,12 +136,28 @@ class MainActivity : ComponentActivity() {
                 val updateProgress by UpdateManager.progress.collectAsState()
                 val isUpdating by UpdateManager.showProgress.collectAsState()
                 val scope = rememberCoroutineScope()
+                // 언어 바꾸기·첫 설치 번역 채우기 진행(굿즈 번역 칸을 다시 채우는 동안 화면을 막는다)
+                val trSwitching by com.example.wowagoodsproject.i18n.GoodsTr.switching.collectAsState()
+                val trFailed by com.example.wowagoodsproject.i18n.GoodsTr.switchFailed.collectAsState()
+                LaunchedEffect(trFailed) {
+                    if (trFailed) {
+                        Toast.makeText(context, tr(R.string.language_switch_failed), Toast.LENGTH_LONG).show()
+                        com.example.wowagoodsproject.i18n.GoodsTr.switchFailed.value = false
+                    }
+                }
+                // 처음 설치해 언어를 아직 고르지 않았으면 데이터를 받기 전에 먼저 고르게 한다
+                var needLanguage by remember { mutableStateOf(false) }
 
                 LaunchedEffect(Unit) {
                     scope.launch {
                         // 데이터 업데이트는 매일 오전 5시에 백그라운드에서 돈다(DailySchedule).
                         // 앱을 열 때는 받아 둔 데이터가 하나도 없을 때(첫 설치)만 받는다.
                         val isFirstInstall = App.database.goodsDao().count() == 0
+                        if (isFirstInstall && !com.example.wowagoodsproject.i18n.AppLocale.hasChosen(context)) {
+                            // 고르면 액티비티가 새로 만들어져 여기부터 다시 돈다
+                            needLanguage = true
+                            return@launch
+                        }
                         // 첫 설치면 '달라진 점' 을 보여 줄 필요가 없으니 본 것으로 둔다.
                         if (isFirstInstall) ReleaseNotes.markSeen(context)
                         else showWhatsNew = ReleaseNotes.shouldShow(context)
@@ -139,6 +166,8 @@ class MainActivity : ComponentActivity() {
                         if (isFirstInstall) {
                             try {
                                 UpdateManager.runFullUpdate()
+                                // 고른 언어로 굿즈 번역 칸을 채운다(진행 창을 띄운 채로)
+                                com.example.wowagoodsproject.i18n.GoodsTr.refill(clear = false)
                             } catch (e: Exception) {
                                 android.util.Log.e("MainActivity", "첫 데이터 받기 실패: ${e.message}")
                                 withContext(Dispatchers.Main) {
@@ -188,7 +217,11 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                if (isReady) {
+                if (needLanguage) {
+                    LanguagePickScreen { lang ->
+                        (context as? android.app.Activity)?.let { com.example.wowagoodsproject.i18n.AppLocale.set(it, lang) }
+                    }
+                } else if (isReady) {
                     val target by openTarget.collectAsState()
                     MainScreen(
                         onThemeChange = { mode ->
@@ -207,11 +240,21 @@ class MainActivity : ComponentActivity() {
                             label = updateProgress.label
                         )
                     }
+                    trSwitching?.let {
+                        ProgressDialog(
+                            title = tr(R.string.language_switch_title),
+                            fraction = it.fraction,
+                            icon = Icons.Default.Translate,
+                            label = it.label
+                        )
+                    }
                 } else {
+                    val sw = trSwitching
                     StartupScreen(
-                        showProgress = isUpdating || updateProgress.fraction > 0f,
-                        fraction = updateProgress.fraction,
-                        label = updateProgress.label
+                        showProgress = sw != null || isUpdating || updateProgress.fraction > 0f,
+                        fraction = sw?.fraction ?: updateProgress.fraction,
+                        label = sw?.label ?: updateProgress.label,
+                        title = tr(if (sw != null) R.string.language_switch_title else R.string.common_data_updating)
                     )
                 }
             }
@@ -225,7 +268,8 @@ class MainActivity : ComponentActivity() {
 private fun StartupScreen(
     showProgress: Boolean,
     fraction: Float,
-    label: String
+    label: String,
+    title: String = tr(R.string.common_data_updating)
 ) {
     Box(
         modifier = Modifier
@@ -250,7 +294,7 @@ private fun StartupScreen(
             Spacer(modifier = Modifier.height(40.dp))
             if (showProgress) {
                 ProgressPanel(
-                    title = tr(R.string.common_data_updating),
+                    title = title,
                     fraction = fraction,
                     label = label,
                     modifier = Modifier.fillMaxWidth()
@@ -273,6 +317,61 @@ private fun StartupScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+    }
+}
+
+/**
+ * 첫 설치 때 한 번: 앱·굿즈 정보를 볼 언어를 고른다. 네 언어를 그 언어 이름으로 버튼에 띄운다.
+ * 고르면 저장하고 액티비티를 다시 만들어 그 언어로 데이터를 받는다. 나중에 마이페이지 '언어'에서 바꿀 수 있다.
+ */
+@Composable
+private fun LanguagePickScreen(onPick: (com.example.wowagoodsproject.i18n.AppLanguage) -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .safeDrawingPadding(),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 360.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 48.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.height(32.dp))
+            Text(
+                text = tr(R.string.language_pick_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = tr(R.string.language_pick_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+            com.example.wowagoodsproject.i18n.AppLanguage.entries.forEach { lang ->
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { onPick(lang) },
+                    shape = androidx.compose.ui.graphics.RectangleShape,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp)
+                ) {
+                    Text(lang.nativeName, style = MaterialTheme.typography.titleSmall)
+                }
             }
         }
     }

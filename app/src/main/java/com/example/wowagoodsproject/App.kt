@@ -104,7 +104,13 @@ class App : Application(), ImageLoaderFactory {
             GoodsDatabase.MIGRATION_5_6,
             GoodsDatabase.MIGRATION_6_7,
             GoodsDatabase.MIGRATION_7_8,
-            GoodsDatabase.MIGRATION_8_9
+            GoodsDatabase.MIGRATION_8_9,
+            GoodsDatabase.MIGRATION_9_10,
+            GoodsDatabase.MIGRATION_10_11,
+            GoodsDatabase.MIGRATION_11_12,
+            GoodsDatabase.MIGRATION_12_13,
+            GoodsDatabase.MIGRATION_13_14,
+            GoodsDatabase.MIGRATION_14_15
         ).build()
 
         fanDatabase = Room.databaseBuilder(
@@ -119,7 +125,11 @@ class App : Application(), ImageLoaderFactory {
             FanGoodsDatabase.MIGRATION_5_6,
             FanGoodsDatabase.MIGRATION_6_7,
             FanGoodsDatabase.MIGRATION_7_8,
-            FanGoodsDatabase.MIGRATION_8_9
+            FanGoodsDatabase.MIGRATION_8_9,
+            FanGoodsDatabase.MIGRATION_9_10,
+            FanGoodsDatabase.MIGRATION_10_11,
+            FanGoodsDatabase.MIGRATION_11_12,
+            FanGoodsDatabase.MIGRATION_12_13
         ).build()
 
         charaDatabase = Room.databaseBuilder(
@@ -154,7 +164,8 @@ class App : Application(), ImageLoaderFactory {
         ).addMigrations(
             ChangedGoodsDatabase.MIGRATION_1_2,
             ChangedGoodsDatabase.MIGRATION_2_3,
-            ChangedGoodsDatabase.MIGRATION_3_4
+            ChangedGoodsDatabase.MIGRATION_3_4,
+            ChangedGoodsDatabase.MIGRATION_4_5
         ).build()
 
         betrayDatabase = Room.databaseBuilder(
@@ -165,7 +176,11 @@ class App : Application(), ImageLoaderFactory {
             BetrayDatabase.MIGRATION_1_2,
             BetrayDatabase.MIGRATION_2_3,
             BetrayDatabase.MIGRATION_3_4,
-            BetrayDatabase.MIGRATION_4_5
+            BetrayDatabase.MIGRATION_4_5,
+            BetrayDatabase.MIGRATION_5_6,
+            BetrayDatabase.MIGRATION_6_7,
+            BetrayDatabase.MIGRATION_7_8,
+            BetrayDatabase.MIGRATION_8_9
         ).build()
 
         DailySchedule.schedule(this)

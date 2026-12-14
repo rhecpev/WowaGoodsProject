@@ -46,7 +46,7 @@ class RealBackupTest {
 
         for (zip in backups.sortedBy { it.name }) {
             TestDb.tearDown(); TestDb.setUp()
-            goods.forEach { App.database.goodsDao().insert(it.copy(goodsId = 0)) }
+            goods.forEach { App.database.goodsDao().insert(it) }
             charas.forEach { App.charaDatabase.charaDao().insert(it.copy(charaId = 0)) }
             val filesDir = File(TestDb.context.filesDir, "real_${zip.nameWithoutExtension}").apply { deleteRecursively(); mkdirs() }
 

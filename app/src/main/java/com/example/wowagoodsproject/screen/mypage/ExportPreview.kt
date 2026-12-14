@@ -244,12 +244,12 @@ data class ExportPreview(
                         goodsStatus = it.restoredStatus.name
                     )
                 },
-                fan = fan.map { it.toEntity(it.fanGoodsImgPath.orEmpty()) },
+                fan = fan.map { it.shownEntity(it.fanGoodsImgPath.orEmpty()) },
                 // 선호 순서는 목록 순서 그대로다.
                 charas = favorites.mapIndexed { i, n -> CharaEntity(charaId = i + 1, charaNm = n, charaIsFavorite = true, charaFavoriteOrder = i + 1) },
                 // 불러오기와 같이 없는 장르를 가리키는 굿즈는 버린다.
                 betray = betray?.goods.orEmpty().filterNotNull().filter { it.genreId in betrayGenreIds }
-                    .map { it.toEntity(it.goodsImgPath.orEmpty()) },
+                    .map { it.shownEntity(it.goodsImgPath.orEmpty()) },
                 betrayGenres = betrayGenreIds.size,
                 betrayGenreImages = betray?.genres.orEmpty().filterNotNull()
                     .filter { (it.genreId ?: 0) in betrayGenreIds }.flatMap { listOfNotNull(it.genreImgPath, it.genreIconPath) } +

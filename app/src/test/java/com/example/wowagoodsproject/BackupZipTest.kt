@@ -143,7 +143,7 @@ class BackupZipTest {
         val before = stateByUid()
         // 기기에 사진 파일이 없는 굿즈는 추출할 때 사진 없이 담긴다(기록과 zip 안 사진이 늘 맞는다).
         val fansBefore = fanDao.getAll().map {
-            it.copy(fanGoodsId = 0, fanGoodsImgPath = if (File(it.fanGoodsImgPath).isFile) File(it.fanGoodsImgPath).name else "")
+            it.copy(fanGoodsId = 0, fanGoodsPurchaseId = 0, fanGoodsImgPath = if (File(it.fanGoodsImgPath).isFile) File(it.fanGoodsImgPath).name else "")
         }
         // 굿즈 번호(PK)도 그대로 돌아와야 '이 굿즈 알림 받지 않기' 기록이 이어진다.
         val fanIdsBefore = fanDao.getAll().associate { it.fanGoodsCategory to it.fanGoodsId }
@@ -155,7 +155,7 @@ class BackupZipTest {
         val report = BackupZip.restore(zip.inputStream(), filesDir)
 
         assertEquals(before, stateByUid())
-        val fansAfter = fanDao.getAll().map { it.copy(fanGoodsId = 0, fanGoodsImgPath = File(it.fanGoodsImgPath).name) }
+        val fansAfter = fanDao.getAll().map { it.copy(fanGoodsId = 0, fanGoodsPurchaseId = 0, fanGoodsImgPath = File(it.fanGoodsImgPath).name) }
         assertEquals(fansBefore.sortedBy { it.fanGoodsCategory }, fansAfter.sortedBy { it.fanGoodsCategory })
         assertEquals(fanIdsBefore, fanDao.getAll().associate { it.fanGoodsCategory to it.fanGoodsId })
         assertEquals(setOf("감심", "플로로"), charaDao.getAll().filter { it.charaIsFavorite }.map { it.charaNm }.toSet())

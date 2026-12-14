@@ -155,7 +155,8 @@ class ScreenSmokeTest {
         nodes.clickFirst(last); settle(); log += "  + [$desc]"; return true
     }
 
-    private fun exists(text: String): Boolean = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    private fun exists(text: String, substring: Boolean = false): Boolean =
+        compose.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
 
     /** 열린 카메라/갤러리 메뉴를 닫는다: 갤러리를 고르면 메뉴가 닫히고, 테스트에서는 갤러리 앱 요청만 기록된다. */
     private fun dismissPopup() {
@@ -171,6 +172,12 @@ class ScreenSmokeTest {
         compose.setContent { WowaGoodsProjectTheme { MainScreen() } }
         settle()
 
+        // 홈(첫 화면): 선호 캐릭터 줄 → 캐릭터별 탭, 다시 홈 → 최신 시리즈 카드 → 공식 탭
+        assertTrue("앱은 홈에서 시작한다", exists("최신 시리즈"))
+        tap("홈")
+        tap("1.0버전")
+        tap("홈")
+
         // 공식(시리즈) 탭 → 시리즈 상세 → 굿즈 필터
         tap("공식")
         if (tap("1.0버전")) {
@@ -178,8 +185,17 @@ class ScreenSmokeTest {
             tapDesc("보기 방식 전환"); tapDesc("보기 방식 전환")
         }
 
-        // 캐릭터별 탭 → 캐릭터 상세 → 필터 시트 → 굿즈 상세 → 세트 팝업
-        tap("캐릭터별")
+        // 하단은 홈·공식·비공식·마이페이지뿐. 보유 굿즈 현황은 마이페이지 굿즈 탭 맨 위에
+        tap("마이페이지")
+        assertTrue("마이페이지 굿즈 탭에 보유 굿즈", exists("보유 굿즈"))
+        tap("홈")
+        assertFalse("홈에는 보유 굿즈 묶음이 없다", exists("보유 굿즈"))
+        assertFalse("하단에 캐릭터별 탭은 없다", exists("캐릭터별"))
+        assertFalse("하단에 굿즈 현황 탭은 없다", exists("굿즈 현황"))
+
+        // 캐릭터별(홈 선호 캐릭터 화살표) → 캐릭터 상세 → 필터 시트 → 굿즈 상세 → 세트 팝업
+        tap("홈")
+        assertTrue("홈 선호 캐릭터 화살표로 캐릭터별", tapDesc("캐릭터별 보기"))
         if (tap("장리")) {
             tapDesc("필터"); tapDesc("닫기")
             tapDesc("보기 방식 전환")   // 그리드
@@ -227,13 +243,29 @@ class ScreenSmokeTest {
             assertTrue("나가기 확인", tap("나가기", last = true))
         }
 
-        // 굿즈 검색 탭 → 캐릭터·카테고리 고르기
-        tap("굿즈 검색")
+        // 굿즈 검색(홈 돋보기, 하단 탭은 없다) → 캐릭터·카테고리 고르기
+        tap("홈")
+        assertTrue("홈 돋보기로 굿즈 검색", tapDesc("굿즈 검색"))
+        assertTrue("굿즈 검색 화면", exists("굿즈를 검색해 보세요"))
         tap("캐릭터"); tapDesc("닫기")
         tap("카테고리"); tapDesc("닫기")
 
-        // 마이페이지: 첫 화면(게이지·수집률) → 용량 정리 → 구매예정 → 보유 굿즈 → 변경된 굿즈 → 업데이트 이력
+        // 마이페이지: 세부 탭(굿즈 | 데이터 | 설정 | 앱 정보)
         tap("마이페이지")
+        assertTrue("설정 탭", tap("설정"))
+        assertTrue("설정 탭에 언어·순서", exists("언어") && exists("홈 화면 순서") && exists("굿즈 상세 순서"))
+        // 굿즈 상세 순서: 굿즈 하나의 실제 상세를 순서 바꾸기 모드로 띄운다(저장·취소 줄)
+        assertTrue("굿즈 상세 순서", tap("굿즈 상세 순서"))
+        assertTrue("순서 바꾸기 상세", exists("굿즈 정보") && exists("저장"))
+        tap("취소", last = true)
+        // 홈 화면 순서: 실제 홈으로 가서 순서 바꾸기 모드, 취소하면 마이페이지로 돌아온다
+        assertTrue("홈 화면 순서", tap("홈 화면 순서"))
+        assertTrue("홈 순서 바꾸기 모드", exists("최신 시리즈") && exists("저장"))
+        assertTrue("홈 순서 취소", tap("취소", last = true))
+        assertTrue("마이페이지로 돌아옴", exists("홈 화면 순서"))
+        assertTrue("앱 정보 탭", tap("앱 정보"))
+        assertTrue("앱 정보 탭에 사용 가이드", exists("사용 가이드", substring = true))
+        assertTrue("유저 데이터 탭", tap("데이터"))
         if (tap("용량 정리")) tapDesc("닫기")
         // 데이터 추출 확인 시트: 배신 굿즈 전체 추출 / 장르 선택(체크박스)
         assertTrue("데이터 추출", tap("데이터 추출"))
@@ -246,12 +278,15 @@ class ScreenSmokeTest {
         assertTrue("장르 체크 해제", tap("원신", last = true))
         assertTrue("전체 추출로 되돌리기", tap("전체 추출", last = true))
         tapDesc("닫기")
+        assertTrue("굿즈 탭", tap("굿즈", last = false))
         if (tap("구매예정 굿즈")) { tapDesc("보기 방식 전환"); tapDesc("필터"); tapDesc("닫기"); tapDesc("뒤로") }
         if (tap("목록 보기")) { tapDesc("필터"); tapDesc("닫기"); tapDesc("뒤로") }
         if (tap("변경된 굿즈")) { tap("미처리"); tap("처리"); tapDesc("뒤로") }
+        assertTrue("데이터 탭(업데이트)", tap("데이터"))
         if (tap("업데이트 이력")) tapDesc("뒤로")
 
         // 배신 굿즈: 장르 목록 → 장르 → 다섯 탭을 모두 열어 본다
+        assertTrue("굿즈 탭으로", tap("굿즈"))
         assertTrue("배신 굿즈 버튼", tap("배신 굿즈"))
         assertTrue("장르 열기", tap("원신"))
         assertTrue("공식 시리즈 열기", tap("2주년 팝업"))

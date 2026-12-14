@@ -82,3 +82,10 @@ fun RankNumber(rank: Int, modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** 1·2·3등 금·은·동 왕관 하나(홈 선호 캐릭터 사진 오른쪽 위). 4등부터는 아무것도 그리지 않는다. */
+@Composable
+fun RankCrown(rank: Int, modifier: Modifier = Modifier) {
+    val color = rankCrownColor(rank) ?: return
+    Icon(imageVector = CrownIcon, contentDescription = null, tint = color, modifier = modifier)
+}

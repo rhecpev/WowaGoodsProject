@@ -58,9 +58,9 @@ class GoodsCardShots {
     /** 세트 창: 구성품 줄(높이를 내용에 맞추는 줄)에 캐릭터 칩이 들어가도 그려지는지(예전엔 LazyRow 때문에 튕겼다) */
     private fun setDialog(name: String, qualifiers: String, selected: Boolean) {
         RuntimeEnvironment.setQualifiers(qualifiers)
-        val set = com.example.wowagoodsproject.db.official.GoodsEntity(goodsId = 100, goodsSeries = "2.5버전", goodsCategory = com.example.wowagoodsproject.component.CATEGORY_SET, goodsMemo = "생일 세트", goodsPrice = "50,000원")
+        val set = com.example.wowagoodsproject.db.official.GoodsEntity(goodsUid = 100, goodsSeries = "2.5버전", goodsCategory = com.example.wowagoodsproject.component.CATEGORY_SET, goodsMemo = "생일 세트", goodsPrice = "50,000원")
         val comps = (1..4).map { i ->
-            com.example.wowagoodsproject.db.official.GoodsEntity(goodsId = i, goodsSeries = "2.5버전", goodsChara = listOf("치사", "카르티시아,에이메스", "수수", "치사,수수,페비,샤콘,젠니,카를로타,유노,아우구스타,여랑자,남랑자,칸타렐라,루파,브렌트,로코코,갈브레나")[i - 1], goodsCategory = listOf("키링", "포카", "아크릴", "캔뱃지")[i - 1], goodsPrice = "${i}0,000원", goodsStatus = if (i % 2 == 0) "GOTTEN" else "PENDING")
+            com.example.wowagoodsproject.db.official.GoodsEntity(goodsUid = i, goodsSeries = "2.5버전", goodsChara = listOf("치사", "카르티시아,에이메스", "수수", "치사,수수,페비,샤콘,젠니,카를로타,유노,아우구스타,여랑자,남랑자,칸타렐라,루파,브렌트,로코코,갈브레나")[i - 1], goodsCategory = listOf("키링", "포카", "아크릴", "캔뱃지")[i - 1], goodsPrice = "${i}0,000원", goodsStatus = if (i % 2 == 0) "GOTTEN" else "PENDING")
         }
         compose.setContent {
             WowaGoodsProjectTheme(theme = AppTheme.LIGHT) {
@@ -115,7 +115,7 @@ class GoodsCardShots {
     private fun pinned(name: String, grid: Boolean, scrollTo: Int, scrollPx: Int) {
         RuntimeEnvironment.setQualifiers("w400dp-h860dp-port")
         val goods = (1..30).map { i ->
-            com.example.wowagoodsproject.db.official.GoodsEntity(goodsId = i, goodsSeries = if (i <= 20) "2.5버전" else "2.4버전",
+            com.example.wowagoodsproject.db.official.GoodsEntity(goodsUid = i, goodsSeries = if (i <= 20) "2.5버전" else "2.4버전",
                 goodsReleaseDate = if (i <= 20) "2026-03-01" else "2026-01-01", goodsChara = "치사", goodsCategory = "키링 $i", goodsPrice = "1,000원")
         }
         compose.setContent {
@@ -147,7 +147,7 @@ class GoodsCardShots {
         RuntimeEnvironment.setQualifiers("w400dp-h860dp-port")
         val items = (1..6).map { i ->
             com.example.wowagoodsproject.db.official.GoodsEntity(
-                goodsId = i, goodsSeries = if (i <= 3) "2.5버전" else "2.4버전", goodsReleaseDate = if (i <= 3) "2025-08-01" else "2025-06-01",
+                goodsUid = i, goodsSeries = if (i <= 3) "2.5버전" else "2.4버전", goodsReleaseDate = if (i <= 3) "2025-08-01" else "2025-06-01",
                 goodsChara = listOf("치사", "카르티시아,에이메스", "수수")[i % 3], goodsCategory = "키링", goodsPrice = "${i}0,000원",
                 goodsStatus = "PENDING", goodsPurchaseStore = if (i % 2 == 0) "애니메이트" else "",
                 goodsPurchaseDate = if (i % 3 == 0) "2025-07-01" else "", goodsReceiveDate = if (i == 1) "2025-01-01" else if (i % 2 == 0) "2026-12-30" else "",

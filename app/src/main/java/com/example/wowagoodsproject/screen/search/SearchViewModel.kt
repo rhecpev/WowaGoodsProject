@@ -108,11 +108,14 @@ class SearchViewModel : ViewModel() {
         edit: PurchaseInfoEdit? = null
     ) {
         viewModelScope.launch {
-            if (official.isNotEmpty()) {
-                App.database.goodsDao().applyStatus(official.map { it.goodsId }, status, edit)
-            }
-            if (fan.isNotEmpty()) {
-                App.fanDatabase.fanGoodsDao().applyStatus(fan.map { it.fanGoodsId }, status, edit)
+            // 공식·2차창작을 함께 바꿔도 되돌리기 스낵바는 하나로
+            com.example.wowagoodsproject.component.undoableStatusChange(status, official.size + fan.size) {
+                if (official.isNotEmpty()) {
+                    App.database.goodsDao().applyStatus(official.map { it.goodsUid }, status, edit)
+                }
+                if (fan.isNotEmpty()) {
+                    App.fanDatabase.fanGoodsDao().applyStatus(fan.map { it.fanGoodsId }, status, edit)
+                }
             }
         }
     }
@@ -120,24 +123,24 @@ class SearchViewModel : ViewModel() {
     // 아래 쓰기 함수들은 DB 의 최신 값을 다시 읽어 저장한다(GoodsWrites.kt / FanGoodsWrites.kt).
     // 목록은 DB 변경을 지켜보는 collect 가 알아서 다시 읽는다.
     fun toggleOfficialGotten(goods: GoodsEntity) {
-        viewModelScope.launch { App.database.goodsDao().toggleGotten(goods.goodsId) }
+        viewModelScope.launch { App.database.goodsDao().toggleGotten(goods.goodsUid) }
     }
 
     fun setOfficialPending(goods: GoodsEntity) {
-        viewModelScope.launch { App.database.goodsDao().togglePending(goods.goodsId) }
+        viewModelScope.launch { App.database.goodsDao().togglePending(goods.goodsUid) }
     }
 
     fun saveOfficialPendingInfo(goods: GoodsEntity, info: PurchaseInfo) {
-        viewModelScope.launch { App.database.goodsDao().savePending(goods.goodsId, info) }
+        viewModelScope.launch { App.database.goodsDao().savePending(goods.goodsUid, info) }
     }
 
     fun setOfficialQuantity(goods: GoodsEntity, quantity: Int) {
-        viewModelScope.launch { App.database.goodsDao().setQuantity(goods.goodsId, quantity) }
+        viewModelScope.launch { App.database.goodsDao().setQuantity(goods.goodsUid, quantity) }
     }
 
     /** 세트 구성품 + 세트 자신을 한 번에 같은 상태로 바꾼다. [info] 가 있으면 구성품에 구매 정보도 적는다. */
     fun bulkSetOfficialStatus(setGoods: GoodsEntity, status: GoodsStatus, info: PurchaseInfo? = null) {
-        viewModelScope.launch { App.database.goodsDao().bulkSetStatus(setGoods.goodsId, status, info) }
+        viewModelScope.launch { App.database.goodsDao().bulkSetStatus(setGoods.goodsUid, status, info) }
     }
 
     fun toggleFanGotten(goods: FanGoodsEntity) {

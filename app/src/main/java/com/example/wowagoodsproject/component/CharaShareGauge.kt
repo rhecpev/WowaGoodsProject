@@ -76,7 +76,9 @@ fun CharaShareGauge(
      * 캐릭터 이름 → (공식, 2차창작) 개수. 주면 범례가 "이름 · 공식 N · 2차창작 N · %" 로 나뉜다(배신 굿즈 마이페이지).
      * null 이면 지금처럼 합계 하나만 보인다(명조 마이페이지).
      */
-    breakdown: Map<String, Pair<Int, Int>>? = null
+    breakdown: Map<String, Pair<Int, Int>>? = null,
+    /** 막대 오른쪽에 붙일 내용(마이페이지 '보유 굿즈 N'). null 이면 막대가 줄을 다 쓴다. */
+    barEnd: (@Composable () -> Unit)? = null
 ) {
     if (shares.total == 0) return
     // '기타'는 배경과 헷갈리지 않게 중간 회색. (구분선 색 outlineVariant 는 너무 옅어 빈 칸처럼 보였다)
@@ -89,9 +91,10 @@ fun CharaShareGauge(
 
     Column(modifier = modifier.fillMaxWidth()) {
         // 구간 사이 1dp 틈으로 이웃한 비슷한 색도 갈라 보이게 한다.
+        Row(verticalAlignment = Alignment.CenterVertically) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
+                .weight(1f)
                 .height(14.dp),
             horizontalArrangement = Arrangement.spacedBy(1.dp)
         ) {
@@ -103,6 +106,11 @@ fun CharaShareGauge(
                         .background(color)
                 )
             }
+        }
+        if (barEnd != null) {
+            Spacer(modifier = Modifier.width(12.dp))
+            barEnd()
+        }
         }
         Spacer(modifier = Modifier.height(8.dp))
         // 범례는 같은 너비의 칸으로 나눈 표: 칸마다 [색 네모][사진] 이름 ……… 개수 · %.
@@ -289,6 +297,9 @@ private val FAN_COLUMN_WIDTH = 82.dp
 private val COUNT_COLUMN_WIDTH = 36.dp
 private val PERCENT_COLUMN_WIDTH = 38.dp
 
+/** 수집 현황 막대에서 구매예정 부분의 진하기(보유 막대와 같은 색을 옅게). 홈 선호 캐릭터 막대도 같은 값 */
+const val PENDING_BAR_ALPHA = 0.35f
+
 /** 모든 숫자가 같은 폭(tabular figures)인 작은 글씨 */
 private val NumberStyle = AppStyles.textCardSmall.copy(fontFeatureSettings = "tnum")
 
@@ -317,7 +328,9 @@ fun FavoriteCollectionList(
     colors: Map<String, Color>,
     modifier: Modifier = Modifier,
     /** 목록 제목. 명조는 공식 굿즈로만 세므로 '공식'을 붙인다. */
-    title: String = tr(R.string.share_fav_collection)
+    title: String = tr(R.string.share_fav_collection),
+    /** 캐릭터별 구매예정 수. 막대에 보유 뒤로 옅게 이어 그리고 숫자는 "보유(+구매예정)/전체". 퍼센트는 보유만. */
+    pending: Map<String, Int> = emptyMap()
 ) {
     if (favorites.isEmpty()) return
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -328,7 +341,9 @@ fun FavoriteCollectionList(
         )
         favorites.forEach { chara ->
             val (gotten, total) = collection[chara.charaNm] ?: (0 to 0)
+            val pendingCount = pending[chara.charaNm] ?: 0
             val fraction = if (total > 0) gotten.toFloat() / total else 0f
+            val withPending = if (total > 0) ((gotten + pendingCount).toFloat() / total).coerceAtMost(1f) else 0f
             val complete = total > 0 && gotten == total
             val barColor = if (complete) AppStyles.colorGotten
             else colors[chara.charaNm] ?: MaterialTheme.colorScheme.primary
@@ -352,6 +367,15 @@ fun FavoriteCollectionList(
                             .height(2.dp)
                             .background(MaterialTheme.colorScheme.outlineVariant)
                     )
+                    // 구매예정: 보유 막대 뒤로 같은 색을 옅게
+                    if (withPending > fraction) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(withPending)
+                                .height(4.dp)
+                                .background(barColor.copy(alpha = PENDING_BAR_ALPHA))
+                        )
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(fraction)
@@ -361,12 +385,13 @@ fun FavoriteCollectionList(
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "$gotten/$total",
+                    text = collectCountText(gotten, pendingCount, total),
                     style = NumberStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     textAlign = TextAlign.End,
-                    modifier = Modifier.width(56.dp)
+                    // 구매예정이 붙으면 길어져 칸을 넓힌다
+                    modifier = Modifier.widthIn(min = 56.dp)
                 )
                 Text(
                     text = "${(fraction * 100).toInt()}%",

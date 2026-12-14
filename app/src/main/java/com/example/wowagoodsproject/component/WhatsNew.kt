@@ -52,6 +52,24 @@ object ReleaseNotes {
 
     // 문구는 strings.xml(i18n/strings_09_release.txt). 언어를 바꾸면 그 언어로 다시 읽도록 매번 만든다.
     private val notes: Map<String, List<ReleaseSection>> get() = mapOf(
+        "3.6" to listOf(
+            ReleaseSection(
+                tr(R.string.rn_3_6_16),
+                items = listOf(tr(R.string.rn_3_6_17))
+            ),
+            ReleaseSection(
+                tr(R.string.rn_3_6_11),
+                items = listOf(tr(R.string.rn_3_6_12), tr(R.string.rn_3_6_13), tr(R.string.rn_3_6_14), tr(R.string.rn_3_6_15))
+            ),
+            ReleaseSection(
+                tr(R.string.rn_3_6_01),
+                items = listOf(tr(R.string.rn_3_6_02), tr(R.string.rn_3_6_03))
+            ),
+            ReleaseSection(
+                tr(R.string.rn_3_6_04),
+                items = listOf(tr(R.string.rn_3_6_05), tr(R.string.rn_3_6_06), tr(R.string.rn_3_6_07), tr(R.string.rn_3_6_08), tr(R.string.rn_3_6_09), tr(R.string.rn_3_6_10))
+            )
+        ),
         "3.5" to listOf(
             ReleaseSection(
                 tr(R.string.rn_3_5_01),

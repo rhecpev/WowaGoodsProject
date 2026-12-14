@@ -66,7 +66,7 @@ class BetrayCharaTest {
             db.version = 2
         }
         val migrated = Room.databaseBuilder(TestDb.context, BetrayDatabase::class.java, file.absolutePath)
-            .addMigrations(BetrayDatabase.MIGRATION_1_2, BetrayDatabase.MIGRATION_2_3, BetrayDatabase.MIGRATION_3_4, BetrayDatabase.MIGRATION_4_5)
+            .addMigrations(BetrayDatabase.MIGRATION_1_2, BetrayDatabase.MIGRATION_2_3, BetrayDatabase.MIGRATION_3_4, BetrayDatabase.MIGRATION_4_5, BetrayDatabase.MIGRATION_5_6, BetrayDatabase.MIGRATION_6_7, BetrayDatabase.MIGRATION_7_8, BetrayDatabase.MIGRATION_8_9)
             .allowMainThreadQueries()
             .build()
         try {

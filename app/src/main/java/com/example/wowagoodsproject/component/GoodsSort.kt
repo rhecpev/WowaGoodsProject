@@ -8,13 +8,19 @@ import com.example.wowagoodsproject.i18n.DataTr
 import java.text.CollationKey
 import java.text.Collator
 import java.util.Locale
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 /**
- * 여러 시리즈가 섞인 굿즈 목록(캐릭터 탭·검색 탭)의 순서.
- *  1. 선호 캐릭터 우선순위(굿즈에 나온 캐릭터 중 가장 앞선 선호 순서, 선호 캐릭터가 없으면 맨 뒤)
- *  2. 캐릭터 한 명인 굿즈가 여러 명인 굿즈보다 먼저
- *  3. 발매일 최신순
- *  4. 시리즈명 → 5. 캐릭터명 → 6. 카테고리 (앱 언어로 보이는 글자를 그 언어 규칙으로 비교)
+ * 명조 굿즈 목록의 순서(공식 탭 시리즈·캐릭터 탭·검색 탭·마이페이지·세트 구성품).
+ *  1차: 시리즈 날짜 최신순 → 같은 날짜면 시리즈명 (같은 시리즈 굿즈끼리 붙어 있게)
+ *  2차(시리즈 안):
+ *   1. 선호 캐릭터가 나온 굿즈가 먼저
+ *   2. 캐릭터 한 명인 굿즈가 여러 명인 굿즈보다 먼저
+ *      → 선호 단일 · 선호 여러 명 · 나머지 단일 · 나머지 여러 명
+ *   3. 선호 우선순위(굿즈에 나온 캐릭터 중 가장 앞선 선호 순서)
+ *   4. 캐릭터명 → 5. 카테고리 (앱 언어로 보이는 글자를 그 언어 규칙으로 비교)
+ * 시리즈 날짜는 [WuwaSeriesDates](시리즈에만 있는 날짜).
  *
  * 비교할 때마다 번역하지 않도록 굿즈마다 키를 한 번만 만든 뒤 정렬한다(8000개도 수십 ms).
  */
@@ -35,10 +41,11 @@ object GoodsSort {
         val category: CollationKey
     )
 
-    private val keyOrder = compareBy<Key<*>> { it.favorite }
-        .thenBy { it.multi }
-        .thenByDescending { it.date }
+    private val keyOrder = compareByDescending<Key<*>> { it.date }
         .thenBy { it.series }
+        .thenBy { it.favorite == Int.MAX_VALUE }
+        .thenBy { it.multi }
+        .thenBy { it.favorite }
         .thenBy { it.chara }
         .thenBy { it.category }
 
@@ -74,10 +81,43 @@ object GoodsSort {
     }
 
     fun official(list: List<GoodsEntity>, ranks: Map<String, Int>, collator: Collator = collator()): List<GoodsEntity> =
-        sort(list, ranks, collator, { it.goodsChara }, { it.goodsReleaseDate },
+        sort(list, ranks, collator, { it.goodsChara }, { WuwaSeriesDates.of(it) },
             { DataTr.series(it.goodsSeries, true) }, { DataTr.category(it.goodsCategory, true) })
 
+    /** 캐릭터 DB 를 따라 채워 둔 [WuwaCharaIcons] 의 선호 순서 */
+    fun ranksOf(icons: Map<String, CharaIconInfo>): Map<String, Int> =
+        icons.filterValues { it.favoriteOrder > 0 }.mapValues { it.value.favoriteOrder }
+
+    /** 공식·비공식이 섞인 명조 굿즈(구매예정 등) */
+    fun <T : GoodsItem> items(list: List<T>, ranks: Map<String, Int>, collator: Collator = collator()): List<T> =
+        sort(list, ranks, collator, { it.chara }, { WuwaSeriesDates.of(it) },
+            { DataTr.series(it.series, it is GoodsEntity) }, { DataTr.category(it.category, it is GoodsEntity) })
+
     fun fan(list: List<FanGoodsEntity>, ranks: Map<String, Int>, collator: Collator = collator()): List<FanGoodsEntity> =
-        sort(list, ranks, collator, { it.fanGoodsChara }, { it.fanGoodsReleaseDate },
+        sort(list, ranks, collator, { it.fanGoodsChara }, { WuwaSeriesDates.of(it) },
             { DataTr.series(it.fanGoodsSeries, false) }, { DataTr.category(it.fanGoodsCategory, false) })
+}
+
+/** 명조 굿즈 목록을 [GoodsSort] 순서로(선호 캐릭터·앱 언어가 바뀌면 다시 정렬) */
+@androidx.compose.runtime.Composable
+fun <T : GoodsItem> rememberWuwaSorted(list: List<T>): List<T> {
+    val icons = WuwaCharaIcons.map
+    val locales = androidx.compose.ui.platform.LocalConfiguration.current.locales
+    val seriesDates = WuwaSeriesDates.official to WuwaSeriesDates.fan
+    return androidx.compose.runtime.remember(list, icons, locales, seriesDates) { GoodsSort.items(list, GoodsSort.ranksOf(icons)) }
+}
+
+/**
+ * 시리즈 날짜(공식 시리즈 표·비공식 등록 시리즈). 굿즈 정렬·시리즈별 묶음 순서에 쓴다. MainScreen 이 DB 를 따라 채운다.
+ * 날짜는 시리즈에만 있다. 시리즈 날짜가 없으면 빈 값(맨 뒤)으로 둔다.
+ */
+object WuwaSeriesDates {
+    var official by androidx.compose.runtime.mutableStateOf<Map<String, String>>(emptyMap())
+    var fan by androidx.compose.runtime.mutableStateOf<Map<String, String>>(emptyMap())
+
+    fun of(g: GoodsItem): String = when (g) {
+        is GoodsEntity -> official[g.goodsSeries.trim()].orEmpty()
+        is FanGoodsEntity -> fan[g.fanGoodsSeries.trim()].orEmpty()
+        else -> ""
+    }
 }

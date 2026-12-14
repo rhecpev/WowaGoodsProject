@@ -25,9 +25,43 @@ interface GoodsItem {
     /** 보유/구매예정 수량. 기본 1개. */
     val quantity: Int
 
-    /** 구매예정 굿즈의 배송 시작일. "yyyy-MM-dd", 배송 전이면 빈 문자열. */
+    /** 구매예정 굿즈의 배송 시작일. "yyyy-MM-dd", 배송 전이면 빈 문자열. 추가 구매 중인 보유 굿즈도 쓴다. */
     val shippingDate: String
+
+    /**
+     * 추가 구매(3.6): 이미 보유한 굿즈를 더 사기로 한 수량. 0 이면 추가 구매 없음.
+     * 0 보다 크면 그 굿즈는 보유인 채로 구매예정 목록·달력·알림에도 나오고, 구매 정보 칸(구입처·구매일·수령일·배송)은 추가분 것이다.
+     * 받으면 보유 수량에 더해지고 0 으로 돌아간다.
+     */
+    val extraQuantity: Int get() = 0
+
+    /**
+     * 고른 언어로 미리 넣어 둔 표시·검색용 값(공식 굿즈만, DB 11). 데이터 업데이트·언어 변경 때
+     * 데이터 저장소의 굿즈 번역(i18n/goods_<언어>.json)에서 채운다. 비어 있으면(한국어, 아직 못 받음) 원래 값을 보여 준다.
+     * 원래 칸(category·memo·price)은 한글 이름표로 남아 세트 판정·필터·변경 감지·백업에 쓰인다.
+     */
+    val categoryTr: String get() = ""
+    val memoTr: String get() = ""
+    val priceTr: String get() = ""
+
+    /**
+     * 위시(찜) 표시(3.6). 상태와 따로 켜고 끄는 하트라 보유·구매예정 굿즈에도 남아 있을 수 있다.
+     * 위시 모아 보기·위시 필터는 이 값만 본다.
+     */
+    val isWish: Boolean get() = false
+
+    /**
+     * 수집 안 함 표시(3.6). 미보유 굿즈에만 켤 수 있고, 상태가 미보유에서 바뀌면 풀린다([withStatus] 들).
+     * 켜져 있으면 수집률의 분모·분자에서 빠지고 목록에서 흐리게 보인다. 위시와 함께 켜지지 않는다.
+     */
+    val isExcluded: Boolean get() = false
 }
+
+/** 보유 중이면서 추가로 살 예정인 굿즈 */
+val GoodsItem.hasExtraPurchase: Boolean get() = status == GoodsStatus.GOTTEN && extraQuantity > 0
+
+/** 구매예정 목록·달력·알림에 나올 굿즈: 구매예정이거나 추가 구매 중인 보유 굿즈 */
+val GoodsItem.isPendingPurchase: Boolean get() = status == GoodsStatus.PENDING || hasExtraPurchase
 
 /** 구매예정 굿즈에 적어 두는 구매 정보 묶음. 빈 문자열은 '미정'이다. */
 data class PurchaseInfo(
@@ -39,15 +73,45 @@ data class PurchaseInfo(
 val GoodsItem.purchaseInfo
     get() = PurchaseInfo(purchaseStore = purchaseStore, purchaseDate = purchaseDate, receiveDate = receiveDate)
 
+/** 굿즈 한 개에 적을 수 있는 가장 큰 수량(보유·구매예정·추가 구매) */
+const val MAX_GOODS_QUANTITY = 99
+
 const val CATEGORY_SET = "세트"
 const val CATEGORY_COMPONENT = "구성품"
 
+/**
+ * 굿즈 상태: 미보유 · 구매예정 · 보유.
+ * 위시·수집 안 함은 상태가 아니라 따로 둔 표시다([GoodsItem.isWish]·[GoodsItem.isExcluded]).
+ */
 enum class GoodsStatus { GOTTEN, NOT_GOTTEN, PENDING }
+
+/** 3.6 개발 중 잠깐 수집 안 함을 상태 값으로 적던 때의 문자열. DB 이전·백업 불러오기에서 '미보유 + 수집 안 함 표시'로 바꿔 읽는다. */
+const val LEGACY_EXCLUDED_STATUS = "EXCLUDED"
+
+/**
+ * 3.6 개발 중 잠깐 위시를 상태 값으로 적던 때의 문자열. DB 이전·백업 불러오기에서 '미보유 + 위시 표시'로 바꿔 읽고,
+ * 예전 '변경된 굿즈' 기록을 보여 줄 때만 쓴다.
+ */
+const val LEGACY_WISH_STATUS = "WISH"
+
+/**
+ * '변경된 굿즈' 기록에 남길 상태 문자열. 위시만 켜 둔 미보유 굿즈는 [LEGACY_WISH_STATUS] 로 적어
+ * 기록 화면에 '위시'로 보이고, 되살릴 때 위시 표시를 다시 켠다.
+ */
+fun recordStatusOf(status: String, isWish: Boolean): String =
+    if (isWish && goodsStatusOf(status) == GoodsStatus.NOT_GOTTEN) LEGACY_WISH_STATUS else status
+
+/** 수집 대상인지(수집 안 함이 아니면). 수집률은 이것만 센다. */
+val GoodsItem.isCollected: Boolean get() = !isExcluded
+
+/** 목록·배지에 보일 상태: 수집 안 함이면 [GottenStatus.EXCLUDED](흐리게), 아니면 상태 그대로 */
+fun GoodsItem.displayStatus(): GottenStatus = if (isExcluded) GottenStatus.EXCLUDED else status.asGottenStatus()
 
 /** DB·백업에 적힌 상태 문자열을 읽는다. 모르는 값이면 앱이 꺼지지 않게 미보유로 본다. */
 fun goodsStatusOf(name: String?): GoodsStatus =
     GoodsStatus.entries.firstOrNull { it.name == name } ?: GoodsStatus.NOT_GOTTEN
-enum class GottenStatus { GOTTEN, NOT_GOTTEN, PARTIAL, PENDING }
+/** 화면에 보일 상태(배지·색). PARTIAL(세트 일부 보유)·EXCLUDED(수집 안 함 표시)는 보이기 위한 값이다. */
+enum class GottenStatus { GOTTEN, NOT_GOTTEN, PARTIAL, PENDING, EXCLUDED }
 
 /** 한글 등 비 ASCII 문자가 섞인 이미지 URL을 Coil이 읽을 수 있게 인코딩한다. */
 fun encodeGoodsImagePath(imgPath: String): String {

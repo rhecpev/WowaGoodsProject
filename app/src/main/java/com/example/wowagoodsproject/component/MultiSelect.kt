@@ -100,10 +100,8 @@ fun BulkStatusBar(
     }
 
     val statusButtons = listOf(
-        GoodsStatus.GOTTEN to tr(R.string.common_status_gotten),
-        GoodsStatus.NOT_GOTTEN to tr(R.string.common_status_none),
-        GoodsStatus.PENDING to tr(R.string.common_status_pending)
-    )
+        GoodsStatus.GOTTEN, GoodsStatus.NOT_GOTTEN, GoodsStatus.PENDING
+    ).map { it to statusLabel(it) }
     val onStatusClick: (GoodsStatus) -> Unit = { status ->
         if (status == GoodsStatus.PENDING) showPurchaseDialog = true else onApply(status, null)
     }
@@ -215,7 +213,9 @@ internal fun LineActionButton(
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = color,
-            maxLines = 1
+            // 한 줄에 다섯 칸이 들어가므로 긴 이름(영어 'Not collecting' 등)은 두 줄로
+            maxLines = 2,
+            textAlign = TextAlign.Center
         )
     }
 }
