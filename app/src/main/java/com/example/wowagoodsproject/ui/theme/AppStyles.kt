@@ -9,8 +9,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 object AppStyles {
-    /** 구매 정보·변경점처럼 안내하는 팝업만 모서리를 살짝 둥글게(나머지 팝업은 각지게) */
-    val noticeDialogShape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
 
     /**
      * 화면 맨 위 헤더(TopBar·홈 머리 줄) 아래 구분선 색. 본문 구분선(outlineVariant)보다 진하게.
@@ -27,12 +25,12 @@ object AppStyles {
         }
 
     // 색상 - 보유/미보유만 고정색
-    val colorGotten = Color(0xFF4CAF50)
-    val colorNotGotten = Color(0xFFF44336)
+    val colorGotten = Color(0xFF5D9E60) // 초록(채도 낮춤)
+    val colorNotGotten = Color(0xFFD36057) // 빨강(채도 낮춤)
     val colorPartialGotten = Color(0xFFFF9800)
-    val colorPending = Color(0xFF2196F3) // 파란색
+    val colorPending = Color(0xFF4692CE) // 파랑(채도 낮춤)
     val colorWish = Color(0xFFE91E63) // 분홍(위시)
-    val colorExcluded = Color(0xFF9E9E9E) // 회색(수집 안 함)
+    val colorExcluded = Color(0xFF9E9E9E) // 회색(수집제외)
     val colorFavorite = Color(0xFFE5484D) // 선호 캐릭터 하트
 
     // 텍스트 스타일

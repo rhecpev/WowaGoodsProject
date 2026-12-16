@@ -174,7 +174,7 @@ fun assignDistinctColors(
  */
 fun charaCollection(officialGoods: List<GoodsItem>): Map<String, Pair<Int, Int>> {
     val map = mutableMapOf<String, Pair<Int, Int>>()
-    // 수집 안 함은 수집률의 분모에서도 뺀다.
+    // 수집제외는 수집률의 분모에서도 뺀다.
     officialGoods.filter { it.category != CATEGORY_SET && it.isCollected }.forEach { g ->
         g.chara.split(",").map { it.trim() }.filter { it.isNotEmpty() }.forEach { name ->
             val (gotten, total) = map[name] ?: (0 to 0)
@@ -184,7 +184,7 @@ fun charaCollection(officialGoods: List<GoodsItem>): Map<String, Pair<Int, Int>>
     return map
 }
 
-/** 캐릭터별 구매예정(아직 보유하지 않은) 공식 굿즈 수. [charaCollection] 과 같은 기준(세트·수집 안 함 제외). */
+/** 캐릭터별 구매예정(아직 보유하지 않은) 공식 굿즈 수. [charaCollection] 과 같은 기준(세트·수집제외 제외). */
 fun charaPending(officialGoods: List<GoodsItem>): Map<String, Int> {
     val map = mutableMapOf<String, Int>()
     officialGoods.filter { it.category != CATEGORY_SET && it.isCollected && it.status == GoodsStatus.PENDING }.forEach { g ->

@@ -25,7 +25,7 @@ update_image_changed | 이미지가 변경되었습니다 | Image changed | 画�
 update_label_image_changed | %1$s 굿즈의 이미지가 변경되었습니다 | Image of this %1$s item changed | %1$sグッズの画像が変更されました | %1$s周边的图片已变更
 update_label_status_kept | %1$s 상태는 그대로 유지됩니다 | Status stays %1$s | %1$sの状態はそのままです | 状态保持为%1$s
 update_change_line | %1$s: %2$s → %3$s | %1$s: %2$s → %3$s | %1$s: %2$s → %3$s | %1$s：%2$s → %3$s
-update_status_pending | 구매 예정 | planned | 購入予定 | 待购
+update_status_pending | 보유예정 | planned | 購入予定 | 待购
 update_status_gotten | 보유 중 | owned | 所持中 | 已拥有
 update_status_wish | 위시 | wishlisted | ほしい | 想要
 update_label_removed | %1$s 굿즈가 원본 데이터에서 삭제되었습니다 | This %1$s item was removed from the source data | %1$sグッズが元データから削除されました | %1$s周边已从原始数据中删除
@@ -101,9 +101,9 @@ notif_tag_new | [신규]  | [New]  | [新着]  | [新增]
 notif_tag_changed | [변경]  | [Changed]  | [変更]  | [变更]
 notif_more | 외 %1$d개 | +%1$d more | ほか%1$d件 | 另外%1$d个
 notif_news_channel | 소식 알림 | News alerts | お知らせ通知 | 资讯通知
-notif_news_channel_desc | 선호 캐릭터 신규 굿즈나 보유·구매예정 굿즈의 변경이 소식에 추가되면 알려 줍니다 | Notifies you about new goods for favorite characters or changes to owned/planned goods | お気に入りキャラの新着グッズや、所持・購入予定グッズの変更をお知らせします | 收藏角色有新周边，或已拥有/待购周边有变更时通知你
-notif_pending_channel | 구매예정 굿즈 알림 | Planned goods alerts | 購入予定グッズの通知 | 待购周边提醒
-notif_pending_channel_desc | 수령예정일이 지났거나 배송 시작 후 일주일이 지났는데 아직 구매예정인 굿즈를 알려 줍니다 | Reminds you of planned goods past their expected arrival date or a week after shipping | 受取予定日を過ぎたか、発送から1週間たってもまだ購入予定のグッズをお知らせします | 提醒你已过预计收货日，或发货一周后仍为待购的周边
+notif_news_channel_desc | 선호 캐릭터 신규 굿즈나 보유·보유예정 굿즈의 변경이 소식에 추가되면 알려 줍니다 | Notifies you about new goods for favorite characters or changes to owned/planned goods | お気に入りキャラの新着グッズや、所持・購入予定グッズの変更をお知らせします | 收藏角色有新周边，或已拥有/待购周边有变更时通知你
+notif_pending_channel | 보유예정 굿즈 알림 | Planned goods alerts | 購入予定グッズの通知 | 待购周边提醒
+notif_pending_channel_desc | 수령예정일이 지났거나 배송 시작 후 일주일이 지났는데 아직 보유예정인 굿즈를 알려 줍니다 | Reminds you of planned goods past their expected arrival date or a week after shipping | 受取予定日を過ぎたか、発送から1週間たってもまだ購入予定のグッズをお知らせします | 提醒你已过预计收货日，或发货一周后仍为待购的周边
 notif_pending_overdue | %1$s 굿즈가 수령예정일을 지났습니다. | %1$s is past its expected arrival date. | %1$sが受取予定日を過ぎました。 | %1$s 已过预计收货日。
 notif_pending_receive | 수령예정일 %1$s | Expected %1$s | 受取予定日 %1$s | 预计收货 %1$s
 notif_pending_week | %1$s 굿즈가 배송 시작 후 일주일이 지났습니다. | It's been a week since %1$s shipped. | %1$sの発送から1週間たちました。 | %1$s 发货已超过一周。

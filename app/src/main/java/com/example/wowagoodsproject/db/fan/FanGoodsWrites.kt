@@ -45,7 +45,8 @@ suspend fun FanGoodsDao.modify(
     App.fanDatabase.withTransaction {
         val fresh = (if (purchaseId == null) getById(id) else pendingOrder(purchaseId)?.takeIf { it.fanGoodsId == id })
             ?: return@withTransaction null
-        val updated = change(fresh)
+        // 보유가 되면 위시는 꺼진다(보유와 위시는 함께 켜질 수 없다)
+        val updated = change(fresh).let { if (it.status == GoodsStatus.GOTTEN && it.fanGoodsIsWish) it.copy(fanGoodsIsWish = false) else it }
         if (updated != fresh) {
             val receive = updated.status == GoodsStatus.GOTTEN && (fresh.status == GoodsStatus.PENDING || receiveExtra)
             update(updated, receive)
@@ -161,12 +162,12 @@ suspend fun FanGoodsDao.cancelExtra(id: Int) {
     modify(id) { if (it.fanGoodsExtraQuantity <= 0) it else it.copy(fanGoodsExtraQuantity = 0, fanGoodsShippingDate = "") }
 }
 
-/** 위시 표시를 켜거나 끈다(상태·수량·구매 정보는 그대로). 켜면 수집 안 함은 풀린다. */
+/** 위시 표시를 켜거나 끈다(상태·수량·구매 정보는 그대로). 켜면 수집제외는 풀린다. 보유 굿즈에는 켤 수 없다. */
 suspend fun FanGoodsDao.setWish(id: Int, on: Boolean) {
-    modify(id) { it.copy(fanGoodsIsWish = on, fanGoodsIsExcluded = it.fanGoodsIsExcluded && !on) }
+    modify(id) { if (on && it.status == GoodsStatus.GOTTEN) it else it.copy(fanGoodsIsWish = on, fanGoodsIsExcluded = it.fanGoodsIsExcluded && !on) }
 }
 
-/** 수집 안 함 표시를 켜거나 끈다. 미보유 굿즈에만 켤 수 있고(아니면 그대로), 켜면 위시는 꺼진다. */
+/** 수집제외 표시를 켜거나 끈다. 미보유 굿즈에만 켤 수 있고(아니면 그대로), 켜면 위시는 꺼진다. */
 suspend fun FanGoodsDao.setExcluded(id: Int, on: Boolean) {
     modify(id) {
         if (on && it.status != GoodsStatus.NOT_GOTTEN) it

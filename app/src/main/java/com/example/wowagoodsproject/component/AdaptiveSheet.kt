@@ -23,7 +23,6 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -181,7 +180,7 @@ fun SidePaneHost(state: SidePaneState, modifier: Modifier = Modifier) {
         CompositionLocalProvider(LocalInSidePane provides true) {
             shown.forEach { entry ->
                 key(entry.id) {
-                    Surface(shape = RectangleShape, color = entry.color.value, modifier = Modifier.fillMaxSize()) {
+                    Surface(shape = PanelShape, border = cardBorder(), color = entry.color.value, modifier = Modifier.fillMaxSize()) {
                         Column(modifier = Modifier.fillMaxSize().padding(top = if (entry.closeButton.value) 0.dp else 12.dp)) {
                             if (entry.closeButton.value) PaneCloseRow(entry.onDismiss.value)
                             entry.content.value(this)
@@ -227,7 +226,7 @@ fun MiddlePane(onDismiss: () -> Unit, content: @Composable () -> Unit): Boolean 
 fun MiddlePaneHost(state: SidePaneState, modifier: Modifier = Modifier) {
     val top = state.middle.lastOrNull() ?: return
     key(top.id) {
-        Surface(shape = RectangleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = modifier) {
+        Surface(shape = PanelShape, border = cardBorder(), color = MaterialTheme.colorScheme.background, modifier = modifier) {
             CompositionLocalProvider(LocalInSidePane provides true) { top.content.value() }
         }
     }
@@ -236,7 +235,7 @@ fun MiddlePaneHost(state: SidePaneState, modifier: Modifier = Modifier) {
 @Composable
 private fun PaneCloseRow(onDismiss: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = tr(R.string.common_close)) }
+        IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, tint = MaterialTheme.colorScheme.primary, contentDescription = tr(R.string.common_close)) }
     }
 }
 
@@ -246,7 +245,7 @@ fun AdaptiveSheet(
     onDismiss: () -> Unit,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     dragHandle: (@Composable () -> Unit)? = { BottomSheetDefaults.DragHandle() },
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    containerColor: Color = MaterialTheme.colorScheme.background,
     /** 닫기(×)를 둘지: 오른쪽 패널은 맨 위 줄에, 아래 시트는 손잡이 줄 오른쪽 끝에. 내용에 제목·닫기가 따로 없는 창(굿즈 상세)이 켠다 */
     panelCloseButton: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
@@ -260,7 +259,7 @@ fun AdaptiveSheet(
                 IconButton(
                     onClick = { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } },
                     modifier = Modifier.align(Alignment.CenterEnd).padding(end = 4.dp)
-                ) { Icon(Icons.Default.Close, contentDescription = tr(R.string.common_close)) }
+                ) { Icon(Icons.Default.Close, tint = MaterialTheme.colorScheme.primary, contentDescription = tr(R.string.common_close)) }
             }
         }) else dragHandle
         ModalBottomSheet(
@@ -274,8 +273,8 @@ fun AdaptiveSheet(
             modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
             contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom) },
             dragHandle = handle,
-            // 앱 전체에서 둥근 박스를 걷어내는 흐름에 맞춰 시트 위 모서리도 각지게 둔다.
-            shape = RectangleShape,
+
+            shape = SheetShape,
             containerColor = containerColor
         ) {
             // 시트는 앱 화면과 다른 창이라 앱 화면의 되돌리기 스낵바가 가려진다. 시트 아래쪽에 겹쳐 띄운다.
@@ -329,7 +328,7 @@ private fun OverlayPanel(
                 enter = slideInHorizontally(tween(220)) { it } + fadeIn(tween(220)),
                 modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(0.5f)
             ) {
-                Surface(shape = RectangleShape, color = containerColor, modifier = Modifier.fillMaxSize()) {
+                Surface(shape = PanelShape, border = cardBorder(), color = containerColor, modifier = Modifier.fillMaxSize()) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()

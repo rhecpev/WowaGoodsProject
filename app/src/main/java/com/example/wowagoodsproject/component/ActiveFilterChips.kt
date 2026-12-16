@@ -38,6 +38,7 @@ fun ActiveFilterChips(
     ) {
         filters.forEach { filter ->
             InputChip(
+                shape = ButtonShape,
                 selected = true,
                 onClick = filter.onRemove,
                 label = { Text(DataTr.any(filter.label), maxLines = 1) },

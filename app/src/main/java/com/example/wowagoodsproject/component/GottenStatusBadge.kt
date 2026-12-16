@@ -43,14 +43,14 @@ fun GottenStatusBadge(
     val label = if (showQuantity) "$text ×$quantity" else text
     val style = AppStyles.textCardSmall.copy(fontWeight = FontWeight.Bold)
     if (filled) {
-        // 사진 위: 글자만 두면 안 읽히므로 각진 상태 색 띠에 흰 글자.
+
         Text(
             text = label,
             style = style,
             color = Color.White,
             maxLines = 1,
             modifier = modifier
-                .background(color.copy(alpha = 0.9f))
+                .background(androidx.compose.ui.graphics.lerp(color, Color.Black, 0.30f), androidx.compose.foundation.shape.CircleShape)
                 .padding(horizontal = 6.dp, vertical = 2.dp)
         )
     } else {
@@ -59,7 +59,7 @@ fun GottenStatusBadge(
             Box(
                 modifier = Modifier
                     .size(width = 3.dp, height = 12.dp)
-                    .background(color)
+                    .background(color, androidx.compose.foundation.shape.CircleShape)
             )
             Spacer(modifier = Modifier.width(5.dp))
             Text(text = label, style = style, color = color, maxLines = 1)

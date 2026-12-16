@@ -87,10 +87,14 @@ fun exportDoneMessage(written: ExportPreview): String {
         // 명조 파일이 들어 있으면(공식 굿즈 데이터 줄이 있으면) 명조 항목을 적는다.
         if (written.officialTotal > 0 || written.fanTotal > 0 || written.favorites.isNotEmpty()) {
             add(tr(R.string.backup_official_owned_pending, written.officialGotten, written.officialPending))
+            add("${tr(R.string.common_status_wish)} ${written.officialWish + written.fanWish} · ${tr(R.string.common_status_excluded)} ${written.officialExcluded + written.fanExcluded}")
             add(tr(R.string.backup_unofficial_n, written.fanTotal))
             add(tr(R.string.backup_favs_n, written.favorites.size))
         }
-        if (written.betrayGenres > 0) add(tr(R.string.backup_betray_genres_goods, written.betrayGenres, written.betrayGoods))
+        if (written.betrayGenres > 0) {
+            add(tr(R.string.backup_betray_genres_goods, written.betrayGenres, written.betrayGoods))
+            add("${tr(R.string.common_status_wish)} ${written.betrayWish} · ${tr(R.string.common_status_excluded)} ${written.betrayExcluded}")
+        }
         if (written.photoCount > 0) add(tr(R.string.backup_photos_n, written.photoCount))
     }
     return tr(R.string.backup_export_done, parts.joinToString(", "))

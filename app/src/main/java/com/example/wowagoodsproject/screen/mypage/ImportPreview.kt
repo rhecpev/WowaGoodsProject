@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.component.softCard
+import com.example.wowagoodsproject.component.CardRadius
+
 import com.example.wowagoodsproject.db.official.wantedPurchase
 import com.example.wowagoodsproject.db.fan.wantedPurchase
 
@@ -24,7 +27,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -66,6 +68,8 @@ data class ImportSection(
     val now: String,
     val file: String,
     val changed: Boolean,
+    /** 요약 표(이름 | Before | ±수치 | After). 비어 있으면 [now]·[file] 글을 두 칸으로 보여 준다. */
+    val metrics: List<SummaryMetric> = emptyList(),
     val details: List<String> = emptyList(),
     /** Before / After 표: 공식은 보유, 2차창작은 굿즈 수 */
     val rows: List<DiffRow> = emptyList(),
@@ -85,7 +89,13 @@ data class ReportChara(val name: String, val avatar: String, val official: Int, 
 data class ImportReport(
     val officialGotten: Int = 0,
     val officialPending: Int = 0,
+    val officialWish: Int = 0,
+    val officialExcluded: Int = 0,
     val fanTotal: Int = 0,
+    val fanWish: Int = 0,
+    val fanExcluded: Int = 0,
+    val betrayWish: Int = 0,
+    val betrayExcluded: Int = 0,
     val fanSeries: Int = 0,
     val photos: Int = 0,
     /** 선호 우선순위 순 */
@@ -296,8 +306,20 @@ object ImportPreviewer {
                 rows = diffRows(count(GoodsStatus.GOTTEN) { nowById[it] }, count(GoodsStatus.GOTTEN) { after[it] }, avatarOf),
                 pendingRows = diffRows(count(GoodsStatus.PENDING) { nowById[it] }, count(GoodsStatus.PENDING) { after[it] }, avatarOf),
                 part = ImportPart.OFFICIAL,
-                now = summary { nowById[it] ?: GoodsStatus.NOT_GOTTEN },
-                file = summary { after[it] ?: GoodsStatus.NOT_GOTTEN },
+                now = summary { nowById[it] ?: GoodsStatus.NOT_GOTTEN } +
+                    " · ${tr(R.string.common_status_wish)} ${current.count { it.isWish }} · ${tr(R.string.common_status_excluded)} ${current.count { it.isExcluded }}",
+                file = summary { after[it] ?: GoodsStatus.NOT_GOTTEN } +
+                    " · ${tr(R.string.common_status_wish)} ${backups.count { it.restoredWish }} · ${tr(R.string.common_status_excluded)} ${backups.count { it.restoredExcluded }}",
+                metrics = run {
+                    val nowStatus = current.map { nowById[it.goodsUid] ?: GoodsStatus.NOT_GOTTEN }
+                    val fileStatus = current.map { after[it.goodsUid] ?: GoodsStatus.NOT_GOTTEN }
+                    listOf(
+                        SummaryMetric(tr(R.string.common_status_gotten), nowStatus.count { it == GoodsStatus.GOTTEN }, fileStatus.count { it == GoodsStatus.GOTTEN }),
+                        SummaryMetric(tr(R.string.common_status_pending), nowStatus.count { it == GoodsStatus.PENDING }, fileStatus.count { it == GoodsStatus.PENDING }),
+                        SummaryMetric(tr(R.string.common_status_wish), current.count { it.isWish }, backups.count { it.restoredWish }),
+                        SummaryMetric(tr(R.string.common_status_excluded), current.count { it.isExcluded }, backups.count { it.restoredExcluded })
+                    )
+                },
                 changed = changedCount > 0,
                 details = listOfNotNull(
                     if (changedCount > 0) tr(R.string.import_changed_n, changedCount) else tr(R.string.import_no_changes),
@@ -332,7 +354,15 @@ object ImportPreviewer {
             // 굿즈 하나하나의 바뀜은 굿즈 확인 단계('바뀌는 굿즈')에서 보인다
             sections += ImportSection(
                 rows = diffRows(countByChara(current) { it.fanGoodsChara }, countByChara(fileEntities) { it.fanGoodsChara }, avatarOf),
-                part = ImportPart.FAN, now = tr(R.string.common_count, current.size), file = tr(R.string.common_count, backups.size), changed = added + removed > 0 || detailsChanged,
+                part = ImportPart.FAN,
+                now = "${tr(R.string.common_count, current.size)} · ${tr(R.string.common_status_wish)} ${current.count { it.isWish }} · ${tr(R.string.common_status_excluded)} ${current.count { it.isExcluded }}",
+                file = "${tr(R.string.common_count, backups.size)} · ${tr(R.string.common_status_wish)} ${fileEntities.count { it.isWish }} · ${tr(R.string.common_status_excluded)} ${fileEntities.count { it.isExcluded }}",
+                metrics = listOf(
+                    SummaryMetric(tr(R.string.common_goods), current.size, backups.size),
+                    SummaryMetric(tr(R.string.common_status_wish), current.count { it.isWish }, fileEntities.count { it.isWish }),
+                    SummaryMetric(tr(R.string.common_status_excluded), current.count { it.isExcluded }, fileEntities.count { it.isExcluded })
+                ),
+                changed = added + removed > 0 || detailsChanged,
                 details = if (added + removed == 0 && !detailsChanged) listOf(tr(R.string.import_same))
                 else listOfNotNull(
                     tr(R.string.import_fan_replaced),
@@ -351,6 +381,7 @@ object ImportPreviewer {
             val fileNames = backups.mapNotNull { it.seriesNm?.trim()?.takeIf { n -> n.isNotEmpty() } }.toSet()
             sections += ImportSection(
                 ImportPart.FAN_SERIES, now = tr(R.string.common_count, nowNames.size), file = tr(R.string.common_count, fileNames.size), changed = now != file,
+                metrics = listOf(SummaryMetric(tr(R.string.common_series), nowNames.size, fileNames.size)),
                 details = if (now == file) listOf(tr(R.string.import_same)) else listOfNotNull(
                     (fileNames - nowNames).takeIf { it.isNotEmpty() }?.let { tr(R.string.import_added_list, it.joinToString(", ")) },
                     (nowNames - fileNames).takeIf { it.isNotEmpty() }?.let { tr(R.string.import_removed_list, it.joinToString(", ")) },
@@ -367,6 +398,7 @@ object ImportPreviewer {
             sections += ImportSection(
                 favRows = favRows(now, file, App.charaDatabase.charaDao().getAll().map { it.charaNm }, avatarOf),
                 part = ImportPart.FAVORITES, now = tr(R.string.common_n_people, now.size), file = tr(R.string.common_n_people, file.size), changed = now != file,
+                metrics = listOf(SummaryMetric(tr(R.string.common_favorite_chara), now.size, file.size)),
                 details = if (now == file) listOf(now.joinToString(com.example.wowagoodsproject.i18n.DataTr.CHARA_SEPARATOR) { DataTr.chara(it) }.ifEmpty { tr(R.string.common_none) })
                 else listOf(tr(R.string.import_now_list, now.joinToString(com.example.wowagoodsproject.i18n.DataTr.CHARA_SEPARATOR) { DataTr.chara(it) }.ifEmpty { tr(R.string.common_none) }), tr(R.string.import_file_list, file.joinToString(com.example.wowagoodsproject.i18n.DataTr.CHARA_SEPARATOR) { DataTr.chara(it) }.ifEmpty { tr(R.string.common_none) }))
             )
@@ -412,7 +444,13 @@ object ImportPreviewer {
         return ImportReport(
             officialGotten = official.count { it.restoredStatus == GoodsStatus.GOTTEN },
             officialPending = official.count { it.restoredStatus == GoodsStatus.PENDING },
+            officialWish = official.count { it.restoredWish },
+            officialExcluded = official.count { it.restoredExcluded },
             fanTotal = fan.size,
+            fanWish = fan.count { it.shownEntity("").isWish },
+            fanExcluded = fan.count { it.shownEntity("").isExcluded },
+            betrayWish = betray?.goods.orEmpty().filterNotNull().count { it.shownEntity("").isWish },
+            betrayExcluded = betray?.goods.orEmpty().filterNotNull().count { it.shownEntity("").isExcluded },
             fanSeries = fanSeries,
             photos = photos,
             favorites = favoriteNames.map { chara(it) },
@@ -507,6 +545,7 @@ object ImportPreviewer {
                 official = true, series = g.goodsSeries, chara = g.goodsChara, category = g.goodsCategory,
                 price = g.goodsPrice, memo = b.goodsMemo.orEmpty(), status = b.restoredStatus,
                 quantity = afterQty, img = g.imgPath,
+                wish = b.restoredWish, excluded = b.restoredExcluded,
                 change = if (changed) before to b.restoredStatus else null,
                 beforeQuantity = beforeQty
             )
@@ -529,7 +568,7 @@ object ImportPreviewer {
             ReviewGoods(
                 official = false, series = e.fanGoodsSeries, chara = e.fanGoodsChara, category = e.fanGoodsCategory,
                 price = e.fanGoodsPrice, memo = e.fanGoodsMemo, status = e.status, quantity = e.quantity,
-                img = previewPath(f.fanGoodsImgPath)
+                img = previewPath(f.fanGoodsImgPath), wish = e.isWish, excluded = e.isExcluded
             ) to fanKey(e.fanGoodsSeries, e.fanGoodsChara, e.fanGoodsCategory, e.fanGoodsPrice, e.fanGoodsMemo, f.fanGoodsImgPath.orEmpty())
         }
         // 파일에 비공식 목록이 없으면 지금 비공식 굿즈는 그대로라 비교하지 않는다.
@@ -654,10 +693,15 @@ object ImportPreviewer {
             }
         }
         details.add(0, if (partial) tr(R.string.import_betray_partial) else tr(R.string.import_betray_all))
+        val fileGoodsCount = fileGoods.filterKeys { k -> fileGenres.any { it.genreId == k } }.values.sumOf { it.size }
         return ImportSection(
             ImportPart.BETRAY,
             now = tr(R.string.import_genres_goods, localGenres.size, localGoods.values.sumOf { it.size }),
-            file = tr(R.string.import_genres_goods, fileGenres.size, fileGoods.filterKeys { k -> fileGenres.any { it.genreId == k } }.values.sumOf { it.size }),
+            file = tr(R.string.import_genres_goods, fileGenres.size, fileGoodsCount),
+            metrics = listOf(
+                SummaryMetric(tr(R.string.common_genre), localGenres.size, fileGenres.size),
+                SummaryMetric(tr(R.string.common_goods), localGoods.values.sumOf { it.size }, fileGoodsCount)
+            ),
             changed = changed,
             details = details,
             genres = genreDiffs
@@ -825,8 +869,8 @@ fun ImportPreviewSheet(
                             }
                             item(key = "s_${sec.part}") {
                                 Column(modifier = Modifier.padding(bottom = 4.dp)) {
-                                    // 지금 / 파일 요약을 Before / After 두 칸으로(한 줄이면 글자가 잘린다)
-                                    SummaryBeforeAfter(sec.now, sec.file)
+                                    // 지금 / 파일 요약은 아래 캐릭터 표와 같은 Before / After 표로(한 줄로 이으면 글자가 잘린다)
+                                    if (sec.metrics.isNotEmpty()) SummaryTable(sec.metrics) else SummaryBeforeAfter(sec.now, sec.file)
                                     Spacer(modifier = Modifier.height(4.dp))
                                     // 표로 보이는 내용은 글 설명에서 뺀다(선호 캐릭터 이름 목록, 배신 굿즈 장르별 줄).
                                     // 설명글은 빼고, 불러와도 들어가지 않는 굿즈가 있다는 경고만 남긴다.
@@ -959,7 +1003,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.importReport(
         val tiles = listOfNotNull(
             if (r.officialGotten + r.officialPending > 0) Triple(tr(R.string.tile_official_gotten), "${r.officialGotten}", ImportPart.OFFICIAL) else null,
             if (r.officialPending > 0) Triple(tr(R.string.tile_official_pending), "${r.officialPending}", ImportPart.OFFICIAL) else null,
+            if (ImportPart.OFFICIAL in available) Triple("${tr(R.string.export_official_goods)} ${tr(R.string.common_status_wish)}", "${r.officialWish}", ImportPart.OFFICIAL) else null,
+            if (ImportPart.OFFICIAL in available) Triple("${tr(R.string.export_official_goods)} ${tr(R.string.common_status_excluded)}", "${r.officialExcluded}", ImportPart.OFFICIAL) else null,
             if (r.fanTotal > 0) Triple(tr(R.string.common_unofficial), "${r.fanTotal}", ImportPart.FAN) else null,
+            if (ImportPart.FAN in available) Triple("${tr(R.string.common_unofficial)} ${tr(R.string.common_status_wish)}", "${r.fanWish}", ImportPart.FAN) else null,
+            if (ImportPart.FAN in available) Triple("${tr(R.string.common_unofficial)} ${tr(R.string.common_status_excluded)}", "${r.fanExcluded}", ImportPart.FAN) else null,
+            if (ImportPart.BETRAY in available) Triple("${tr(R.string.common_betray_goods)} ${tr(R.string.common_status_wish)}", "${r.betrayWish}", ImportPart.BETRAY) else null,
+            if (ImportPart.BETRAY in available) Triple("${tr(R.string.common_betray_goods)} ${tr(R.string.common_status_excluded)}", "${r.betrayExcluded}", ImportPart.BETRAY) else null,
             if (r.favorites.isNotEmpty()) Triple(tr(R.string.common_favorite_chara), tr(R.string.common_n_people, r.favorites.size), ImportPart.FAVORITES) else null,
             if (r.betrayGenres.isNotEmpty()) Triple(tr(R.string.tile_betray_genres), "${r.betrayGenres.size}", ImportPart.BETRAY) else null,
             if (r.photos > 0) Triple(tr(R.string.common_photo), tr(R.string.common_n_photos, r.photos), null) else null
@@ -976,7 +1026,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.importReport(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                .softCard(CardRadius.item, selected = checked)
                                 .then(
                                     if (canPick) Modifier.toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle(part!!, it) })
                                     else Modifier

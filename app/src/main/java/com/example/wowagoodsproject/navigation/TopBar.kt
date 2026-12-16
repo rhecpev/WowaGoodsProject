@@ -1,11 +1,11 @@
 package com.example.wowagoodsproject.navigation
 
+import com.example.wowagoodsproject.component.PageTitle
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -15,7 +15,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.wowagoodsproject.component.isTypingInLandscape
@@ -35,12 +34,17 @@ fun TopBar(
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     if (hideWhileTyping && isTypingInLandscape()) return
-    Column(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
+    // 상단 바 뒤로 화면 배경이 이어진다.
+    Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(64.dp)
-                .padding(start = if (onBack != null) 4.dp else 20.dp, end = 4.dp),
+                // 왼쪽은 머리 줄 여백의 절반만 둔다
+                .padding(
+                    start = (com.example.wowagoodsproject.component.BAR_SIDE_MARGIN + if (onBack != null) 4.dp else 20.dp) / 2,
+                    end = com.example.wowagoodsproject.component.BAR_SIDE_MARGIN + 4.dp
+                ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (onBack != null) {
@@ -55,20 +59,13 @@ fun TopBar(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = tr(R.string.common_back),
-                        tint = MaterialTheme.colorScheme.onBackground
+                        tint = MaterialTheme.colorScheme.primary
                     )
                 }
                 Spacer(modifier = Modifier.width(4.dp))
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
+                PageTitle(title)
                 if (!subtitle.isNullOrEmpty()) {
                     Text(
                         text = subtitle,
@@ -80,15 +77,11 @@ fun TopBar(
                 }
             }
             CompositionLocalProvider(
-                LocalContentColor provides MaterialTheme.colorScheme.onBackground
+                LocalContentColor provides MaterialTheme.colorScheme.primary
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, content = actions)
             }
         }
-        HorizontalDivider(
-            thickness = 1.dp,
-            color = com.example.wowagoodsproject.ui.theme.AppStyles.headerDivider
-        )
     }
 }
 

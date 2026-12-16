@@ -1,5 +1,10 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.component.ButtonShape
+
+import com.example.wowagoodsproject.component.softCard
+import com.example.wowagoodsproject.component.softCardPart
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.component.isPendingPurchase
 import com.example.wowagoodsproject.R
@@ -41,7 +46,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -163,7 +167,7 @@ internal fun BetrayCharaList(
         TopBar(title = tr(R.string.tab_by_chara), subtitle = subtitle, onBack = onExit, actions = {
             TextButton(
                 onClick = onAdd,
-                shape = RectangleShape,
+                shape = ButtonShape,
                 contentPadding = PaddingValues(horizontal = 12.dp),
                 modifier = Modifier.height(48.dp)
             ) {
@@ -248,7 +252,7 @@ internal fun BetrayCharaList(
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     if (showSections) sectionHeader(tr(R.string.common_favorite_chara), favoriteCharas.size)
-                    items(shownFavorites, key = { it.name }) { item ->
+                    itemsIndexed(shownFavorites, key = { _, it -> it.name }) { index, item ->
                         val dragging = dragName == item.name
                         val canReorder = allFavoriteNames.size >= 2
                         val itemModifier = if (dragging) {
@@ -275,6 +279,8 @@ internal fun BetrayCharaList(
                         ) {
                             BetrayCharaRow(
                                 chara = item,
+                                first = index == 0,
+                                last = index == shownFavorites.lastIndex,
                                 onClick = { if (SystemClock.uptimeMillis() - dragEndedAt > 400) onOpen(item.name) },
                                 onToggleFavorite = { onToggleFavorite(item.name) },
                                 orderNumber = if (canReorder) shownFullOrder.indexOf(item.name) + 1 else null,
@@ -290,9 +296,11 @@ internal fun BetrayCharaList(
                         }
                     }
                     if (showSections) sectionHeader(tr(R.string.chara_other), otherCharas.size)
-                    items(otherCharas, key = { it.name }) { item ->
+                    itemsIndexed(otherCharas, key = { _, it -> it.name }) { index, item ->
                         BetrayCharaRow(
                             chara = item,
+                            first = index == 0,
+                            last = index == otherCharas.lastIndex,
                             onClick = { onOpen(item.name) },
                             onToggleFavorite = { onToggleFavorite(item.name) }
                         )
@@ -305,11 +313,12 @@ internal fun BetrayCharaList(
 
 private fun LazyGridScope.sectionHeader(title: String, count: Int) {
     item(key = "__header_$title", span = { GridItemSpan(maxLineSpan) }) {
-        Row(modifier = Modifier.padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
-            Spacer(modifier = Modifier.width(6.dp))
-            Text("$count", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-        }
+        // 홈 묶음 머리말과 같은 모양(강조 막대 + 굵은 제목 + 개수)
+        com.example.wowagoodsproject.component.SectionHeader(
+            title = title,
+            count = count,
+            modifier = Modifier.padding(start = 4.dp, top = 16.dp, bottom = 8.dp)
+        )
     }
 }
 
@@ -337,13 +346,17 @@ private fun BetrayCharaRow(
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit,
     orderNumber: Int? = null,
-    handleModifier: Modifier = Modifier
+    handleModifier: Modifier = Modifier,
+    /** 묶음 카드의 첫 줄 · 마지막 줄 */
+    first: Boolean = false,
+    last: Boolean = false
 ) {
     val gotten = chara.gotten
     val total = chara.total
     val progress = if (total > 0) gotten.toFloat() / total else 0f
     val isComplete = total > 0 && gotten == total
-    Column {
+    // 같은 묶음의 줄들을 한 장의 둥근 카드로 잇는다(명조 캐릭터별 목록과 같다)
+    Column(modifier = Modifier.softCardPart(top = first, bottom = last).padding(horizontal = 8.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -422,7 +435,7 @@ private fun BetrayCharaRow(
                 )
             }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        if (!last) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
@@ -576,9 +589,9 @@ internal fun BetrayMyPage(
 /** 맨 위 보유 굿즈 요약(명조 마이페이지와 같은 모양). 누르면 보유 굿즈 목록으로 들어간다. */
 @Composable
 private fun BetraySummaryCard(count: Int, onClick: () -> Unit, gauge: @Composable () -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.primary)
-        Column(modifier = Modifier.padding(horizontal = 4.dp, vertical = 16.dp)) {
+    // 명조 마이페이지 수집 현황과 같은 둥근 카드
+    Column(modifier = Modifier.fillMaxWidth().softCard().clickable(onClick = onClick)) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(tr(R.string.common_owned_goods), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                 Spacer(modifier = Modifier.width(8.dp))
@@ -595,33 +608,35 @@ private fun BetraySummaryCard(count: Int, onClick: () -> Unit, gauge: @Composabl
             Spacer(modifier = Modifier.height(12.dp))
             gauge()
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
-/** 제목 + 위아래 얇은 선 사이에 줄들을 묶는다(명조 마이페이지의 묶음과 같다). */
+/** 제목 + 둥근 카드 안에 줄들을 묶는다(명조 마이페이지의 설정 묶음과 같다). */
 @Composable
 private fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column {
         Text(
             text = title,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)
         )
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Column(content = content)
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Column(modifier = Modifier.softCard().padding(horizontal = 12.dp, vertical = 4.dp), content = content)
     }
 }
 
-/** 가로 화면의 한 칸: 내용 아래에 얇은 선. [fillHeight] 면 옆 칸과 높이를 맞추고 가운데에 둔다(스크롤 안 단독 칸은 false). */
+/** 가로 화면의 한 칸: 둥근 카드. [fillHeight] 면 옆 칸과 높이를 맞추고 가운데에 둔다(스크롤 안 단독 칸은 false). */
 @Composable
 private fun UnderlinedCell(fillHeight: Boolean = false, content: @Composable () -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().then(if (fillHeight) Modifier.fillMaxHeight() else Modifier)) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier)
+            .softCard()
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+    ) {
         Column(modifier = if (fillHeight) Modifier.weight(1f) else Modifier, verticalArrangement = Arrangement.Center) { content() }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 

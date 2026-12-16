@@ -26,7 +26,7 @@ class HomeTest {
             g("A", "감심", "GOTTEN"),
             g("A", "감심, 장리", "PENDING"),
             g("A", "감심", "WISH"),            // 3.6 개발 중의 옛 상태 값: 미보유로 센다
-            g("A", "감심", "NOT_GOTTEN", excluded = true), // 수집 안 함은 세지 않는다
+            g("A", "감심", "NOT_GOTTEN", excluded = true), // 수집제외는 세지 않는다
             g("A", "감심", "NOT_GOTTEN", category = "세트"), // 세트 묶음은 세지 않는다
             g("B", "장리", "NOT_GOTTEN")
         )

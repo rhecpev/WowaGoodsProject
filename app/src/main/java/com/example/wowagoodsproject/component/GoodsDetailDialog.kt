@@ -34,10 +34,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -70,15 +72,15 @@ fun GoodsDetailDialog(
     price: String,
     isGotten: Boolean,
     isPending: Boolean = false,
-    /** 지금 상태. 넘기면 [isGotten]·[isPending] 대신 이것을 본다(수집 안 함까지 보여 주려면 넘긴다). */
+    /** 지금 상태. 넘기면 [isGotten]·[isPending] 대신 이것을 본다(수집제외까지 보여 주려면 넘긴다). */
     goodsStatus: GoodsStatus? = null,
     /** 위시 표시가 켜져 있는지([GoodsItem.isWish]) */
     isWish: Boolean = false,
     /** 넘기면 종류(카테고리) 이름 옆에 위시 하트를 둔다. 보통 { toggleGoodsWish(굿즈) } */
     onToggleWish: (() -> Unit)? = null,
-    /** 수집 안 함 표시가 켜져 있는지([GoodsItem.isExcluded]) */
+    /** 수집제외 표시가 켜져 있는지([GoodsItem.isExcluded]) */
     isExcluded: Boolean = false,
-    /** 넘기면 위시 하트 옆에 수집 안 함 버튼(미보유일 때만 누를 수 있다). 보통 { toggleGoodsExcluded(굿즈) } */
+    /** 넘기면 위시 하트 옆에 수집제외 버튼(미보유일 때만 누를 수 있다). 보통 { toggleGoodsExcluded(굿즈) } */
     onToggleExcluded: (() -> Unit)? = null,
     /**
      * 넘기면 상태 줄이 이 콜백으로 상태를 바로 적는다.
@@ -193,9 +195,8 @@ fun GoodsDetailDialog(
     }
 
     if (showDeleteConfirm) {
-        AlertDialog(
-            // 앱 전체 기준: 팝업도 둥근 모서리 없이 각지게.
-            shape = RectangleShape,
+        AppAlertDialog(
+
             onDismissRequest = { showDeleteConfirm = false },
             icon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
             title = { Text(tr(R.string.detail_delete_title)) },
@@ -223,12 +224,8 @@ fun GoodsDetailDialog(
     val charaIcons = LocalCharaIcons.current
     val translateChara = LocalTranslateChara.current
     // 세로: 아래에서 올라오는 시트, 가로: 오른쪽 절반 패널(사진 위 · 정보 아래)
-    AdaptiveSheet(
-        onDismiss = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        panelCloseButton = true
-    ) {
+    // 순서 바꾸기(마이페이지 '굿즈 상세 순서')는 창이 아니라 한 페이지로 연다: 위 제목 줄, 가운데 상세, 아래 저장·취소 줄.
+    val sheetContent: @Composable ColumnScope.() -> Unit = {
       androidx.compose.runtime.CompositionLocalProvider(LocalCharaIcons provides charaIcons, LocalTranslateChara provides translateChara) {
         val keepSheet = remember { KeepSheetWhileScrollingConnection() }
         val heroHeight = minOf(260f, LocalConfiguration.current.screenHeightDp * 0.4f).dp
@@ -239,14 +236,6 @@ fun GoodsDetailDialog(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp)
         ) {
-            if (reorderSections) {
-                com.example.wowagoodsproject.component.ReorderBar(
-                    onReset = if (editOrder != DetailSectionOrder.DEFAULT) ({ editOrder = DetailSectionOrder.DEFAULT }) else null,
-                    onCancel = onDismiss,
-                    onSave = { DetailSectionOrder.set(context, editOrder); onDismiss() },
-                    modifier = Modifier.padding(bottom = 12.dp)
-                )
-            }
             // 순서 바꾸기: 상세 전체가 한 화면에 들어오게 축소판(배율을 낮춘 밀도)으로 그려 끌기 쉽게 한다. 저장·취소 줄은 원래 크기.
             val baseDensity = androidx.compose.ui.platform.LocalDensity.current
             val shownDensity = if (reorderSections) androidx.compose.ui.unit.Density(baseDensity.density * REORDER_SCALE, baseDensity.fontScale) else baseDensity
@@ -259,7 +248,7 @@ fun GoodsDetailDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     // 패널(가로)처럼 낮은 화면에서는 사진을 줄여 정보가 보이게
-                    .height(heroHeight)
+                    .height(heroHeight).softCard(CardRadius.item)
             )
             Spacer(modifier = Modifier.height(20.dp))
             DetailBody(
@@ -274,7 +263,7 @@ fun GoodsDetailDialog(
                 priceTr = priceTr,
                 status = shownStatus,
                 wish = shownWish,
-                // 위시와 수집 안 함은 함께 켜지지 않는다: 한쪽을 켜면 다른 쪽은 꺼진 것으로 먼저 보인다
+                // 위시와 수집제외는 함께 켜지지 않는다: 한쪽을 켜면 다른 쪽은 꺼진 것으로 먼저 보인다
                 onToggleWish = if (readOnly) null else onToggleWish?.let { t -> { shownWish = !shownWish; if (shownWish) shownExcluded = false; t() } },
                 excluded = shownExcluded,
                 onToggleExcluded = if (readOnly) null else onToggleExcluded?.let { t -> { shownExcluded = !shownExcluded; if (shownExcluded) shownWish = false; t() } },
@@ -320,6 +309,28 @@ fun GoodsDetailDialog(
         }
       }
     }
+    if (reorderSections) {
+        androidx.activity.compose.BackHandler(onBack = onDismiss)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .pageBackground()
+        ) {
+            com.example.wowagoodsproject.navigation.TopBar(title = tr(R.string.mypage_detail_order), onBack = onDismiss)
+            Column(modifier = Modifier.fillMaxWidth().weight(1f)) { sheetContent() }
+            com.example.wowagoodsproject.component.ReorderBar(
+                onReset = if (editOrder != DetailSectionOrder.DEFAULT) ({ editOrder = DetailSectionOrder.DEFAULT }) else null,
+                onCancel = onDismiss,
+                onSave = { DetailSectionOrder.set(context, editOrder); onDismiss() }
+            )
+        }
+    } else AdaptiveSheet(
+        onDismiss = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.background,
+        panelCloseButton = true,
+        content = sheetContent
+    )
 }
 
 /** 굿즈 상세 순서 바꾸기에서 상세를 줄여 그리는 배율 */
@@ -333,7 +344,7 @@ private const val REORDER_SCALE = 0.6f
 private fun ReadOnlyStatus(status: GoodsStatus, change: Pair<GoodsStatus?, GoodsStatus?>?, quantity: Int, beforeQuantity: Int) {
     fun label(s: GoodsStatus) = statusLabel(s)
     SectionTitle(tr(R.string.detail_status_title))
-    LinedSection {
+    DetailCard {
         Row(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (change != null) StatusChangeBadges(change.first?.asGottenStatus(), change.second?.asGottenStatus(), quantity, beforeQuantity)
             else GottenStatusBadge(status = status.asGottenStatus(), quantity = quantity)
@@ -383,7 +394,7 @@ internal class KeepSheetWhileScrollingConnection : NestedScrollConnection {
 private fun HeroImage(
     model: Any?,
     status: GoodsStatus,
-    /** 수집 안 함이면 사진 위 배지를 '수집 안 함'으로 */
+    /** 수집제외면 사진 위 배지를 '수집제외'로 */
     excluded: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -398,7 +409,9 @@ private fun HeroImage(
             contentDescription = null,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(8.dp),
+                .padding(8.dp)
+                // 수집제외는 사진을 흐리게(목록과 같다)
+                .alpha(if (excluded) EXCLUDED_ALPHA else 1f),
             contentScale = ContentScale.Fit
         )
         GottenStatusBadge(
@@ -427,7 +440,7 @@ private fun DetailBody(
     /** 있으면 종류 이름 옆에 위시 하트 */
     onToggleWish: (() -> Unit)? = null,
     excluded: Boolean = false,
-    /** 있으면 위시 하트 옆에 수집 안 함 버튼(미보유일 때만 누를 수 있다) */
+    /** 있으면 위시 하트 옆에 수집제외 버튼(미보유일 때만 누를 수 있다) */
     onToggleExcluded: (() -> Unit)? = null,
     onSelectStatus: (GoodsStatus) -> Unit,
     extraPurchase: ExtraPurchase? = null,
@@ -452,10 +465,12 @@ private fun DetailBody(
     reorder: DetailReorder? = null,
     modifier: Modifier = Modifier
 ) {
+    // 수집제외가 켜져 있으면 수집제외 버튼만 남기고 나머지를 흐리게(누르는 것은 그대로)
+    val dim = if (excluded && !readOnly) Modifier.alpha(EXCLUDED_ALPHA) else Modifier
     Column(modifier = modifier) {
         // 시리즈명은 링크처럼 보여주고 누르면 해당 시리즈 화면으로 이동한다(보기 전용은 이동하지 않는다).
         Row(
-            modifier = Modifier
+            modifier = dim
                 .then(if (readOnly) Modifier else Modifier.clickable { onSeriesClick(series) })
                 .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -475,7 +490,7 @@ private fun DetailBody(
                 modifier = Modifier.size(22.dp)
             )
         }
-        // 카테고리를 굿즈 이름처럼 크게. 구매예정이면 오른쪽에 배송 시작/배송 중 네모 단추(목록 단추와 같은 동작)
+        // 카테고리를 굿즈 이름처럼 크게. 구매예정이면 오른쪽에 배송 시작/배송 중 단추(목록 단추와 같은 동작)
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -486,11 +501,13 @@ private fun DetailBody(
                     text = GoodsTr.pick(categoryTr) { DataTr.category(category, official) }.ifEmpty { "-" },
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f, fill = false)
+                    modifier = Modifier.weight(1f, fill = false).then(dim)
                 )
                 if (onToggleWish != null) {
                     Spacer(modifier = Modifier.width(2.dp))
-                    WishHeart(on = wish, onToggle = onToggleWish)
+                    Box(modifier = dim) {
+                        WishHeart(on = wish, onToggle = onToggleWish, enabled = status != GoodsStatus.GOTTEN)
+                    }
                 }
                 if (onToggleExcluded != null) {
                     ExcludeToggle(on = excluded, enabled = status == GoodsStatus.NOT_GOTTEN, onToggle = onToggleExcluded)
@@ -498,10 +515,11 @@ private fun DetailBody(
             }
             if (purchaseInfo != null && onToggleShipping != null) {
                 Spacer(modifier = Modifier.width(12.dp))
-                ShippingToggleBox(shippingDate = shippingDate, onToggle = onToggleShipping)
+                Box(modifier = dim) { ShippingToggleBox(shippingDate = shippingDate, onToggle = onToggleShipping) }
             }
         }
 
+        Column(modifier = dim) {
         // 굿즈 정보 · 세트 굿즈 · 구매 정보: 마이페이지 '굿즈 상세 순서'에서 정한 순서로 그린다(없는 묶음은 건너뛴다).
         val savedOrder by DetailSectionOrder.order.collectAsState()
         // 없는 묶음(구매예정이 아님·세트 구성품이 아님)은 빼고 그린다. 순서 바꾸기 모드면 끌어서 바꾼다.
@@ -575,10 +593,14 @@ private fun DetailBody(
                 }
             }
         }
+        }
     }
 }
 
 private const val MAX_QUANTITY = MAX_GOODS_QUANTITY
+
+/** 수집제외일 때 흐리게 하는 정도 */
+private const val EXCLUDED_ALPHA = 0.4f
 
 /**
  * 보유 굿즈의 '추가 구매'(3.6).
@@ -604,7 +626,7 @@ private fun ExtraPurchaseSection(extra: ExtraPurchase) {
     }
     if (extra.quantity <= 0) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = { showDialog = true }, shape = RectangleShape) {
+            TextButton(onClick = { showDialog = true }, shape = ButtonShape) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(tr(R.string.extra_purchase), style = MaterialTheme.typography.labelLarge)
@@ -626,10 +648,10 @@ private fun ExtraPurchaseSection(extra: ExtraPurchase) {
     Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
         TextButton(
             onClick = extra.onCancel,
-            shape = RectangleShape,
+            shape = ButtonShape,
             colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
         ) { Text(tr(R.string.extra_cancel)) }
-        TextButton(onClick = extra.onReceive, shape = RectangleShape) {
+        TextButton(onClick = extra.onReceive, shape = ButtonShape) {
             Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(4.dp))
             Text(tr(R.string.extra_received))
@@ -648,7 +670,7 @@ fun QuantityStepper(quantity: Int, onChange: (Int) -> Unit, label: String = tr(R
             onConfirm = { showInput = false; if (it != quantity) onChange(it) }
         )
     }
-    LinedSection {
+    DetailCard {
         Row(
             modifier = Modifier.padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -691,13 +713,12 @@ private fun QuantityInputDialog(initial: Int, onDismiss: () -> Unit, onConfirm: 
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
-    AlertDialog(
-        // 앱 전체 기준: 팝업도 둥근 모서리 없이 각지게.
-        shape = RectangleShape,
+    AppAlertDialog(
+
         onDismissRequest = onDismiss,
         title = { Text(tr(R.string.detail_quantity_input)) },
         text = {
-            com.example.wowagoodsproject.component.UnderlineTextField(
+            com.example.wowagoodsproject.component.AppTextField(
                 value = text,
                 onValueChange = { new ->
                     if (new.text.length <= 2 && new.text.all { it.isDigit() }) text = new
@@ -742,13 +763,13 @@ private fun PurchaseInfoSummary(
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionTitle(title, modifier = Modifier.weight(1f))
             titleTrailing?.invoke()
-            TextButton(onClick = onEdit, shape = RectangleShape) {
+            TextButton(onClick = onEdit, shape = ButtonShape) {
                 Text(tr(R.string.common_edit))
                 Spacer(modifier = Modifier.width(4.dp))
                 Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
             }
         }
-        LinedSection {
+        DetailCard {
             InfoLine(label = tr(R.string.detail_store), value = info.purchaseStore.ifEmpty { tr(R.string.detail_undecided) }, field = CardField.STORE)
             LineDivider()
             InfoLine(label = tr(R.string.detail_purchase_date), value = info.purchaseDate.ifEmpty { tr(R.string.detail_undecided) }, field = CardField.PURCHASE_DATE)
@@ -769,7 +790,7 @@ private fun PurchaseInfoSummary(
 }
 
 /**
- * 카테고리 오른쪽 네모 단추. 누르면 오늘 배송 시작(→ '배송 중'), 다시 누르면 되돌린다(구매예정 목록 단추와 같은 동작·문구).
+ * 카테고리 오른쪽 단추. 누르면 오늘 배송 시작(→ '배송 중'), 다시 누르면 되돌린다(구매예정 목록 단추와 같은 동작·문구).
  * 배송이 오래 걸리면 빨갛게.
  */
 @Composable
@@ -782,7 +803,7 @@ private fun ShippingToggleBox(shippingDate: String, onToggle: () -> Unit) {
     }
     OutlinedButton(
         onClick = onToggle,
-        shape = RectangleShape,
+        shape = ButtonShape,
         border = androidx.compose.foundation.BorderStroke(1.dp, color),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = if (shipping) color.copy(alpha = 0.10f) else androidx.compose.ui.graphics.Color.Transparent,
@@ -801,28 +822,16 @@ private fun ShippingToggleBox(shippingDate: String, onToggle: () -> Unit) {
 }
 
 /** 상세 구역 사이 간격 */
-private val SECTION_GAP = 24.dp
+private val SECTION_GAP = 20.dp
 
-/** 구역 제목. 마이페이지 묶음 제목처럼 강조색 굵은 글씨. */
 @Composable
 private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(bottom = 6.dp)
-    )
+    SectionHeader(text, modifier.padding(start = 4.dp, bottom = 8.dp))
 }
 
-/** 박스 대신 위아래 얇은 선으로 감싼 정보 구역. 안의 줄 사이는 [LineDivider] 로 나눈다. */
 @Composable
-private fun LinedSection(content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        LineDivider()
-        content()
-        LineDivider()
-    }
+private fun DetailCard(content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth().softCard().padding(horizontal = 12.dp), content = content)
 }
 
 @Composable
@@ -872,7 +881,7 @@ private fun SetGoodsSummary(
 
     Column(modifier = Modifier.fillMaxWidth()) {
         SectionTitle(tr(R.string.detail_set_goods))
-        LinedSection {
+        DetailCard {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -883,7 +892,7 @@ private fun SetGoodsSummary(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(56.dp)
+                        .size(56.dp).clip(ButtonShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
@@ -1061,7 +1070,7 @@ private fun ColumnScope.DetailSectionContent(
                         }
                     }
                 }
-                LinedSection {
+                DetailCard {
                     // 캐릭터: 이름표 아래에 시리즈 카드처럼 사진 + 이름 칸(선호 우선순위 → 이름순, 선호는 테두리·하트)
                     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {

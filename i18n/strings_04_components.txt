@@ -20,7 +20,7 @@ dup_text | 시리즈·캐릭터·카테고리·가격·메모가 모두 같은 �
 common_unclassified | 미분류 | Uncategorized | 未分類 | 未分类
 input_max_length | %1$d자 제한입니다 | Limit: %1$d characters | %1$d文字までです | 最多%1$d个字
 dup_status_gotten_n | 보유 · %1$d개 | Owned · %1$d | 所持 · %1$d個 | 已拥有 · %1$d个
-dup_status_pending_n | 구매예정 · %1$d개 | Planned · %1$d | 購入予定 · %1$d個 | 待购 · %1$d个
+dup_status_pending_n | 보유예정 · %1$d개 | Planned · %1$d | 購入予定 · %1$d個 | 待购 · %1$d个
 common_status | 상태 | Status | 状態 | 状态
 
 # ===== 필터 줄 (FilterBar · FilterUtils) =====

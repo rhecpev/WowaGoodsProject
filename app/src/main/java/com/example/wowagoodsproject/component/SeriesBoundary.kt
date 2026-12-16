@@ -58,28 +58,14 @@ fun <T : GoodsItem> chunkBySeries(goods: List<T>, columns: Int): List<List<T>> {
 fun <T : GoodsItem> isSeriesStartRow(rows: List<List<T>>, index: Int): Boolean =
     index > 0 && seriesKey(rows[index].first()) != seriesKey(rows[index - 1].first())
 
-/**
- * 시리즈가 바뀌는 자리에 두는 이중선. 굿즈 사이의 회색 한 줄 구분선(outlineVariant)과 헷갈리지 않게 테마 강조색으로 긋는다.
- * outline 은 다크 계열 테마에서 회색이라 일반 구분선과 거의 같아 보였다.
- * primary 는 모든 테마에서 배경 대비 3:1 이상(라이트 3.1 ~ 다크 15.6)이고 색상도 달라서 구분된다.
- * [verticalPadding] 으로 위아래 여백을 줄 수 있다(카드 목록처럼 원래 간격이 있는 곳).
- */
+/** 시리즈 사이에는 카드 간격보다 넓은 여백과 한 줄의 구분선을 둔다. */
 @Composable
 fun SeriesBoundaryDivider(modifier: Modifier = Modifier, verticalPadding: Dp = 0.dp) {
-    val color = MaterialTheme.colorScheme.primary
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = verticalPadding)
-    ) {
-        HorizontalDivider(thickness = 1.dp, color = color)
-        Spacer(modifier = Modifier.height(2.dp))
-        HorizontalDivider(thickness = 1.dp, color = color)
-    }
+    HorizontalDivider(
+        modifier = modifier.padding(horizontal = 16.dp, vertical = verticalPadding + 6.dp),
+        color = MaterialTheme.colorScheme.outlineVariant
+    )
 }
-
-/** 시리즈별 묶음 보기에서 굿즈 칸을 머리말보다 들여 쓰는 폭 */
-val SERIES_GROUP_INDENT = 16.dp
 
 /**
  * 시리즈별 묶음: 같은 시리즈를 한데 모은다. 시리즈는 발매일(그 시리즈 굿즈 중 가장 늦은 날) 최신순 → 앱 언어로 본 시리즈명,
@@ -132,22 +118,19 @@ fun <T : GoodsItem> androidx.compose.foundation.lazy.LazyListScope.seriesGrouped
         stickyHeader(key = "${keyPrefix}series_h_${gi}_${seriesKey(first)}") {
             Column(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
                 SeriesGroupHeader(first.series, dateOf(first), isOfficialItem(first), fan = isFanKind(first))
-                HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
         if (isGrid) {
             val rows = run.chunked(cols)
-            itemsIndexed(rows, key = key?.let { k -> { _: Int, row: List<T> -> k(row.first()) } }) { ri, rowItems ->
-                androidx.compose.foundation.layout.Row(modifier = Modifier.fillMaxWidth().padding(start = SERIES_GROUP_INDENT)) {
+            itemsIndexed(rows, key = key?.let { k -> { _: Int, row: List<T> -> k(row.first()) } }) { _, rowItems ->
+                androidx.compose.foundation.layout.Row(modifier = Modifier.fillMaxWidth().padding(horizontal = gridSidePadding(cols))) {
                     rowItems.forEach { item -> androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) { card(item) } }
                     repeat(cols - rowItems.size) { androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) }
                 }
-                if (ri < rows.lastIndex) HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(start = SERIES_GROUP_INDENT))
             }
         } else {
-            itemsIndexed(run, key = key?.let { k -> { _: Int, item: T -> k(item) } }) { i, item ->
-                androidx.compose.foundation.layout.Box(modifier = Modifier.padding(start = SERIES_GROUP_INDENT)) { card(item) }
-                if (i < run.lastIndex) HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(start = SERIES_GROUP_INDENT))
+            itemsIndexed(run, key = key?.let { k -> { _: Int, item: T -> k(item) } }) { _, item ->
+                card(item)
             }
         }
         if (gi < runs.lastIndex) item(key = "${keyPrefix}series_b_$gi") { SeriesBoundaryDivider() }
@@ -156,20 +139,28 @@ fun <T : GoodsItem> androidx.compose.foundation.lazy.LazyListScope.seriesGrouped
 
 /** 시리즈별 묶음 보기의 시리즈 머리말: 시리즈 아이콘 · 이름 · 발매일. 2차창작([fan]) 묶음은 이름 앞에 '비공식 · ' */
 @Composable
-fun SeriesGroupHeader(series: String, date: String, official: Boolean = true, fan: Boolean = false) {
+fun SeriesGroupHeader(
+    series: String,
+    date: String,
+    official: Boolean = true,
+    fan: Boolean = false,
+    /** 머리말 둘레 여백. 창 안의 좁은 목록(불러오기 확인)은 더 좁게 준다 */
+    contentPadding: androidx.compose.foundation.layout.PaddingValues =
+        androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 6.dp)
+) {
     androidx.compose.foundation.layout.Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 6.dp),
+        modifier = Modifier.fillMaxWidth().padding(contentPadding),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
     ) {
-        CardFieldIcon(CardField.SERIES, 18.dp)
-        Spacer(Modifier.padding(start = 6.dp))
+        SectionMarker()
+        Spacer(Modifier.padding(start = 8.dp))
         androidx.compose.material3.Text(
             // 시리즈를 정하지 않은 묶음은 '미분류'(다른 화면과 같은 이름)
             text = (if (series.isBlank() || series.trim().equals(UNCLASSIFIED_SERIES, ignoreCase = true)) com.example.wowagoodsproject.i18n.tr(com.example.wowagoodsproject.R.string.common_unclassified)
             else com.example.wowagoodsproject.i18n.DataTr.series(series, official))
                 .let { name -> if (fan) com.example.wowagoodsproject.i18n.tr(com.example.wowagoodsproject.R.string.common_fan) + " · " + name else name },
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -195,7 +186,7 @@ private val SERIES_HEADER_APPROX_HEIGHT = 40.dp
  * 목록 항목 순번 ↔ 굿즈 순번(구역들을 이어 붙인 순번).
  */
 internal class GroupedLayout(sections: List<List<GoodsItem>>, titled: Boolean, grid: Boolean, columns: Int) {
-    /** 항목 순번 → 그 항목이 가리키는 굿즈(제목·머리말은 묶음 첫 굿즈, 이중선은 다음 묶음 첫 굿즈) */
+    /** 항목 순번 → 그 항목이 가리키는 굿즈(제목·머리말은 묶음 첫 굿즈, 구분선은 다음 묶음 첫 굿즈) */
     val itemToGoods = ArrayList<Int>()
     /** 굿즈 순번 → 보기를 바꿨을 때 맨 위에 둘 항목 순번과, 그 항목이 머리말인지 */
     val goodsToItem = ArrayList<Pair<Int, Boolean>>()

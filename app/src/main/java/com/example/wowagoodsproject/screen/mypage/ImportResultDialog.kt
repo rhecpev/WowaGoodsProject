@@ -1,5 +1,15 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.component.pageBackground
+import com.example.wowagoodsproject.component.softCard
+import com.example.wowagoodsproject.component.CardRadius
+
+import androidx.compose.ui.draw.clip
+
+import com.example.wowagoodsproject.component.DialogShape
+import com.example.wowagoodsproject.component.ButtonShape
+import com.example.wowagoodsproject.component.cardBorder
+
 import com.example.wowagoodsproject.i18n.DataTr
 
 import com.example.wowagoodsproject.i18n.tr
@@ -19,7 +29,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -42,15 +51,21 @@ import kotlinx.coroutines.flow.MutableStateFlow
 data class ImportSnapshot(
     val officialGotten: Int = 0,
     val officialPending: Int = 0,
+    val officialWish: Int = 0,
+    val officialExcluded: Int = 0,
     val fanTotal: Int = 0,
     val fanGotten: Int = 0,
     val fanPending: Int = 0,
+    val fanWish: Int = 0,
+    val fanExcluded: Int = 0,
     /** 명조 비공식 시리즈 수 */
     val fanSeries: Int = 0,
     val favorites: Int = 0,
     val betrayGoods: Int = 0,
     val betrayGotten: Int = 0,
     val betrayPending: Int = 0,
+    val betrayWish: Int = 0,
+    val betrayExcluded: Int = 0,
     /** 배신 굿즈 장르 이름 → 굿즈 수 */
     val betrayByGenre: Map<String, Int> = emptyMap(),
     /** 명조 캐릭터 → 보유 굿즈 수(공식 낱개 + 비공식) */
@@ -60,6 +75,8 @@ data class ImportSnapshot(
 ) {
     val gottenTotal get() = officialGotten + fanGotten + betrayGotten
     val pendingTotal get() = officialPending + fanPending + betrayPending
+    val wishTotal get() = officialWish + fanWish + betrayWish
+    val excludedTotal get() = officialExcluded + fanExcluded + betrayExcluded
 
     companion object {
         suspend fun take(): ImportSnapshot {
@@ -76,14 +93,20 @@ data class ImportSnapshot(
             return ImportSnapshot(
                 officialGotten = gotten.size,
                 officialPending = official.count { it.status == GoodsStatus.PENDING },
+                officialWish = official.count { it.isWish },
+                officialExcluded = official.count { it.isExcluded },
                 fanTotal = fan.size,
                 fanGotten = fanGotten.size,
                 fanPending = fan.count { it.status == GoodsStatus.PENDING },
+                fanWish = fan.count { it.isWish },
+                fanExcluded = fan.count { it.isExcluded },
                 fanSeries = App.fanDatabase.fanGoodsDao().allSeries().size,
                 favorites = charas.count { it.charaIsFavorite },
                 betrayGoods = betray.size,
                 betrayGotten = betray.count { it.status == GoodsStatus.GOTTEN },
                 betrayPending = betray.count { it.status == GoodsStatus.PENDING },
+                betrayWish = betray.count { it.isWish },
+                betrayExcluded = betray.count { it.isExcluded },
                 betrayByGenre = genreNames.values.associateWith { 0 } +
                     betray.groupingBy { genreNames[it.genreId].orEmpty() }.eachCount().filterKeys { it.isNotEmpty() },
                 gottenByChara = byChara,
@@ -119,22 +142,30 @@ internal fun reportDataOf(report: RestoreReport, charaLimit: Int = 5): ImportRep
     val summary = listOfNotNull(
         ReportStat(tr(R.string.common_owned_goods), b.gottenTotal, a.gottenTotal, tr(R.string.unit_items)),
         ReportStat(tr(R.string.common_status_pending), b.pendingTotal, a.pendingTotal, tr(R.string.unit_items)),
+        ReportStat(tr(R.string.common_status_wish), b.wishTotal, a.wishTotal, tr(R.string.unit_items)),
+        ReportStat(tr(R.string.common_status_excluded), b.excludedTotal, a.excludedTotal, tr(R.string.unit_items)),
         if (report.favorites != null) ReportStat(tr(R.string.common_favorite_chara), b.favorites, a.favorites, tr(R.string.unit_people)) else null
     )
     val parts = buildList {
         if (report.ownedInBackup != null) {
             add(ReportStat(tr(R.string.report_wuwa_official_gotten), b.officialGotten, a.officialGotten, tr(R.string.unit_items)))
             add(ReportStat(tr(R.string.report_wuwa_official_pending), b.officialPending, a.officialPending, tr(R.string.unit_items)))
+            add(ReportStat("${tr(R.string.export_official_goods)} ${tr(R.string.common_status_wish)}", b.officialWish, a.officialWish, tr(R.string.unit_items)))
+            add(ReportStat("${tr(R.string.export_official_goods)} ${tr(R.string.common_status_excluded)}", b.officialExcluded, a.officialExcluded, tr(R.string.unit_items)))
         }
         if (report.fanGoods != null) {
             add(ReportStat(tr(R.string.report_wuwa_fan_goods), b.fanTotal, a.fanTotal, tr(R.string.unit_items)))
             add(ReportStat(tr(R.string.report_wuwa_fan_gotten), b.fanGotten, a.fanGotten, tr(R.string.unit_items)))
+            add(ReportStat("${tr(R.string.common_unofficial)} ${tr(R.string.common_status_wish)}", b.fanWish, a.fanWish, tr(R.string.unit_items)))
+            add(ReportStat("${tr(R.string.common_unofficial)} ${tr(R.string.common_status_excluded)}", b.fanExcluded, a.fanExcluded, tr(R.string.unit_items)))
         }
         if (report.fanSeries != null) add(ReportStat(tr(R.string.report_wuwa_fan_series), b.fanSeries, a.fanSeries, tr(R.string.unit_items)))
         if (report.favorites != null) add(ReportStat(tr(R.string.report_wuwa_favs), b.favorites, a.favorites, tr(R.string.unit_people)))
         if (report.betrayGoods != null) {
             add(ReportStat(tr(R.string.common_betray_goods), b.betrayGoods, a.betrayGoods, tr(R.string.unit_items), betray = true))
             add(ReportStat(tr(R.string.report_betray_gotten), b.betrayGotten, a.betrayGotten, tr(R.string.unit_items), betray = true))
+            add(ReportStat("${tr(R.string.common_betray_goods)} ${tr(R.string.common_status_wish)}", b.betrayWish, a.betrayWish, tr(R.string.unit_items), betray = true))
+            add(ReportStat("${tr(R.string.common_betray_goods)} ${tr(R.string.common_status_excluded)}", b.betrayExcluded, a.betrayExcluded, tr(R.string.unit_items), betray = true))
         }
     }
     val charas = if (!wuwaGoods) emptyList() else (b.gottenByChara.keys + a.gottenByChara.keys).distinct()
@@ -175,17 +206,28 @@ fun ImportResultDialog(title: String, report: RestoreReport, onDismiss: () -> Un
     val wide = config.screenWidthDp > config.screenHeightDp
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
-            shape = RectangleShape,
+            shape = DialogShape, border = cardBorder(),
             color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
+            tonalElevation = 0.dp,
             modifier = if (wide) Modifier.fillMaxWidth(0.94f).widthIn(max = 1100.dp).fillMaxHeight(0.94f)
             else Modifier.fillMaxWidth(0.94f).widthIn(max = 560.dp).fillMaxHeight(0.9f)
         ) {
             // 막대가 차례로 차오르도록 순번을 매긴다(두 칸으로 나눠도 위에서부터 차례로).
             var order = 0
             val summary: @Composable () -> Unit = {
-                if (data != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    data.summary.forEach { SummaryTile(it, Modifier.weight(1f)) }
+                if (data != null) BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val columns = (maxWidth / 104.dp).toInt().coerceIn(1, data.summary.size)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        data.summary.chunked(columns).forEach { tiles ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                tiles.forEach { SummaryTile(it, Modifier.weight(1f).fillMaxHeight()) }
+                                repeat(columns - tiles.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        }
+                    }
                 }
             }
             val parts: @Composable () -> Unit = {
@@ -213,7 +255,7 @@ fun ImportResultDialog(title: String, report: RestoreReport, onDismiss: () -> Un
                 if (report.missing > 0) {
                     Spacer(modifier = Modifier.height(16.dp))
                     Row(
-                        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.errorContainer).padding(10.dp),
+                        modifier = Modifier.fillMaxWidth().clip(ButtonShape).background(MaterialTheme.colorScheme.errorContainer).padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(Icons.Filled.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
@@ -230,24 +272,20 @@ fun ImportResultDialog(title: String, report: RestoreReport, onDismiss: () -> Un
                 Column {
                     // 머리 한 줄: 제목 · 시각 · 확인
                     Row(
-                        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primary).padding(start = 20.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+                        modifier = Modifier.fillMaxWidth().pageBackground().padding(start = 20.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
+                        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             tr(R.string.report_before_after, time),
                             style = AppStyles.textCardSmall,
-                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f)
                         )
                         Button(
                             onClick = onDismiss,
-                            shape = RectangleShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.onPrimary,
-                                contentColor = MaterialTheme.colorScheme.primary
-                            )
+                            shape = ButtonShape
                         ) { Text(tr(R.string.common_ok), fontWeight = FontWeight.Bold) }
                     }
                     if (data == null) {
@@ -283,12 +321,12 @@ fun ImportResultDialog(title: String, report: RestoreReport, onDismiss: () -> Un
             }
             Column {
                 // 머리: 제목 · 시각
-                Column(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primary).padding(horizontal = 20.dp, vertical = 16.dp)) {
-                    Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
+                Column(modifier = Modifier.fillMaxWidth().pageBackground().padding(horizontal = 20.dp, vertical = 16.dp)) {
+                    Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                     Text(
                         tr(R.string.report_before_after, time),
                         style = AppStyles.textCardSmall,
-                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Column(
@@ -300,7 +338,7 @@ fun ImportResultDialog(title: String, report: RestoreReport, onDismiss: () -> Un
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Button(
                     onClick = onDismiss,
-                    shape = RectangleShape,
+                    shape = ButtonShape,
                     modifier = Modifier.fillMaxWidth().padding(16.dp).height(48.dp)
                 ) { Text(tr(R.string.common_ok), fontWeight = FontWeight.Bold) }
             }
@@ -311,17 +349,20 @@ fun ImportResultDialog(title: String, report: RestoreReport, onDismiss: () -> Un
 @Composable
 private fun ReportSection(title: String, betray: Boolean = false) {
     val color = groupColor(betray)
-    Column(modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 4.dp)) {
-        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = color)
-        Spacer(modifier = Modifier.height(4.dp))
-        HorizontalDivider(thickness = 2.dp, color = color)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        com.example.wowagoodsproject.component.SectionMarker(color)
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color)
     }
 }
 
 /** 요약 칸: 큰 After 숫자 + 증감 */
 @Composable
 private fun SummaryTile(s: ReportStat, modifier: Modifier) {
-    Column(modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(horizontal = 10.dp, vertical = 10.dp)) {
+    Column(modifier = modifier.softCard(CardRadius.item).padding(horizontal = 10.dp, vertical = 10.dp)) {
         Text(s.label, style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(verticalAlignment = Alignment.Bottom) {
             Text("${s.after}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
@@ -373,7 +414,7 @@ private fun StatBars(s: ReportStat, max: Int, order: Int) {
 
 @Composable
 private fun Bar(fraction: Float, color: Color, height: Int) {
-    Box(modifier = Modifier.fillMaxWidth().height(height.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+    Box(modifier = Modifier.fillMaxWidth().height(height.dp).clip(ButtonShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
         Box(modifier = Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().background(color))
     }
 }
@@ -395,7 +436,7 @@ private fun CharaBar(rank: Int, c: CharaChange, max: Int, order: Int) {
                 Text("${c.before} → ${c.after}", style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(modifier = Modifier.height(3.dp))
-            Box(modifier = Modifier.fillMaxWidth().height(10.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+            Box(modifier = Modifier.fillMaxWidth().height(10.dp).clip(ButtonShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
                 // 늘어나거나 줄어든 구간(위쪽 끝까지)
                 Box(modifier = Modifier.fillMaxWidth((top * grow).coerceIn(0f, 1f)).fillMaxHeight().background(changeColor.copy(alpha = if (c.diff > 0) 1f else 0.35f)))
                 // 그대로인 구간

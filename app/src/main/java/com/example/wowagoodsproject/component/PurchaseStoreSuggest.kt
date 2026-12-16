@@ -15,7 +15,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
@@ -135,12 +134,11 @@ fun StoreSuggestBox(
                 properties = PopupProperties(focusable = false)
             ) {
                 Surface(
-                    shape = RectangleShape,
+                    shape = ItemShape, border = cardBorder(),
                     color = MaterialTheme.colorScheme.surface,
                     shadowElevation = 6.dp,
                     modifier = Modifier
                         .width(widthDp)
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     LazyColumn(modifier = Modifier.heightIn(max = SUGGEST_ROW_HEIGHT * SUGGEST_VISIBLE_ROWS)) {
                         itemsIndexed(items, key = { _, it -> it }) { i, store ->

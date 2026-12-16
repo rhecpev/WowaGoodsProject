@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.db.official
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
@@ -8,6 +12,13 @@ import com.example.wowagoodsproject.db.convertIntegerColumnToText
 
 @Database(entities = [GoodsRow::class, GoodsPurchaseEntity::class, GoodsPurchaseHistEntity::class], version = 15)
 abstract class GoodsDatabase : RoomDatabase() {
+    internal val sharingScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    override fun close() {
+        sharingScope.cancel()
+        super.close()
+    }
+
     abstract fun goodsDao(): GoodsDao
 
     companion object {
@@ -142,11 +153,11 @@ abstract class GoodsDatabase : RoomDatabase() {
                 }
             }
         }
-        /** 13(3.6): 수집 안 함을 상태 값에서 떼어 따로 둔 표시 */
+        /** 13(3.6): 수집제외를 상태 값에서 떼어 따로 둔 표시 */
         val MIGRATION_12_13 = object : Migration(12, 13) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE tb_goods ADD COLUMN goodsIsExcluded INTEGER NOT NULL DEFAULT 0")
-                // 3.6 개발 중 상태 값으로 적었던 수집 안 함은 미보유 + 수집 안 함 표시로 옮긴다
+                // 3.6 개발 중 상태 값으로 적었던 수집제외는 미보유 + 수집제외 표시로 옮긴다
                 db.execSQL("UPDATE tb_goods SET goodsIsExcluded = 1, goodsStatus = 'NOT_GOTTEN', goodsIsGotten = 0 WHERE goodsStatus = 'EXCLUDED'")
             }
         }

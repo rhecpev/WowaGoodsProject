@@ -5,7 +5,7 @@ changed_clear_all | 기록 전체 삭제 | Delete all records | 記録をすべ�
 changed_clear_all_q | 변경 기록 %1$d개를 모두 삭제할까요?\n삭제하면 초기화된 상태를 되돌릴 수 없습니다. | Delete all %1$d change records?\nReset statuses can't be restored after deleting. | 変更記録%1$d件をすべて削除しますか？\n削除するとリセットされた状態を戻せません。 | 要删除全部%1$d条变更记录吗？\n删除后无法恢复被重置的状态。
 common_delete_all | 전체 삭제 | Delete all | すべて削除 | 全部删除
 changed_empty | 변경된 굿즈가 없습니다 | No changed goods | 変更されたグッズはありません | 没有变更的周边
-changed_empty_msg | 보유·구매예정 굿즈의 정보가 데이터 업데이트로 바뀌면 여기에 기록됩니다 | When a data update changes owned or planned goods, it's recorded here | 所持・購入予定グッズの情報がデータ更新で変わるとここに記録されます | 已拥有/待购周边的信息因数据更新而变化时会记录在这里
+changed_empty_msg | 보유·보유예정 굿즈의 정보가 데이터 업데이트로 바뀌면 여기에 기록됩니다 | When a data update changes owned or planned goods, it's recorded here | 所持・購入予定グッズの情報がデータ更新で変わるとここに記録されます | 已拥有/待购周边的信息因数据更新而变化时会记录在这里
 changed_empty_done | 처리한 굿즈가 없습니다 | No handled goods | 処理済みのグッズはありません | 没有已处理的周边
 changed_empty_todo | 미처리 굿즈가 없습니다 | Nothing to handle | 未処理のグッズはありません | 没有未处理的周边
 changed_empty_filter_msg | 카드를 눌러 다이얼로그에서 보유 상태나 수량 등을 고치면 처리로 넘어갑니다 | Tap a card and fix its status or quantity to mark it handled | カードを押して所持状態や数量などを直すと処理済みになります | 点击卡片并修改拥有状态或数量后即视为已处理
@@ -20,9 +20,9 @@ changed_restore | 이전 상태로 되돌리기 | Restore previous status | 以�
 changed_connect_other | 다른 굿즈에 연결 | Link to another item | 別のグッズにつなぐ | 关联到其他周边
 changed_pick_title | 연결할 굿즈 고르기 | Choose an item to link | つなぐグッズを選ぶ | 选择要关联的周边
 changed_pick_search | 시리즈·캐릭터·종류로 찾기 | Search by series, character or type | シリーズ・キャラ・種類で検索 | 按系列、角色、种类搜索
-changed_pending_line | 구매예정 %1$d개 %2$s | Pre-ordered ×%1$d %2$s | 購入予定 %1$d個 %2$s | 预购 %1$d个 %2$s
+changed_pending_line | 보유예정 %1$d개 %2$s | Pre-ordered ×%1$d %2$s | 購入予定 %1$d個 %2$s | 预购 %1$d个 %2$s
 changed_received_line | 받은 구매 %1$d개 %2$s | Received ×%1$d %2$s | 受け取った購入 %1$d個 %2$s | 已收到 %1$d个 %2$s
-changed_delete_purchase_title | 구매예정도 함께 지울까요? | Delete the pre-order too? | 購入予定も一緒に削除しますか？ | 也删除预购吗？
+changed_delete_purchase_title | 보유예정도 함께 지울까요? | Delete the pre-order too? | 購入予定も一緒に削除しますか？ | 也删除预购吗？
 changed_delete_purchase_body | 이 기록에 걸려 있던 구매 정보가 함께 지워집니다. 남기려면 먼저 굿즈에 연결하세요. | The purchase info kept with this record will be deleted too. To keep it, link it to an item first. | この記録に残っている購入情報も削除されます。残すには先にグッズにつないでください。 | 此记录中保留的购买信息也会一并删除。若要保留，请先关联到周边。
 changed_qty_suffix | · %1$d개 | · %1$d | · %1$d個 | · %1$d个
 changed_was | 원래 %1$s | Was %1$s | 元は%1$s | 原为%1$s
@@ -47,11 +47,11 @@ review_no_series | 시리즈 없음 | No series | シリーズなし | 无系列
 review_search_goods | %1$s 굿즈 검색 | Search %1$s goods | %1$sのグッズを検索 | 搜索%1$s的周边
 review_no_match | 조건에 맞는 굿즈가 없습니다 | No goods match | 条件に合うグッズがありません | 没有符合条件的周边
 
-# ===== 구매예정 목록 (PendingGoodsSection) =====
+# ===== 보유예정 목록 (PendingGoodsSection) =====
 pending_start_shipping | 배송 시작 | Mark shipped | 発送開始 | 开始发货
-pending_empty | 구매예정으로 표시한 굿즈가 없습니다 | No planned goods | 購入予定にしたグッズはありません | 没有标记为待购的周边
+pending_empty | 보유예정으로 표시한 굿즈가 없습니다 | No planned goods | 購入予定にしたグッズはありません | 没有标记为待购的周边
 pending_empty_filter_msg | 위에서 필터를 바꾸거나 지워 보세요 | Try changing or clearing the filters above | 上のフィルターを変えるか解除してみてください | 试试修改或清除上方的筛选
-pending_empty_msg | 굿즈 상세에서 '구매예정'을 고르면 여기에 모입니다 | Choose "Planned" in goods details to collect them here | グッズ詳細で「購入予定」を選ぶとここに集まります | 在周边详情中选择“待购”即会汇集到这里
+pending_empty_msg | 굿즈 상세에서 '보유예정'을 고르면 여기에 모입니다 | Choose "Planned" in goods details to collect them here | グッズ詳細で「購入予定」を選ぶとここに集まります | 在周边详情中选择“待购”即会汇集到这里
 pending_overdue_desc | 배송 시작 후 일주일 지남 | A week since shipping | 発送から1週間経過 | 发货已超过一周
 pending_overdue_date | %1$s 지남 | Past %1$s | %1$s 経過 | 已过 %1$s
 pending_shipping_overdue | 배송 %1$s~ 일주일 지남 | Shipped %1$s~ · over a week | 発送 %1$s〜 1週間経過 | 发货 %1$s起 · 超过一周
@@ -68,7 +68,7 @@ common_collapse | 접기 | Collapse | 閉じる | 收起
 common_expand | 펼치기 | Expand | 開く | 展开
 
 # ===== 백업 (Backup · BackupFlows · BackupExport · MyPageViewModel) =====
-backup_restored_of | 보유·구매예정 %1$d개 중 %2$d개 | %2$d of %1$d owned/planned | 所持・購入予定%1$d個中%2$d個 | 已拥有/待购%1$d个中%2$d个
+backup_restored_of | 보유·보유예정 %1$d개 중 %2$d개 | %2$d of %1$d owned/planned | 所持・購入予定%1$d個中%2$d個 | 已拥有/待购%1$d个中%2$d个
 backup_missing_note | (%1$d개는 지금 데이터에서 찾지 못함) | (%1$d not found in current data) | （%1$d個は現在のデータに見つかりません） | （%1$d个在当前数据中未找到）
 backup_fan_n | 비공식 %1$d개 | Unofficial %1$d | 非公式%1$d個 | 非官方%1$d个
 backup_fan_series_n | 비공식 시리즈 %1$d개 | Unofficial series %1$d | 非公式シリーズ%1$d個 | 非官方系列%1$d个
@@ -77,12 +77,12 @@ backup_betray_n | 배신 굿즈 %1$d개 | Other fandoms %1$d | ほかのジャ�
 backup_import_done | 입력 완료! %1$s | Import complete! %1$s | 読み込み完了！%1$s | 导入完成！%1$s
 backup_no_genre | 이 파일에는 '%1$s' 장르가 없어 불러오지 않았습니다 | This file has no "%1$s" fandom, nothing imported | このファイルには「%1$s」ジャンルがないため読み込みませんでした | 此文件中没有“%1$s”圈子，未导入
 backup_no_goods_data | 굿즈 데이터가 아직 없습니다. 마이페이지에서 수동 업데이트를 한 뒤 다시 불러오세요 | No goods data yet. Run a manual update in My Page and import again | グッズデータがまだありません。マイページで手動アップデートしてから再度読み込んでください | 还没有周边数据。请在我的页面手动更新后再导入
-backup_empty | 백업에 보유·구매예정 굿즈, 비공식·시리즈, 선호 캐릭터, 배신 굿즈가 하나도 없어 불러오지 않았습니다. 지금 기록은 그대로입니다 | The backup has no owned/planned goods, unofficial goods/series, favorites or other fandom goods, so nothing was imported. Your data is unchanged | バックアップに所持・購入予定グッズ、非公式・シリーズ、お気に入りキャラ、ほかのジャンルのグッズが一つもないため読み込みませんでした。現在の記録はそのままです | 备份中没有任何已拥有/待购周边、非官方周边/系列、收藏角色或其他圈子的周边，未导入。当前记录保持不变
+backup_empty | 백업에 보유·보유예정 굿즈, 비공식·시리즈, 선호 캐릭터, 배신 굿즈가 하나도 없어 불러오지 않았습니다. 지금 기록은 그대로입니다 | The backup has no owned/planned goods, unofficial goods/series, favorites or other fandom goods, so nothing was imported. Your data is unchanged | バックアップに所持・購入予定グッズ、非公式・シリーズ、お気に入りキャラ、ほかのジャンルのグッズが一つもないため読み込みませんでした。現在の記録はそのままです | 备份中没有任何已拥有/待购周边、非官方周边/系列、收藏角色或其他圈子的周边，未导入。当前记录保持不变
 backup_reading | 파일 읽는 중 | Reading file | ファイルを読み込み中 | 正在读取文件
 backup_reading_label | 불러올 내용을 정리하고 있어요 | Preparing import contents | 読み込む内容を整理しています | 正在整理导入内容
 backup_importing | 데이터 입력 중 | Importing data | データ読み込み中 | 正在导入数据
 backup_exporting | 데이터 추출 중 | Exporting data | データ書き出し中 | 正在导出数据
-backup_official_owned_pending | 공식 보유 %1$d · 구매예정 %2$d | Official owned %1$d · planned %2$d | 公式所持 %1$d · 購入予定 %2$d | 官方已拥有 %1$d · 待购 %2$d
+backup_official_owned_pending | 공식 보유 %1$d · 보유예정 %2$d | Official owned %1$d · planned %2$d | 公式所持 %1$d · 購入予定 %2$d | 官方已拥有 %1$d · 待购 %2$d
 backup_unofficial_n | 비공식 %1$d | Unofficial %1$d | 非公式 %1$d | 非官方 %1$d
 backup_betray_genres_goods | 배신 굿즈 %1$d개 장르 · 굿즈 %2$d개 | Other fandoms: %1$d fandoms · %2$d goods | ほかのジャンルのグッズ %1$dジャンル · グッズ%2$d個 | 其他圈子的周边 %1$d个圈子 · %2$d个周边
 backup_photos_n | 사진 %1$d장 | %1$d photos | 写真%1$d枚 | %1$d张图片
@@ -112,7 +112,7 @@ clean_news_desc | 이미 본 신규·변경 소식. 안 읽은 소식은 남아�
 clean_changes | 처리한 변경 기록 | Handled change records | 処理済みの変更記録 | 已处理的变更记录
 clean_changes_desc | 변경된 굿즈 중 처리한 기록. 미처리 기록은 남아요 | Handled records in Changed goods. Unhandled ones stay | 変更されたグッズのうち処理済みの記録。未処理は残ります | 变更周边中已处理的记录，未处理的会保留
 clean_cache | 이미지 캐시 | Image cache | 画像キャッシュ | 图片缓存
-clean_cache_desc | 받아 둔 굿즈·캐릭터 사진. 필요할 때 다시 받아요 | Downloaded goods/character photos. Re-downloaded when needed | ダウンロード済みのグッズ・キャラ画像。必要なときに再取得します | 已下载的周边/角色图片，需要时会重新下载
+clean_cache_desc | 받아 둔 굿즈·캐릭터 사진. 필요할 때 다시 받아요. 위시 굿즈 사진은 남겨요 | Downloaded goods/character photos. Re-downloaded when needed. Wishlist photos are kept | ダウンロード済みのグッズ・キャラ画像。必要なときに再取得します。ウィッシュのグッズ画像は残します | 已下载的周边/角色图片，需要时会重新下载。心愿单周边图片会保留
 clean_temp | 남은 임시 파일 | Leftover temp files | 残った一時ファイル | 残留临时文件
 clean_temp_desc | 카메라 임시 사진, 앱 안에 남은 백업 임시 파일(다운로드 폴더의 백업은 그대로), 어느 굿즈도 쓰지 않는 사진 | Temporary camera photos, leftover backup temp files in the app (backups in Downloads stay), and photos no goods use | カメラの一時写真、アプリ内に残ったバックアップの一時ファイル（ダウンロードフォルダのバックアップはそのまま）、どのグッズも使っていない写真 | 相机临时照片、应用内残留的备份临时文件（下载文件夹中的备份保持不变）、未被任何周边使用的图片
 clean_confirm_title | 선택한 데이터를 지울까요? | Delete the selected data? | 選んだデータを削除しますか？ | 要删除所选数据吗？

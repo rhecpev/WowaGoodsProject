@@ -57,6 +57,8 @@ fun GoodsListItem(
     wish: Boolean = false,
     /** 있으면 상태 배지 옆에 위시 하트를 단다([showListWishHeart]) */
     onToggleWish: (() -> Unit)? = null,
+    /** 하트를 보기만 하게(불러오기·추출 확인처럼 상태를 바꿀 수 없는 목록) */
+    wishReadOnly: Boolean = false,
     onClick: () -> Unit = {}
 ){
     val encodedPath = encodeGoodsImagePath(imgPath)
@@ -65,10 +67,8 @@ fun GoodsListItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                if (selected == true) MaterialTheme.colorScheme.secondaryContainer
-                else MaterialTheme.colorScheme.surface
-            )
+            .padding(horizontal = if (trailing != null || change != null || selected != null) 8.dp else 16.dp, vertical = 4.dp)
+            .softCard(CardRadius.item, selected = selected == true)
             .clickable { onClick() }
             .padding(AppStyles.paddingMedium)
             .height(AppStyles.cardImageHeightList),
@@ -83,7 +83,8 @@ fun GoodsListItem(
                 .width(AppStyles.cardImageWidth)
                 .fillMaxHeight()
                 .then(imageModifier)
-                // 수집 안 함은 사진을 흐리게
+                .clip(ButtonShape)
+                // 수집제외는 사진을 흐리게
                 .alpha(if (status == GottenStatus.EXCLUDED) 0.4f else 1f)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
@@ -145,8 +146,9 @@ fun GoodsListItem(
                     // 구매예정 목록: 모두 구매예정이라 상태 배지는 빼고 수량만
                     if (quantity > 1) Text("×$quantity", style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else if (change == null) {
-                    if (onToggleWish != null && selected == null && showListWishHeart(status, wish)) {
-                        WishHeart(on = wish, onToggle = onToggleWish, size = 20.dp)
+                    // 다중 선택 중에도 위시 여부는 보이되, 누르면 선택과 헷갈리니 표시만 한다
+                    if (onToggleWish != null && showListWishHeart(status, wish)) {
+                        WishHeart(on = wish, onToggle = onToggleWish, size = 20.dp, readOnly = wishReadOnly)
                     }
                     GottenStatusBadge(status = status, quantity = quantity)
                 }

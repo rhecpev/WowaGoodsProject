@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.component.AppAlertDialog
+import com.example.wowagoodsproject.component.ButtonShape
+
 import com.example.wowagoodsproject.i18n.DataTr
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
@@ -13,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChangeCircle
 import androidx.compose.material.icons.filled.CheckCircle
@@ -21,7 +25,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -32,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.rememberAsyncImagePainter
 import com.example.wowagoodsproject.component.EmptyState
+import com.example.wowagoodsproject.component.CardRadius
+import com.example.wowagoodsproject.component.softCard
 import com.example.wowagoodsproject.component.GoodsDetailDialog
 import com.example.wowagoodsproject.component.GoodsStatus
 import com.example.wowagoodsproject.component.ProcessFilter
@@ -93,9 +98,8 @@ fun ChangedGoodsScreen(
     ChangedGoodsDialogs(viewModel = viewModel, onSeriesClick = onNavigateToGoods, onOpenDetail = onOpenGoodsDetail)
 
     if (showClearCheckedDialog) {
-        AlertDialog(
-            // 앱 전체 기준: 팝업도 둥근 모서리 없이 각지게.
-            shape = RectangleShape,
+        AppAlertDialog(
+
             onDismissRequest = { showClearCheckedDialog = false },
             title = { Text(tr(R.string.changed_clear_checked)) },
             text = { Text(tr(R.string.changed_clear_checked_q, clearableDoneCount)) },
@@ -112,9 +116,8 @@ fun ChangedGoodsScreen(
     }
 
     if (showClearDialog) {
-        AlertDialog(
-            // 앱 전체 기준: 팝업도 둥근 모서리 없이 각지게.
-            shape = RectangleShape,
+        AppAlertDialog(
+
             onDismissRequest = { showClearDialog = false },
             title = { Text(tr(R.string.changed_clear_all)) },
             text = {
@@ -134,8 +137,7 @@ fun ChangedGoodsScreen(
     }
 
     deleteTarget?.let { target ->
-        AlertDialog(
-            shape = RectangleShape,
+        AppAlertDialog(
             onDismissRequest = { deleteTarget = null },
             title = { Text(tr(R.string.changed_delete_purchase_title)) },
             text = { Text(tr(R.string.changed_delete_purchase_body)) },
@@ -199,8 +201,9 @@ fun ChangedGoodsScreen(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 state = listState,
-                // 항목마다 아래 구분선이 있어 항목 사이 간격은 두지 않는다.
-                contentPadding = PaddingValues(vertical = AppStyles.paddingSmall)
+                // 홈·공식 목록과 같은 둥근 카드를 간격을 두고 쌓는다
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(filteredItems, key = { it.record.changedId }) { item ->
                     ChangedGoodsCard(
@@ -248,24 +251,24 @@ private fun ChangedGoodsCard(
     val encodedPath = encodeGoodsImagePath(current?.goodsUrl ?: record.oldUrl)
 
     // 열 굿즈가 없으면 누를 수 없다. 버튼(바로가기·되돌리기·삭제)은 각자 눌림을 받는다.
-    // 소식 화면과 같이 박스 없이 왼쪽에 기록 종류 색의 세로선을 긋고 항목 아래를 얇은 선으로 나눈다.
-    // 카드 배경(surface)은 밝은 테마에서 바탕과 거의 같아 항목 경계가 보이지 않았다.
+    // 홈·공식과 같은 둥근 카드. 왼쪽 세로선은 기록 종류 색.
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .softCard(CardRadius.item)
             .clickable(enabled = current != null, onClick = onOpen)
-            .padding(horizontal = AppStyles.paddingMedium)
     ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .padding(vertical = AppStyles.paddingSmall)
+            .padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 8.dp)
     ) {
         Box(
             modifier = Modifier
                 .width(3.dp)
                 .fillMaxHeight()
+                .clip(RoundedCornerShape(2.dp))
                 .background(kindColor)
         )
         Column(modifier = Modifier.padding(start = AppStyles.paddingMedium, top = 4.dp, bottom = 4.dp)) {
@@ -308,7 +311,7 @@ private fun ChangedGoodsCard(
                 Box(
                     modifier = Modifier
                         .size(width = 64.dp, height = 72.dp)
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                        .clip(ButtonShape).background(MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
@@ -391,9 +394,9 @@ private fun ChangedGoodsCard(
             if (record.canConnect) {
                 Spacer(modifier = Modifier.height(AppStyles.paddingSmall))
                 Row(modifier = Modifier.align(Alignment.End)) {
-                    TextButton(onClick = onConnect, shape = RectangleShape) { Text(tr(R.string.changed_connect_other)) }
+                    TextButton(onClick = onConnect, shape = ButtonShape) { Text(tr(R.string.changed_connect_other)) }
                     if (record.canRestore) {
-                        TextButton(onClick = onRestore, shape = RectangleShape) {
+                        TextButton(onClick = onRestore, shape = ButtonShape) {
                             Text(tr(R.string.changed_restore), fontWeight = FontWeight.Bold)
                         }
                     }
@@ -401,7 +404,6 @@ private fun ChangedGoodsCard(
             }
         }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
@@ -628,7 +630,7 @@ private fun ConnectGoodsPicker(
                 }
             }
         }, bottom = {
-            OutlinedButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text(tr(R.string.common_cancel)) }
+            OutlinedButton(shape = ButtonShape, onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text(tr(R.string.common_cancel)) }
         })
     }
 }

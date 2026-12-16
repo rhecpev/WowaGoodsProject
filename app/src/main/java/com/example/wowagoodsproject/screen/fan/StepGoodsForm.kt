@@ -1,5 +1,11 @@
 package com.example.wowagoodsproject.screen.fan
 
+import com.example.wowagoodsproject.component.softCard
+import com.example.wowagoodsproject.component.CardRadius
+
+import com.example.wowagoodsproject.component.AppAlertDialog
+import com.example.wowagoodsproject.component.ButtonShape
+
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 import com.example.wowagoodsproject.i18n.DataTr
@@ -19,10 +25,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Event
@@ -48,7 +54,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -194,8 +199,7 @@ internal fun StepGoodsForm(
     }
     BackHandler(onBack = back)
     if (confirmLeave) {
-        AlertDialog(
-            shape = RectangleShape,
+        AppAlertDialog(
             onDismissRequest = { confirmLeave = false },
             title = { Text(tr(R.string.leave_without_saving_q)) },
             text = { Text(if (startAtSummary) tr(R.string.leave_edit_lost) else tr(R.string.leave_input_lost)) },
@@ -313,7 +317,7 @@ internal fun StepGoodsForm(
                             SegmentedButton(
                                 selected = kindIndex == i,
                                 onClick = { onKind(i); advanceFrom(GoodsStep.KIND) },
-                                shape = SegmentedButtonDefaults.itemShape(i, kindOptions!!.size, RoundedCornerShape(0.dp))
+                                shape = SegmentedButtonDefaults.itemShape(i, kindOptions!!.size, ButtonShape)
                             ) { Text(label) }
                         }
                     }
@@ -592,7 +596,7 @@ internal fun StepGoodsForm(
                         Button(
                             onClick = onSave,
                             enabled = editing == null && !isSaving && missingRequired.isEmpty(),
-                            shape = RectangleShape,
+                            shape = com.example.wowagoodsproject.component.ButtonShape,
                             modifier = Modifier.fillMaxWidth().height(56.dp)
                         ) {
                             if (isSaving) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
@@ -661,7 +665,7 @@ private fun PriceNumberPad(
                                     else -> onType(if (amount == "0") key else amount + key)
                                 }
                             },
-                            shape = RectangleShape,
+                            shape = com.example.wowagoodsproject.component.ButtonShape,
                             contentPadding = PaddingValues(0.dp),
                             modifier = Modifier.weight(1f).fillMaxHeight()
                         ) {
@@ -673,7 +677,7 @@ private fun PriceNumberPad(
             }
             Button(
                 onClick = onDone,
-                shape = RectangleShape,
+                shape = com.example.wowagoodsproject.component.ButtonShape,
                 modifier = Modifier.fillMaxWidth().height(52.dp)
             ) { Text(tr(R.string.common_done), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
         }
@@ -686,7 +690,7 @@ private fun WideButton(text: String, enabled: Boolean = true, onClick: () -> Uni
     Button(
         onClick = onClick,
         enabled = enabled,
-        shape = RectangleShape,
+        shape = com.example.wowagoodsproject.component.ButtonShape,
         modifier = Modifier.fillMaxWidth().height(56.dp),
         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
     ) { Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
@@ -696,7 +700,7 @@ private fun WideButton(text: String, enabled: Boolean = true, onClick: () -> Uni
 private fun StepLabel(text: String, step: GoodsStep? = null) {
     Row(modifier = Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (step != null) {
-            androidx.compose.runtime.CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) { StepIcon(step) }
+            androidx.compose.runtime.CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) { StepIcon(step) }
             Spacer(modifier = Modifier.width(14.dp))
         }
         Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -704,7 +708,7 @@ private fun StepLabel(text: String, step: GoodsStep? = null) {
 }
 
 /**
- * 밑줄 하나로 된 고르기 칸. 비어 있으면 [label] 이 크게, 고르면 작은 이름표 아래에 값이 보인다. 누르면 고르기 창.
+ * 고르기 칸. 비어 있으면 [label] 이 크게, 고르면 작은 이름표 아래에 값이 보인다. 누르면 고르기 창.
  */
 @Composable
 internal fun UnderlinePicker(
@@ -716,25 +720,26 @@ internal fun UnderlinePicker(
 ) {
     val labelUnderIcon = leadingIcon != null
     Box(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) { com.example.wowagoodsproject.screen.betray.FieldWithIcon(leadingIcon, label = if (labelUnderIcon) label else null) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.fillMaxWidth().softCard(12.dp).padding(horizontal = 12.dp, vertical = 4.dp)) {
         if (labelUnderIcon) {
-            // 제목은 아이콘 아래에 있으니 값만(비어 있으면 같은 높이의 빈 줄)
-            Text(
-                value.ifEmpty { " " },
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    value.ifEmpty { " " },
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    modifier = Modifier.weight(1f).padding(vertical = 8.dp)
+                )
+                Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            }
         } else if (value.isEmpty()) {
             Spacer(modifier = Modifier.height(20.dp))
-            Text(label, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.padding(vertical = 8.dp))
+            Text(label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.padding(vertical = 8.dp))
         } else {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(vertical = 8.dp))
+            Text(value, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(vertical = 8.dp))
         }
         extra()
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
     }
     } }
 }
@@ -786,7 +791,7 @@ private fun SummaryRow(
     /** (이름, 값). 이름은 굵게, 값은 모두 같은 자리에서 시작한다 */
     extraLines: List<Pair<String, String>> = emptyList()
 ) {
-    Column(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).softCard(CardRadius.item).clickable(onClick = onClick).padding(horizontal = 12.dp)) {
         Row(modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.Top) {
             if (icon != null) {
                 Box(modifier = Modifier.padding(end = 14.dp).size(24.dp), contentAlignment = Alignment.Center) {
@@ -815,7 +820,6 @@ private fun SummaryRow(
                 }
             }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
@@ -843,7 +847,7 @@ internal fun SeriesPickerDialog(
                 // 시리즈 없이 두기: 크게 '미분류'
                 OutlinedButton(
                     onClick = { onSelect("") },
-                    shape = RectangleShape,
+                    shape = com.example.wowagoodsproject.component.ButtonShape,
                     modifier = Modifier.fillMaxWidth().height(56.dp),
                     border = androidx.compose.foundation.BorderStroke(
                         if (selected.isBlank()) 2.dp else 1.dp,
@@ -857,14 +861,7 @@ internal fun SeriesPickerDialog(
                     Text(DataTr.series(UNCATEGORIZED), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
             }
-            item(key = "__label") {
-                Text(
-                    tr(R.string.series_pick),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
-                )
-            }
+            item(key = "__gap") { Spacer(Modifier.height(12.dp)) }
             item(key = "__search") {
                 SearchField(query = search, onQueryChange = { search = com.example.wowagoodsproject.component.limitTyped(it, search, com.example.wowagoodsproject.component.InputLimits.SERIES) }, placeholder = tr(R.string.series_search))
                 com.example.wowagoodsproject.component.LimitNotice(search, com.example.wowagoodsproject.component.InputLimits.SERIES)
@@ -874,7 +871,7 @@ internal fun SeriesPickerDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .clip(ButtonShape).background(MaterialTheme.colorScheme.secondaryContainer)
                         .clickable { onAdd(prefill) }
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -901,11 +898,11 @@ internal fun SeriesPickerDialog(
 private fun SeriesOptionRow(option: SeriesOption, selected: Boolean, onClick: () -> Unit) {
     Column {
         Row(
-            modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).softCard(CardRadius.item, selected).clickable(onClick = onClick).padding(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier.width(56.dp).height(36.dp).background(MaterialTheme.colorScheme.surfaceVariant),
+                modifier = Modifier.width(56.dp).height(36.dp).clip(ButtonShape).background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
                 if (option.image.isNotEmpty()) {
@@ -919,7 +916,6 @@ private fun SeriesOptionRow(option: SeriesOption, selected: Boolean, onClick: ()
             Text(option.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             if (selected) Icon(Icons.Default.Check, contentDescription = tr(R.string.common_selected), tint = MaterialTheme.colorScheme.primary)
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 

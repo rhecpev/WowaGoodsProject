@@ -308,9 +308,15 @@ enum class AppTheme(
         /** 마이페이지에서 고를 수 있는 테마. '시스템'은 고를 수 없다([resolveSaved]로 라이트·다크 중 하나로 바뀐다). */
         val choices: List<AppTheme> get() = entries.filter { it != SYSTEM }
 
-        /** 처음이거나 예전에 '시스템'을 골랐으면(저장값 0) 지금 기기 설정에 맞춰 라이트나 다크로 정한다. */
+        /** 기본 테마. 처음이거나 저장값이 깨졌으면 이 테마로 시작한다. */
+        val DEFAULT: AppTheme get() = SLATE
+
+        /**
+         * 처음이거나 예전에 '시스템'을 골랐으면(저장값 0) 기본 테마([DEFAULT])로 정한다.
+         * 기기가 다크면 기본 테마 대신 다크로 간다(밝은 화면이 갑자기 뜨지 않게).
+         */
         fun resolveSaved(id: Int, systemDark: Boolean): AppTheme =
-            fromId(id).takeIf { it != SYSTEM } ?: if (systemDark) DARK else LIGHT
+            fromId(id).takeIf { it != SYSTEM } ?: if (systemDark) DARK else DEFAULT
     }
 }
 
@@ -339,6 +345,10 @@ fun WowaGoodsProjectTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,
-        content = content
-    )
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides colorScheme.onBackground,
+            content = content
+        )
+    }
 }

@@ -136,8 +136,19 @@ class PurchaseTableTest {
     }
 
     @Test
-    fun 상태를_되돌려도_그_뒤에_켠_위시는_남는다() = runBlocking {
+    fun 보유로_되돌리면_미보유일_때_켠_위시를_끈다() = runBlocking {
         dao.setStatus(1, GoodsStatus.GOTTEN)
+        dao.setStatus(1, GoodsStatus.NOT_GOTTEN)
+        dao.setWish(1, true)
+        assertTrue(g(1).isWish)
+        StatusUndo.undoNow(StatusUndo.current.value!!)
+        assertEquals(GoodsStatus.GOTTEN, g(1).status)
+        assertEquals(false, g(1).isWish)
+    }
+
+    @Test
+    fun 상태를_되돌려도_그_뒤에_켠_위시는_남는다() = runBlocking {
+        dao.setStatus(1, GoodsStatus.PENDING)
         dao.setWish(1, true)
         StatusUndo.undoNow(StatusUndo.current.value!!)
         assertEquals(GoodsStatus.NOT_GOTTEN, g(1).status)

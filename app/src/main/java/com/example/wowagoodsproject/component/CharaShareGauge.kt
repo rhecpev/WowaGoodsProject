@@ -78,11 +78,15 @@ fun CharaShareGauge(
      */
     breakdown: Map<String, Pair<Int, Int>>? = null,
     /** 막대 오른쪽에 붙일 내용(마이페이지 '보유 굿즈 N'). null 이면 막대가 줄을 다 쓴다. */
-    barEnd: (@Composable () -> Unit)? = null
+    barEnd: (@Composable () -> Unit)? = null,
+    /** 끄면 막대만 그린다(홈: 범례 대신 선호 캐릭터 수집률 줄을 아래에 둔다) */
+    showLegend: Boolean = true,
+    /** 켜면 범례를 가로 3칸 고정의 작은 칸(이름 / 개수 · %)으로, '기타' 칸 이름은 etc */
+    compactLegend: Boolean = false
 ) {
     if (shares.total == 0) return
-    // '기타'는 배경과 헷갈리지 않게 중간 회색. (구분선 색 outlineVariant 는 너무 옅어 빈 칸처럼 보였다)
-    val othersColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+    // '기타'는 회색이면 미보유·수집제외(회색)처럼 보여, 상태 색(초록·빨강·파랑·분홍·회색)과 겹치지 않는 갈색 톤을 쓴다.
+    val othersColor = Color(0xFFA1887F)
     val segments = shares.top.map { Triple(it.name, it.count, colors[it.name] ?: othersColor) } +
             listOfNotNull(
                 if (shares.othersCount > 0) Triple(shares.othersLabel, shares.othersCount, othersColor) else null
@@ -112,7 +116,24 @@ fun CharaShareGauge(
             barEnd()
         }
         }
+        if (!showLegend) return@Column
         Spacer(modifier = Modifier.height(8.dp))
+        if (compactLegend) {
+            // 1 2 3 / 4 5 etc: 칸 너비를 같게 3칸 고정
+            EqualWidthGrid(minCellWidth = 1.dp, maxColumns = 3, horizontalGap = 10.dp, verticalGap = 8.dp) {
+                segments.forEach { (name, count, color) ->
+                    val isOthers = shares.othersCount > 0 && name == shares.othersLabel && shares.top.none { it.name == name }
+                    CompactLegendCell(
+                        name = if (isOthers) "etc" else charaLabel(name),
+                        countText = "$count",
+                        percentText = "${percent(count)}%",
+                        color = color,
+                        avatar = if (isOthers) null else avatars[name]?.takeIf { it.isNotEmpty() }
+                    )
+                }
+            }
+            return@Column
+        }
         // 범례는 같은 너비의 칸으로 나눈 표: 칸마다 [색 네모][사진] 이름 ……… 개수 · %.
         // 숫자가 칸 오른쪽 끝에 붙어 위아래 줄의 숫자 열이 맞는다. 칸 수는 폭에 맞춘다(세로 화면 2칸).
         // BoxWithConstraints 는 미리 재는 측정(IntrinsicSize)을 지원하지 않아, 가로 화면 마이페이지의
@@ -268,6 +289,36 @@ private fun LegendCell(
     }
 }
 
+/** 3칸 고정 범례의 칸: [색 세로선][사진] 이름 / 아래 줄 개수 · % */
+@Composable
+private fun CompactLegendCell(name: String, countText: String, percentText: String, color: Color, avatar: String?) {
+    Row(
+        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(modifier = Modifier.width(3.dp).fillMaxHeight().background(color))
+        Spacer(modifier = Modifier.width(6.dp))
+        if (avatar != null) {
+            LegendAvatar(url = avatar)
+            Spacer(modifier = Modifier.width(6.dp))
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = name,
+                style = AppStyles.textCardSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(countText, style = NumberStyle, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(percentText, style = NumberStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+        }
+    }
+}
+
 /** 범례의 "공식 12" / "2차창작 3" 한 열. 이름표는 옅게, 숫자는 굵게, 오른쪽 정렬 */
 @Composable
 private fun BreakdownNumber(label: String, value: Int, width: androidx.compose.ui.unit.Dp) {
@@ -359,12 +410,12 @@ fun FavoriteCollectionList(
                     modifier = Modifier.width(72.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                // 2dp 바탕선 위에 캐릭터 색 4dp 막대(앱의 선 스타일)
-                Box(modifier = Modifier.weight(1f).height(6.dp), contentAlignment = Alignment.CenterStart) {
+                // 바탕선 위에 캐릭터 색 막대(앱의 선 스타일). 바탕선도 막대와 같은 4dp.
+                Box(modifier = Modifier.weight(1f).height(4.dp), contentAlignment = Alignment.CenterStart) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(2.dp)
+                            .height(4.dp)
                             .background(MaterialTheme.colorScheme.outlineVariant)
                     )
                     // 구매예정: 보유 막대 뒤로 같은 색을 옅게

@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.component.ButtonShape
+import com.example.wowagoodsproject.component.pageBackground
+
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 
@@ -29,7 +32,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -292,7 +295,7 @@ fun BetrayAddScreen(
             onDismissRequest = { charaVm.close(); addCharaPrefill = null },
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
         ) {
-            Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Surface(modifier = Modifier.fillMaxSize().pageBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground) {
                 BetrayCharaEditScreen(
                     genreId = genreId,
                     genreName = "",
@@ -316,7 +319,7 @@ fun BetrayAddScreen(
             onDismissRequest = { seriesVm.close(); addSeriesPrefill = null },
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
         ) {
-            Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Surface(modifier = Modifier.fillMaxSize().pageBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground) {
                 SeriesEditScreen(
                     key = "betraySeriesFromGoods:$genreId:$prefill",
                     target = null,
@@ -463,7 +466,7 @@ private fun BetrayCharaPicker(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.secondaryContainer)
+                .clip(ButtonShape).background(MaterialTheme.colorScheme.secondaryContainer)
                 .clickable { onAddChara(prefill); search = "" }
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -493,7 +496,7 @@ private fun BetrayCharaPicker(
             )
         }
       }, bottom = {
-        Button(onClick = onDismiss, shape = RectangleShape, modifier = Modifier.fillMaxWidth()) { Text(tr(R.string.common_done)) }
+        Button(onClick = onDismiss, shape = ButtonShape, modifier = Modifier.fillMaxWidth()) { Text(tr(R.string.common_done)) }
       })
     }
 }

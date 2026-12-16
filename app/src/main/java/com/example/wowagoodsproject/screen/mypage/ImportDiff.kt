@@ -1,5 +1,9 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.component.ButtonShape
+
+import androidx.compose.ui.draw.clip
+
 import com.example.wowagoodsproject.i18n.DataTr
 
 import com.example.wowagoodsproject.i18n.tr
@@ -79,16 +83,15 @@ internal fun StepTitle(group: String, title: String, betray: Boolean) {
     val color = groupColor(betray)
     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth().background(color.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().clip(ButtonShape).background(color.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(modifier = Modifier.size(width = 4.dp, height = 18.dp).background(color))
+            com.example.wowagoodsproject.component.SectionMarker(color)
             Spacer(modifier = Modifier.width(8.dp))
             Text(group, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color)
             Spacer(modifier = Modifier.width(8.dp))
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
         }
-        HorizontalDivider(thickness = 2.dp, color = color)
     }
 }
 
@@ -130,14 +133,13 @@ internal fun GroupHeader(title: String, betray: Boolean, modifier: Modifier = Mo
     val color = groupColor(betray)
     Column(modifier = modifier.fillMaxWidth().padding(top = 16.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth().background(color.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().clip(ButtonShape).background(color.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(modifier = Modifier.size(width = 4.dp, height = 18.dp).background(color))
+            com.example.wowagoodsproject.component.SectionMarker(color)
             Spacer(modifier = Modifier.width(8.dp))
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color)
         }
-        HorizontalDivider(thickness = 2.dp, color = color)
     }
 }
 
@@ -228,6 +230,53 @@ internal fun DiffRowItem(r: DiffRow) {
             modifier = Modifier.width(DIFF_WIDTH)
         )
         ZoneCell(before = false) { Text("${r.after}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold) }
+    }
+}
+
+/** 항목 요약 한 줄(보유·보유예정·위시…)의 지금 → 파일 개수 */
+data class SummaryMetric(val label: String, val before: Int, val after: Int) {
+    val diff get() = after - before
+}
+
+/**
+ * 항목 요약을 아래 캐릭터 표와 같은 모양으로: 이름 | Before | ±수치 | After.
+ * 한 줄로 이어 쓰면 글자가 잘리고 Before / After 칸과도 어긋나서, 줄마다 한 가지만 센다.
+ */
+@Composable
+internal fun SummaryTable(metrics: List<SummaryMetric>) {
+    if (metrics.isEmpty()) return
+    Column(modifier = Modifier.fillMaxWidth()) {
+        DiffHeader("")
+        metrics.forEach { m ->
+            Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    m.label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(vertical = 6.dp, horizontal = 2.dp)
+                )
+                ZoneCell(before = true) { Text("${m.before}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                Text(
+                    // 그대로면 '—'(바뀌는 것이 없다는 표시)
+                    when {
+                        m.diff > 0 -> "+${m.diff}"
+                        m.diff < 0 -> "${m.diff}"
+                        else -> "—"
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = when {
+                        m.diff > 0 -> AppStyles.colorGotten
+                        m.diff < 0 -> MaterialTheme.colorScheme.error
+                        else -> MaterialTheme.colorScheme.outline
+                    },
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.width(DIFF_WIDTH)
+                )
+                ZoneCell(before = false) { Text("${m.after}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold) }
+            }
+        }
     }
 }
 

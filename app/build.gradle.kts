@@ -21,8 +21,8 @@ android {
         minSdk = 24
         targetSdk = 36
         // 업데이트 테스트용 APK 는 명령줄로 버전을 올려 만든다: -PappVersionCode=19 -PappVersionName=3.0.1
-        versionCode = (project.findProperty("appVersionCode") as String?)?.toInt() ?: 24
-        versionName = (project.findProperty("appVersionName") as String?) ?: "3.6"
+        versionCode = (project.findProperty("appVersionCode") as String?)?.toInt() ?: 25
+        versionName = (project.findProperty("appVersionName") as String?) ?: "3.7"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -53,12 +53,28 @@ android {
     }
 
     buildTypes {
+        // 테스트 빌드: 패키지 이름이 달라 깃허브·플레이판 옆에 따로 깔린다(데이터도 따로). 이름은 src/debug/res 에서 [테스트] 를 붙인다.
+        debug {
+            applicationIdSuffix = ".test"
+            versionNameSuffix = "-test"
+        }
         release {
             // R8: 안 쓰는 라이브러리 코드(아이콘 묶음 등)를 지우고 다듬는다. 앱 코드는 keep-rules.pro 로 이름까지 그대로 둔다.
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "keep-rules.pro")
         }
+        // 속도 확인용 테스트 빌드: 정식판과 같이 최적화(R8)하고 디버깅을 끈다. 테스트 빌드처럼 [테스트] 앱으로 따로 깔린다.
+        // 디버그 빌드는 Compose 가 몇 배 느려 체감 속도를 볼 수 없다. 만들기: :app:assembleGithubQa
+        create("qa") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".test"
+            versionNameSuffix = "-qa"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
     }
+    // qa 도 테스트 빌드의 앱 이름([테스트])을 쓴다
+    sourceSets.getByName("qa").res.srcDirs("src/debug/res")
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -75,6 +91,11 @@ android {
 
 kotlin {
     jvmToolchain(17)
+}
+
+// Windows에서 두 Robolectric 프로세스가 같은 다운로드 잠금 파일을 동시에 열지 않도록 한다.
+tasks.withType<Test>().configureEach {
+    if (name == "testPlayDebugUnitTest") mustRunAfter("testGithubDebugUnitTest")
 }
 
 ksp {

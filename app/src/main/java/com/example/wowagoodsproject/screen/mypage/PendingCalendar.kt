@@ -1,5 +1,12 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.component.ButtonShape
+import com.example.wowagoodsproject.component.softCard
+import com.example.wowagoodsproject.component.SectionHeader
+import com.example.wowagoodsproject.component.CardRadius
+
+import androidx.compose.ui.draw.clip
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,6 +32,7 @@ import com.example.wowagoodsproject.component.CalendarMonth
 import com.example.wowagoodsproject.component.GoodsItem
 import com.example.wowagoodsproject.component.MonthCalendar
 import com.example.wowagoodsproject.component.encodeGoodsImagePath
+import com.example.wowagoodsproject.component.hasExtraPurchase
 import com.example.wowagoodsproject.component.todayString
 import com.example.wowagoodsproject.db.official.GoodsEntity
 import com.example.wowagoodsproject.i18n.AppLocale
@@ -35,7 +43,14 @@ import com.example.wowagoodsproject.ui.theme.AppStyles
 /** 수집 달력에 찍는 일정 종류 */
 enum class PendingEventKind { PURCHASE, RECEIVE, SHIPPING }
 
-data class PendingEvent(val goods: GoodsItem, val kind: PendingEventKind)
+data class PendingEvent(val goods: GoodsItem, val kind: PendingEventKind) {
+    internal val quantitySuffix: String
+        get() = when {
+            goods.hasExtraPurchase -> " ×${goods.extraQuantity}"
+            goods.quantity > 1 -> " ×${goods.quantity}"
+            else -> ""
+        }
+}
 
 /** 굿즈들의 구매일·수령예정일·배송 시작일을 날짜별로 묶는다. 날짜는 "yyyy-MM-dd". */
 internal fun pendingEventsByDate(items: List<GoodsItem>): Map<String, List<PendingEvent>> {
@@ -171,13 +186,7 @@ private fun DayEventList(
     modifier: Modifier
 ) {
     Column(modifier = modifier) {
-        Text(
-            text = dayTitle(date),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
-        )
+        SectionHeader(dayTitle(date), Modifier.padding(top = 12.dp, bottom = 4.dp))
         if (events.isEmpty()) {
             Text(
                 text = tr(R.string.cal_no_events),
@@ -195,20 +204,20 @@ private fun DayEventList(
     }
 }
 
-/** 썸네일 + 굿즈 이름 + 일정 종류. 구매예정 목록 줄과 같은 선 스타일(박스 없이 아래 얇은 선). */
+/** 썸네일 + 굿즈 이름 + 일정 종류. */
 @Composable
 private fun EventRow(event: PendingEvent, overdue: Boolean, onClick: () -> Unit) {
     val goods = event.goods
     val official = goods is GoodsEntity
     val encodedPath = encodeGoodsImagePath(goods.imgPath)
     val color = eventColor(event.kind, overdue)
-    Column(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).softCard(CardRadius.item).clickable(onClick = onClick)) {
         Row(
-            modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+            modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Box(modifier = Modifier.size(44.dp).background(MaterialTheme.colorScheme.surfaceVariant)) {
+            Box(modifier = Modifier.size(44.dp).clip(ButtonShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
                 Image(
                     painter = rememberAsyncImagePainter(model = encodedPath.ifEmpty { null }),
                     contentDescription = null,
@@ -219,7 +228,7 @@ private fun EventRow(event: PendingEvent, overdue: Boolean, onClick: () -> Unit)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = DataTr.series(goods.series, official).ifEmpty { DataTr.category(goods.category, official) } +
-                            if (goods.quantity > 1) " ×${goods.quantity}" else "",
+                            event.quantitySuffix,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -245,6 +254,5 @@ private fun EventRow(event: PendingEvent, overdue: Boolean, onClick: () -> Unit)
                 )
             }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }

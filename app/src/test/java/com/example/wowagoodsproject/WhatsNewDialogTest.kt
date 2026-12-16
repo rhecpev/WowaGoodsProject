@@ -34,9 +34,10 @@ class WhatsNewDialogTest {
 
     private fun runPaging(qualifiers: String) {
         RuntimeEnvironment.setQualifiers(qualifiers)
-        val sections = ReleaseNotes.forCurrentVersion()!!
+        val version = ReleaseNotes.currentVersion.removeSuffix("-test")
+        val sections = ReleaseNotes.allVersions().single { it.first == version }.second
         var dismissed = false
-        compose.setContent { WhatsNewDialog(version = ReleaseNotes.currentVersion, sections = sections, onDismiss = { dismissed = true }) }
+        compose.setContent { WhatsNewDialog(version = version, sections = sections, onDismiss = { dismissed = true }) }
 
         // 첫 페이지: 비포·애프터 사진이 있으면 둘 다 보인다
         if (sections.first().beforeImage != null) {

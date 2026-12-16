@@ -1,5 +1,7 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.component.ButtonShape
+
 import com.example.wowagoodsproject.component.asGottenStatus
 import com.example.wowagoodsproject.component.seriesGroupedItems
 import com.example.wowagoodsproject.i18n.tr
@@ -22,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.LocalShipping
-import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -255,7 +255,7 @@ private fun PendingBulkActionButtons(bulk: PendingBulk, buttonModifier: Modifier
     TextButton(
         onClick = bulk.onStartShipping,
         enabled = bulk.notShippedCount > 0,
-        shape = RectangleShape,
+        shape = ButtonShape,
         contentPadding = PaddingValues(horizontal = 8.dp),
         modifier = buttonModifier
     ) {
@@ -270,7 +270,7 @@ private fun PendingBulkActionButtons(bulk: PendingBulk, buttonModifier: Modifier
     TextButton(
         onClick = bulk.onEditPurchase,
         enabled = bulk.selectedCount > 0,
-        shape = RectangleShape,
+        shape = ButtonShape,
         contentPadding = PaddingValues(horizontal = 8.dp),
         modifier = buttonModifier
     ) {
@@ -369,7 +369,7 @@ fun PendingGoodsList(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(
-                    imageVector = Icons.Default.Inventory2,
+                    imageVector = Icons.Default.LocalShipping,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(48.dp)
@@ -457,7 +457,7 @@ private fun PendingPurchaseInfo(goods: GoodsItem, onToggleShipping: () -> Unit) 
         // 칸을 누르면 상세가 열리므로 따로 눌리는 작은 버튼으로 둔다.
         TextButton(
             onClick = onToggleShipping,
-            shape = RectangleShape,
+            shape = ButtonShape,
             contentPadding = PaddingValues(horizontal = 0.dp),
             colors = ButtonDefaults.textButtonColors(
                 contentColor = when {

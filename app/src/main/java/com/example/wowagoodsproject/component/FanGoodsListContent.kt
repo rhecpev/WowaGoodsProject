@@ -68,7 +68,7 @@ private fun FanGoodsListBody(
     } else {
     GridListSwitch(isGridMode) { grid ->
         if (grid) {
-            // 시리즈가 바뀌면 새 줄에서 시작해 줄 사이에 이중선을 넣는다.
+            // 시리즈가 바뀌면 새 줄에서 시작해 줄 사이에 구분선을 넣는다.
             val rows = remember(goods, gridColumns) { chunkBySeries(goods, gridColumns) }
             LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
                 itemsIndexed(rows) { rowIndex, rowItems ->
@@ -101,9 +101,6 @@ private fun FanGoodsListBody(
                             Box(modifier = Modifier.weight(1f))
                         }
                     }
-                    if (rowIndex < rows.lastIndex && !isSeriesStartRow(rows, rowIndex + 1)) {
-                        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                    }
                 }
             }
         } else {
@@ -130,7 +127,6 @@ private fun FanGoodsListBody(
                     )
                     if (index < goods.lastIndex) {
                         if (isSeriesStart(goods, index + 1)) SeriesBoundaryDivider()
-                        else HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
             }

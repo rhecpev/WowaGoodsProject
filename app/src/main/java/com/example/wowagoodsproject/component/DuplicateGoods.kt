@@ -1,5 +1,7 @@
 package com.example.wowagoodsproject.component
 
+import androidx.compose.ui.draw.clip
+
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 import com.example.wowagoodsproject.i18n.DataTr
@@ -15,7 +17,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -57,8 +58,7 @@ fun DuplicateGoodsDialog(
     /** 고치는 중이면 '그래도 저장' */
     confirmText: String = tr(R.string.dup_add_anyway)
 ) {
-    AlertDialog(
-        shape = RectangleShape,
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr(R.string.dup_title)) },
         text = {
@@ -86,7 +86,7 @@ private fun DuplicateGoodsCard(g: GoodsItem) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Row(modifier = Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.Top) {
             Box(
-                modifier = Modifier.size(84.dp).background(MaterialTheme.colorScheme.surfaceVariant),
+                modifier = Modifier.size(84.dp).clip(ButtonShape).background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
                 val model = goodsImageModel(g.imgPath)

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.CollectionsBookmark
+import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -104,7 +105,7 @@ fun <T> seriesCards(
     noSeriesName: String,
     /** 대소문자만 다른 시리즈 이름을 한 카드로 묶는다(2차창작: 등록 시리즈도 대소문자를 가리지 않는다). 이름은 등록한 것을 먼저 쓴다 */
     ignoreCase: Boolean = false,
-    /** 수집 안 함 표시. 켜진 굿즈는 수집률(보유 / 전체)에서 뺀다 */
+    /** 수집제외 표시. 켜진 굿즈는 수집률(보유 / 전체)에서 뺀다 */
     excludedOf: (T) -> Boolean = { false },
 ): List<SeriesCard> {
     val canonical = HashMap<String, String>()
@@ -121,7 +122,7 @@ fun <T> seriesCards(
     return names.map { name ->
         val list = byName[name].orEmpty()
         val counts = linkedMapOf<String, IntArray>() // 이름 → [보유, 전체]
-        // 수집 안 함은 수집률(보유 / 전체)의 분모에서도 뺀다.
+        // 수집제외는 수집률(보유 / 전체)의 분모에서도 뺀다.
         list.filter { !excludedOf(it) }.forEach { g ->
             charaOf(g).split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct().forEach { c ->
                 val a = counts.getOrPut(c) { IntArray(2) }
@@ -246,25 +247,35 @@ fun SeriesListPage(
         val lead = leading?.takeIf { !filtering }
         if (shown.isEmpty() && lead == null) {
             if (filtering) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        if (query.isNotBlank()) tr(R.string.series_no_results_query, query.trim()) else tr(R.string.series_no_results_chara, DataTr.chara(charaFilter.orEmpty())),
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                }
+                EmptyState(
+                    icon = Icons.Default.SearchOff,
+                    title = if (query.isNotBlank()) tr(R.string.series_no_results_query, query.trim()) else tr(R.string.series_no_results_chara, DataTr.chara(charaFilter.orEmpty()))
+                )
             } else {
                 EmptyState(icon = Icons.Outlined.CollectionsBookmark, title = emptyTitle, message = emptyMessage)
             }
             return@Column
         }
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
+        // 공식 시리즈 목록과 같은 여백·간격 · 한 줄 개수
+        val columns by SeriesColumns.count.collectAsState()
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(seriesGridGap(columns))
+        ) {
             val all = listOfNotNull(lead) + shown
-            itemsIndexed(all, key = { i, c -> if (i == 0 && lead != null) "__leading" else c.name }) { index, card ->
-                SeriesListCard(card, isLandscape, onClick = { if (index == 0 && lead != null) onOpenLeading() else onOpen(card.name) })
-                if (index < all.lastIndex) {
-                    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline)
-                    Spacer(modifier = Modifier.height(AppStyles.paddingMedium))
+            if (columns > 1) items(all.withIndex().toList().chunked(columns), key = { r -> "row_" + r.first().index }) { row ->
+                SeriesGridRow(row, columns) { (index, card) ->
+                    SeriesCompactCard(
+                        title = seriesCardLabel(card.name),
+                        info = card.latest,
+                        image = model(card.cover),
+                        columns = columns,
+                        onClick = { if (index == 0 && lead != null) onOpenLeading() else onOpen(card.name) }
+                    )
                 }
+            } else itemsIndexed(all, key = { i, c -> if (i == 0 && lead != null) "__leading" else c.name }) { index, card ->
+                SeriesListCard(card, isLandscape, onClick = { if (index == 0 && lead != null) onOpenLeading() else onOpen(card.name) })
             }
         }
     }
@@ -317,8 +328,10 @@ fun SeriesListCard(card: SeriesCard, isLandscape: Boolean, onClick: () -> Unit) 
     Card(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
-        shape = RoundedCornerShape(0.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        // 공식 시리즈 카드와 같은 둥근 카드: 옅은 반투명 면 + 가는 테두리
+        shape = RoundedCornerShape(CardRadius.item),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
     ) {
         if (isLandscape) {
             Row(modifier = Modifier.fillMaxWidth().height(200.dp)) {

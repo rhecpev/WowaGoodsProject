@@ -1,5 +1,15 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.component.softCard
+import com.example.wowagoodsproject.component.softCardPart
+import com.example.wowagoodsproject.component.PageTitle
+import com.example.wowagoodsproject.component.CardRadius
+
+import androidx.compose.ui.draw.clip
+
+import com.example.wowagoodsproject.component.ButtonShape
+import com.example.wowagoodsproject.component.pageBackground
+
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 import com.example.wowagoodsproject.i18n.DataTr
@@ -18,13 +28,15 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,6 +48,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.example.wowagoodsproject.component.CharaAvatar
+import com.example.wowagoodsproject.component.EmptyState
 import com.example.wowagoodsproject.component.GoodsListItem
 import com.example.wowagoodsproject.component.GoodsStatus
 import com.example.wowagoodsproject.component.SearchField
@@ -58,6 +71,8 @@ data class ReviewGoods(
     val status: GoodsStatus,
     val quantity: Int,
     val img: String = "",
+    val wish: Boolean = false,
+    val excluded: Boolean = false,
     /**
      * 불러오기 확인에서 상태나 수량이 바뀌면 (지금, 불러온 뒤). 바뀌지 않으면 null.
      * 지금이 null 이면 새로 생기는 굿즈, 불러온 뒤가 null 이면 없어지는 굿즈(비공식·배신 굿즈).
@@ -98,7 +113,7 @@ internal fun CheckConfirmRow(text: String, checked: Boolean, onChange: (Boolean)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(if (checked) AppStyles.colorGotten.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceContainerHigh)
+            .softCard(CardRadius.item, selected = checked)
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange)
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -134,7 +149,7 @@ internal fun WizardScreen(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false, dismissOnBackPress = true)
     ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Surface(modifier = Modifier.fillMaxSize().pageBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -144,13 +159,8 @@ internal fun WizardScreen(
             ) {
                 if (!wide) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                        Text(
-                            title,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.weight(1f)
-                        )
-                        IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = tr(R.string.common_close)) }
+                        PageTitle(title, Modifier.weight(1f))
+                        IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, tint = MaterialTheme.colorScheme.primary, contentDescription = tr(R.string.common_close)) }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                 }
@@ -169,7 +179,7 @@ internal fun WizardWideHeader() {
     val chrome = LocalWizardChrome.current ?: return
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(chrome.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        IconButton(onClick = chrome.onDismiss) { Icon(Icons.Default.Close, contentDescription = tr(R.string.common_close)) }
+        IconButton(onClick = chrome.onDismiss) { Icon(Icons.Default.Close, tint = MaterialTheme.colorScheme.primary, contentDescription = tr(R.string.common_close)) }
     }
 }
 
@@ -201,7 +211,7 @@ internal fun ColumnScope.WizardFrame(
             Column(modifier = Modifier.width(railWidth).fillMaxHeight()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(chrome.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, modifier = Modifier.weight(1f))
-                    IconButton(onClick = chrome.onDismiss) { Icon(Icons.Default.Close, contentDescription = tr(R.string.common_close)) }
+                    IconButton(onClick = chrome.onDismiss) { Icon(Icons.Default.Close, tint = MaterialTheme.colorScheme.primary, contentDescription = tr(R.string.common_close)) }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -209,13 +219,13 @@ internal fun ColumnScope.WizardFrame(
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 if (step > 0) {
-                    OutlinedButton(onClick = { onStep(step - 1) }, shape = RectangleShape, modifier = Modifier.fillMaxWidth().height(44.dp)) { Text(tr(R.string.common_prev)) }
+                    OutlinedButton(onClick = { onStep(step - 1) }, shape = com.example.wowagoodsproject.component.ButtonShape, modifier = Modifier.fillMaxWidth().height(44.dp)) { Text(tr(R.string.common_prev)) }
                     Spacer(modifier = Modifier.height(8.dp))
                 }
                 Button(
                     onClick = { if (last) onFinish() else onStep(step + 1) },
                     enabled = nextEnabled,
-                    shape = RectangleShape,
+                    shape = com.example.wowagoodsproject.component.ButtonShape,
                     colors = if (last) finishColors else ButtonDefaults.buttonColors(),
                     contentPadding = PaddingValues(horizontal = 8.dp),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -236,7 +246,7 @@ internal fun ColumnScope.WizardFrame(
                 modifier = Modifier
                     .weight(1f)
                     .height(4.dp)
-                    .background(if (i <= step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
+                    .clip(ButtonShape).background(if (i <= step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
             )
         }
     }
@@ -244,12 +254,12 @@ internal fun ColumnScope.WizardFrame(
     Spacer(modifier = Modifier.height(12.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (step > 0) {
-            OutlinedButton(onClick = { onStep(step - 1) }, shape = RectangleShape, modifier = Modifier.weight(1f).height(52.dp)) { Text(tr(R.string.common_prev)) }
+            OutlinedButton(onClick = { onStep(step - 1) }, shape = com.example.wowagoodsproject.component.ButtonShape, modifier = Modifier.weight(1f).height(52.dp)) { Text(tr(R.string.common_prev)) }
         }
         Button(
             onClick = { if (last) onFinish() else onStep(step + 1) },
             enabled = nextEnabled,
-            shape = RectangleShape,
+            shape = com.example.wowagoodsproject.component.ButtonShape,
             colors = if (last) finishColors else ButtonDefaults.buttonColors(),
             modifier = Modifier.weight(2f).height(52.dp)
         ) { Text(if (last) finishLabel else tr(R.string.common_next), fontWeight = FontWeight.Bold) }
@@ -265,7 +275,7 @@ private fun WizardRailStep(index: Int, name: String, current: Boolean, done: Boo
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .background(if (current) accent.copy(alpha = 0.08f) else androidx.compose.ui.graphics.Color.Transparent),
+            .clip(ButtonShape).background(if (current) accent.copy(alpha = 0.08f) else androidx.compose.ui.graphics.Color.Transparent),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(modifier = Modifier.width(3.dp).fillMaxHeight().background(if (current) accent else androidx.compose.ui.graphics.Color.Transparent))
@@ -310,16 +320,32 @@ internal fun ColumnScope.FavoritesReviewStep(
     note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp)) }
     LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
         if (favorites.isEmpty()) item {
-            Text(tr(R.string.review_no_favs), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
+            EmptyState(icon = Icons.Outlined.FavoriteBorder, title = tr(R.string.review_no_favs))
         }
+        // 캐릭터 화면·홈의 선호 캐릭터 줄과 같은 모양: 한 장의 둥근 카드에 순위(1·2·3등은 왕관) · 사진 · 이름, 사이에 점선
         itemsIndexed(favorites, key = { _, f -> f.first }) { i, (name, avatar) ->
-            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${i + 1}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.width(28.dp))
-                CharaAvatar(avatar, 40)
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(reviewCharaLabel(name), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .softCardPart(top = i == 0, bottom = i == favorites.lastIndex)
+                    .padding(horizontal = 8.dp)
+            ) {
+                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    com.example.wowagoodsproject.component.RankNumber(rank = i + 1)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    CharaAvatar(avatar, 52)
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Text(
+                        reviewCharaLabel(name),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (i < favorites.lastIndex) com.example.wowagoodsproject.screen.home.DottedDivider()
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
     Spacer(modifier = Modifier.height(8.dp))
@@ -354,7 +380,7 @@ internal fun ColumnScope.GoodsReviewStep(
     var state by rememberSaveable { mutableStateOf(StateFilter.ALL) }
 
     if (charas.isEmpty()) {
-        Text(tr(R.string.review_no_goods), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
+        EmptyState(icon = Icons.Outlined.Inventory2, title = tr(R.string.review_no_goods), modifier = Modifier.weight(1f))
         return
     }
     val wide = isWideLayout()
@@ -400,7 +426,7 @@ internal fun ColumnScope.GoodsReviewStep(
         Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
             Column(modifier = Modifier.width(96.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                 progress()
-                TextButton(onClick = onCheckAll, shape = RectangleShape, contentPadding = PaddingValues(horizontal = 4.dp)) { Text(tr(R.string.review_check_all)) }
+                TextButton(onClick = onCheckAll, shape = ButtonShape, contentPadding = PaddingValues(horizontal = 4.dp)) { Text(tr(R.string.review_check_all)) }
                 LazyColumn(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -421,7 +447,7 @@ internal fun ColumnScope.GoodsReviewStep(
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(modifier = Modifier.weight(1f)) { progress() }
-        TextButton(onClick = onCheckAll, shape = RectangleShape) { Text(tr(R.string.review_check_all)) }
+        TextButton(onClick = onCheckAll, shape = ButtonShape) { Text(tr(R.string.review_check_all)) }
     }
     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
         items(charas, key = { it.first }) { (name, count) -> charaCell(name, count) }
@@ -438,6 +464,7 @@ internal fun ColumnScope.GoodsReviewStep(
  * 한 캐릭터의 굿즈 목록: 검색 · 종류(전체·공식·2차창작) · 상태(모든 상태·보유·구매예정·미보유) · 굿즈 줄.
  * 세로는 검색 / 종류 / 상태를 세 줄로, 가로([wide])는 종류와 상태를 한 줄에.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun ColumnScope.GoodsReviewList(
     goods: List<ReviewGoods>,
@@ -476,16 +503,21 @@ private fun ColumnScope.GoodsReviewList(
             // 바뀌는 굿즈(특히 지금 보유인데 미보유가 되는 굿즈)가 위에 오게
             .sortedBy { reviewChangeRank(it) }
     }
+    // 굿즈 목록 화면처럼 시리즈별로 묶는다(공식과 비공식은 이름이 같아도 다른 묶음).
+    // 묶음 순서는 위 정렬 그대로라, 바뀌는 굿즈가 든 시리즈가 위에 온다.
+    val runs = remember(list) {
+        list.groupBy { (if (it.official) "o|" else "f|") + it.series.trim() }.values.toList()
+    }
     val kindChips: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
         items(KindFilter.entries, key = { "k" + it.name }) { k ->
-            FilterChip(selected = kind == k, onClick = { onKind(k) }, label = { Text(k.label) }, shape = RectangleShape)
+            FilterChip(selected = kind == k, onClick = { onKind(k) }, label = { Text(k.label) }, shape = ButtonShape)
         }
     }
     // '바뀌는 굿즈'는 불러오기 확인에만 있다(추출은 바뀌는 것이 없다)
     val stateEntries = if (showChanged) StateFilter.entries else StateFilter.entries - StateFilter.CHANGED
     val stateChips: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
         items(stateEntries, key = { "s" + it.name }) { st ->
-            FilterChip(selected = state == st, onClick = { onState(st) }, label = { Text(if (st == StateFilter.ALL) tr(R.string.review_all_status) else st.label) }, shape = RectangleShape)
+            FilterChip(selected = state == st, onClick = { onState(st) }, label = { Text(if (st == StateFilter.ALL) tr(R.string.review_all_status) else st.label) }, shape = ButtonShape)
         }
     }
     // 굿즈를 누르면 크게 본다(보기만). 사진이 작거나 글자가 잘려도 확인할 수 있게.
@@ -501,6 +533,8 @@ private fun ColumnScope.GoodsReviewList(
             price = g.price,
             isGotten = g.status == GoodsStatus.GOTTEN,
             isPending = g.status == GoodsStatus.PENDING,
+            isWish = g.wish,
+            isExcluded = g.excluded,
             memo = g.memo,
             onDismiss = { detail = null },
             onToggleGotten = {},
@@ -544,26 +578,48 @@ private fun ColumnScope.GoodsReviewList(
             }
         }
         if (list.isEmpty()) item {
-            Text(tr(R.string.review_no_match), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
+            // 거르고 나니 아무것도 없을 때: 다른 목록과 같은 빈 화면(가운데 아이콘 · 글)
+            EmptyState(icon = Icons.Default.SearchOff, title = tr(R.string.review_no_match))
         }
-        items(list.size) { i ->
-            val g = list[i]
-            GoodsListItem(
-                official = g.official,
-                imgPath = g.img,
-                series = tr(if (g.official) R.string.review_official_prefix else R.string.review_fan_prefix, DataTr.series(g.series.trim()).ifEmpty { tr(R.string.review_no_series) }),
-                chara = g.chara,
-                category = g.category,
-                price = g.price,
-                isGotten = g.status == GoodsStatus.GOTTEN,
-                gottenStatus = g.status.asGottenStatus(),
-                memo = g.memo,
-                quantity = g.quantity,
-                change = g.change?.let { (b, a) -> b?.asGottenStatus() to a?.asGottenStatus() },
-                changeBeforeQuantity = g.beforeQuantity,
-                onClick = { detail = g }
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        runs.forEachIndexed { ri, run ->
+            val head = run.first()
+            // 시리즈 머리말은 굿즈 목록 화면과 같다(비공식 묶음은 이름 앞에 '비공식 · ').
+            // 창 안이라 둘레 여백만 좁히고, 줄에서는 시리즈 줄을 뺀다.
+            stickyHeader(key = "__h_${ri}") {
+                Box(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    com.example.wowagoodsproject.component.SeriesGroupHeader(
+                        series = DataTr.series(head.series.trim(), head.official).ifEmpty { tr(R.string.review_no_series) },
+                        date = "",
+                        official = head.official,
+                        fan = !head.official,
+                        contentPadding = PaddingValues(start = 4.dp, end = 4.dp, top = 10.dp, bottom = 4.dp)
+                    )
+                }
+            }
+            items(run.size, key = { i -> "__g_${ri}_$i" }) { i ->
+                val g = run[i]
+                GoodsListItem(
+                    official = g.official,
+                    imgPath = g.img,
+                    series = g.series,
+                    chara = g.chara,
+                    category = g.category,
+                    price = g.price,
+                    isGotten = g.status == GoodsStatus.GOTTEN,
+                    gottenStatus = if (g.excluded) com.example.wowagoodsproject.component.GottenStatus.EXCLUDED else g.status.asGottenStatus(),
+                    memo = g.memo,
+                    quantity = g.quantity,
+                    showSeries = false,
+                    change = g.change?.let { (b, a) -> b?.asGottenStatus() to a?.asGottenStatus() },
+                    changeBeforeQuantity = g.beforeQuantity,
+                    // 위시는 목록 화면과 같은 하트로(확인 창이라 누를 수는 없다). 켜진 것만 보인다.
+                    wish = g.wish,
+                    onToggleWish = if (g.wish) ({}) else null,
+                    wishReadOnly = true,
+                    onClick = { detail = g }
+                )
+            }
+            if (ri < runs.lastIndex) item(key = "__b_${ri}") { com.example.wowagoodsproject.component.SeriesBoundaryDivider() }
         }
     }
 }

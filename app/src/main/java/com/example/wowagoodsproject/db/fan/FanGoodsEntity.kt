@@ -29,7 +29,7 @@ data class FanGoodsEntity(
     val fanGoodsExtraQuantity: Int = 0,
     /** 위시 표시(3.6, DB 11). 상태와 따로 둔다. [GoodsItem.isWish] */
     val fanGoodsIsWish: Boolean = false,
-    /** 수집 안 함 표시(3.6, DB 12). 미보유일 때만. [GoodsItem.isExcluded] */
+    /** 수집제외 표시(3.6, DB 12). 미보유일 때만. [GoodsItem.isExcluded] */
     val fanGoodsIsExcluded: Boolean = false,
     /** 지금 보이는 구매예정 줄의 번호. 0 이면 없다. 되돌리기에 쓴다. */
     val fanGoodsPurchaseId: Int = 0
@@ -60,13 +60,14 @@ fun FanGoodsEntity.withPurchaseInfo(info: PurchaseInfo) = copy(
 )
 
 /**
- * 상태를 바꾼다. 보유·구매예정이 아니게 되면(미보유·위시·수집 안 함) 수량도 1로 되돌리고, 구매예정에서 벗어나면 배송 시작일을 지운다.
+ * 상태를 바꾼다. 보유·구매예정이 아니게 되면(미보유·위시·수집제외) 수량도 1로 되돌리고, 구매예정에서 벗어나면 배송 시작일을 지운다.
  * 예전 칸인 fanGoodsIsGotten 도 함께 맞춰, 이 칸을 보는 옛 버전 백업과 어긋나지 않게 한다.
  */
 fun FanGoodsEntity.withStatus(status: String) = copy(
     fanGoodsStatus = status,
     fanGoodsIsGotten = status == GoodsStatus.GOTTEN.name,
-    // 수집 안 함 표시는 미보유일 때만 남는다
+    // 수집제외 표시는 미보유일 때만 남는다
+    fanGoodsIsWish = fanGoodsIsWish && status != GoodsStatus.GOTTEN.name,
     fanGoodsIsExcluded = fanGoodsIsExcluded && status == GoodsStatus.NOT_GOTTEN.name,
     fanGoodsQuantity = if (status == GoodsStatus.GOTTEN.name || status == GoodsStatus.PENDING.name) fanGoodsQuantity else 1,
     fanGoodsShippingDate = if (status == GoodsStatus.PENDING.name || (status == GoodsStatus.GOTTEN.name && fanGoodsExtraQuantity > 0)) fanGoodsShippingDate else "",

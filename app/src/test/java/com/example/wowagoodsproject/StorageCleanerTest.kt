@@ -1,6 +1,8 @@
 package com.example.wowagoodsproject
 
 import android.app.Application
+import coil.annotation.ExperimentalCoilApi
+import coil.imageLoader
 import com.example.wowagoodsproject.db.changed.ChangedGoodsEntity
 import com.example.wowagoodsproject.db.fan.FanGoodsEntity
 import com.example.wowagoodsproject.db.news.NewsEntity
@@ -50,6 +52,28 @@ class StorageCleanerTest {
     fun tearDown() {
         listOf(usedPhoto, orphanPhoto, cameraTemp).forEach { it.delete() }
         TestDb.tearDown()
+    }
+
+    @OptIn(ExperimentalCoilApi::class)
+    @Test
+    fun 사진_정리시_위시의_메타데이터와_내용을_보존한다() = runBlocking {
+        val cache = checkNotNull(ctx.imageLoader.diskCache)
+        val wish = "https://example.org/wish.jpg"
+        val other = "https://example.org/other.jpg"
+        App.fanDatabase.fanGoodsDao().insert(FanGoodsEntity(fanGoodsImgPath = wish, fanGoodsIsWish = true))
+        for (key in listOf(wish, other)) {
+            val editor = checkNotNull(cache.openEditor(key))
+            cache.fileSystem.write(editor.metadata) { writeUtf8("meta") }
+            cache.fileSystem.write(editor.data) { writeUtf8(key) }
+            editor.commit()
+        }
+        StorageCleaner.clean(ctx, setOf(CleanTarget.IMAGE_CACHE))
+        checkNotNull(cache.openSnapshot(wish)).use {
+            assertEquals("meta", cache.fileSystem.read(it.metadata) { readUtf8() })
+            assertEquals(wish, cache.fileSystem.read(it.data) { readUtf8() })
+        }
+        assertTrue(cache.openSnapshot(other) == null)
+        assertFalse(File(ctx.cacheDir, "wish_image_stash").exists())
     }
 
     @Test

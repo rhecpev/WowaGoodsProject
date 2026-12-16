@@ -19,14 +19,26 @@ class WishTest {
 
     @Test
     fun 공식_백업은_위시를_켠_굿즈만_적고_되살린다() {
-        val wished = GoodsEntity(goodsUid = 1, goodsSeries = "S", goodsStatus = "GOTTEN", goodsIsWish = true)
+        val wished = GoodsEntity(goodsUid = 1, goodsSeries = "S", goodsStatus = "NOT_GOTTEN", goodsIsWish = true)
         val b = OfficialGoodsBackup.of(wished)
         assertEquals(true, b.goodsIsWish)
         assertNull(OfficialGoodsBackup.of(wished.copy(goodsIsWish = false)).goodsIsWish)
 
         val restored = b.applyTo(GoodsEntity(goodsUid = 1, goodsSeries = "S"))
-        assertEquals("GOTTEN", restored.goodsStatus)
+        assertEquals("NOT_GOTTEN", restored.goodsStatus)
         assertTrue(restored.goodsIsWish)
+    }
+
+    @Test
+    fun 보유와_위시가_겹친_백업은_보유만_복원한다() {
+        val official = OfficialGoodsBackup(goodsSeries = "S", goodsStatus = "GOTTEN", goodsIsWish = true)
+        val fan = FanGoodsBackup(fanGoodsStatus = "GOTTEN", fanGoodsIsWish = true)
+        val betray = BetrayBackup.BetrayGoodsBackup(genreId = 1, goodsStatus = "GOTTEN", goodsIsWish = true)
+        assertFalse(official.restoredWish)
+        listOf(official.applyTo(GoodsEntity(goodsUid = 1)), fan.toEntity(""), betray.toEntity("")).forEach {
+            assertEquals(GoodsStatus.GOTTEN, it.status)
+            assertFalse(it.isWish)
+        }
     }
 
     @Test

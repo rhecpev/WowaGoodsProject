@@ -28,9 +28,13 @@ data class ExportPreview(
     val officialTotal: Int,
     val officialGotten: Int,
     val officialPending: Int,
+    val officialWish: Int = 0,
+    val officialExcluded: Int = 0,
     val fanTotal: Int,
     val fanGotten: Int,
     val fanPending: Int,
+    val fanWish: Int = 0,
+    val fanExcluded: Int = 0,
     /** 백업에 들어갈 2차창작 사진 수와 크기 */
     val photoCount: Int,
     val photoBytes: Long,
@@ -42,6 +46,8 @@ data class ExportPreview(
     val betrayGenres: Int = 0,
     val betrayGoods: Int = 0,
     val betrayGotten: Int = 0,
+    val betrayWish: Int = 0,
+    val betrayExcluded: Int = 0,
     /** 2차창작 시리즈 수(등록한 것) */
     val fanSeries: Int = 0,
     /** 2차창작 시리즈 이름(이름순) */
@@ -106,6 +112,8 @@ data class ExportPreview(
         tr(R.string.diff_official_rows).takeIf { officialTotal != written.officialTotal },
         tr(R.string.tile_official_gotten).takeIf { officialGotten != written.officialGotten },
         tr(R.string.tile_official_pending).takeIf { officialPending != written.officialPending },
+        tr(R.string.common_status_wish).takeIf { officialWish != written.officialWish || fanWish != written.fanWish || betrayWish != written.betrayWish },
+        tr(R.string.common_status_excluded).takeIf { officialExcluded != written.officialExcluded || fanExcluded != written.fanExcluded || betrayExcluded != written.betrayExcluded },
         tr(R.string.common_fan).takeIf { fanTotal != written.fanTotal || fanGotten != written.fanGotten || fanPending != written.fanPending },
         tr(R.string.diff_fan_series).takeIf { fanSeries != written.fanSeries || fanSeriesNames != written.fanSeriesNames },
         tr(R.string.common_photo).takeIf { photoCount != written.photoCount || photoBytes != written.photoBytes },
@@ -119,7 +127,7 @@ data class ExportPreview(
 
     /** 불러와도 되살릴 것이 없는 백업 */
     val isEmpty: Boolean
-        get() = officialGotten + officialPending == 0 && fanTotal == 0 && favorites.isEmpty() && betrayGenres == 0 && fanSeries == 0
+        get() = officialGotten + officialPending + officialWish + officialExcluded == 0 && fanTotal == 0 && favorites.isEmpty() && betrayGenres == 0 && fanSeries == 0
 
     /** 굿즈 데이터를 아직 받지 않았거나 일부만 받은 것 같은지 */
     val goodsDataMissing: Boolean get() = officialTotal < MIN_GOODS_DATA
@@ -168,9 +176,13 @@ data class ExportPreview(
                 officialTotal = official.size,
                 officialGotten = ownedOfficial.count { it.status == GoodsStatus.GOTTEN },
                 officialPending = ownedOfficial.count { it.status == GoodsStatus.PENDING },
+                officialWish = official.count { it.goodsCategory != CATEGORY_SET && it.isWish },
+                officialExcluded = official.count { it.goodsCategory != CATEGORY_SET && it.isExcluded },
                 fanTotal = fan.size,
                 fanGotten = ownedFan.count { it.status == GoodsStatus.GOTTEN },
                 fanPending = ownedFan.count { it.status == GoodsStatus.PENDING },
+                fanWish = fan.count { it.isWish },
+                fanExcluded = fan.count { it.isExcluded },
                 photoCount = photos.size,
                 photoBytes = photos.sum(),
                 favorites = charas.filter { it.charaIsFavorite }
@@ -181,14 +193,16 @@ data class ExportPreview(
                 betrayGenres = betrayGenres,
                 betrayGoods = betray.size,
                 betrayGotten = betray.count { it.status == GoodsStatus.GOTTEN },
+                betrayWish = betray.count { it.isWish },
+                betrayExcluded = betray.count { it.isExcluded },
                 fanSeries = fanSeriesCount,
                 fanSeriesNames = fanSeriesNames.sorted(),
                 betrayDetail = betrayDetail
             ).apply {
-                reviewGoods = ownedOfficial.map {
-                    ReviewGoods(true, it.goodsSeries, it.goodsChara, it.goodsCategory, it.goodsPrice, it.goodsMemo, it.status, it.goodsQuantity, it.imgPath)
+                reviewGoods = official.filter { it.goodsCategory != CATEGORY_SET && (it.status != GoodsStatus.NOT_GOTTEN || it.isWish || it.isExcluded) }.map {
+                    ReviewGoods(true, it.goodsSeries, it.goodsChara, it.goodsCategory, it.goodsPrice, it.goodsMemo, it.status, it.goodsQuantity, it.imgPath, wish = it.isWish, excluded = it.isExcluded)
                 } + fan.map {
-                    ReviewGoods(false, it.fanGoodsSeries, it.fanGoodsChara, it.fanGoodsCategory, it.fanGoodsPrice, it.fanGoodsMemo, it.status, it.quantity, it.fanGoodsImgPath)
+                    ReviewGoods(false, it.fanGoodsSeries, it.fanGoodsChara, it.fanGoodsCategory, it.fanGoodsPrice, it.fanGoodsMemo, it.status, it.quantity, it.fanGoodsImgPath, wish = it.isWish, excluded = it.isExcluded)
                 }
                 avatars = charas.associate { it.charaNm to it.charaUrl }
             }
@@ -241,7 +255,9 @@ data class ExportPreview(
                         goodsSeries = it.goodsSeries.orEmpty(),
                         goodsChara = it.goodsChara.orEmpty(),
                         goodsCategory = it.goodsCategory.orEmpty(),
-                        goodsStatus = it.restoredStatus.name
+                        goodsStatus = it.restoredStatus.name,
+                        goodsIsWish = it.restoredWish,
+                        goodsIsExcluded = it.restoredExcluded
                     )
                 },
                 fan = fan.map { it.shownEntity(it.fanGoodsImgPath.orEmpty()) },
@@ -331,7 +347,8 @@ data class ExportPreview(
                 goods = inGenre.map {
                     ReviewGoods(
                         it.kind == com.example.wowagoodsproject.db.betray.BetrayKind.OFFICIAL,
-                        it.goodsSeries, it.goodsChara, it.goodsCategory, it.goodsPrice, it.goodsMemo, it.status, it.goodsQuantity, it.goodsImgPath
+                        it.goodsSeries, it.goodsChara, it.goodsCategory, it.goodsPrice, it.goodsMemo, it.status, it.goodsQuantity, it.goodsImgPath,
+                        wish = it.isWish, excluded = it.isExcluded
                     )
                 },
                 avatars = covers

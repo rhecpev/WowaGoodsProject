@@ -43,7 +43,7 @@ data class GoodsEntity(
     val goodsPriceTr: String = "",
     /** 위시 표시(3.6, DB 12). 상태와 따로 둔다. [GoodsItem.isWish] */
     val goodsIsWish: Boolean = false,
-    /** 수집 안 함 표시(3.6, DB 13). 미보유일 때만. [GoodsItem.isExcluded] */
+    /** 수집제외 표시(3.6, DB 13). 미보유일 때만. [GoodsItem.isExcluded] */
     val goodsIsExcluded: Boolean = false,
     /**
      * 지금 보이는 구매예정 줄의 번호(tb_goods_purchase.purchaseId). 0 이면 구매예정 줄이 없다.
@@ -83,12 +83,13 @@ fun GoodsEntity.withPurchaseInfo(info: PurchaseInfo) = copy(
 
 /**
  * 상태를 바꾼다. 미보유가 되면 수량도 1로 되돌리고, 구매예정에서 벗어나면 배송 시작일을 지운다.
- * 수집 안 함 표시는 미보유일 때만 남는다(보유·구매예정이 되면 다시 수집하는 것이다).
+ * 수집제외 표시는 미보유일 때만 남는다(보유·구매예정이 되면 다시 수집하는 것이다).
  * 예전 칸인 goodsIsGotten 도 함께 맞춰, 이 칸을 보는 옛 버전 백업과 어긋나지 않게 한다.
  */
 fun GoodsEntity.withStatus(status: String) = copy(
     goodsStatus = status,
     goodsIsGotten = status == GoodsStatus.GOTTEN.name,
+    goodsIsWish = goodsIsWish && status != GoodsStatus.GOTTEN.name,
     goodsIsExcluded = goodsIsExcluded && status == GoodsStatus.NOT_GOTTEN.name,
     goodsQuantity = if (status == GoodsStatus.GOTTEN.name || status == GoodsStatus.PENDING.name) goodsQuantity else 1,
     // 배송일은 구매예정이거나, 보유로 남으며 추가 구매 중일 때만 둔다

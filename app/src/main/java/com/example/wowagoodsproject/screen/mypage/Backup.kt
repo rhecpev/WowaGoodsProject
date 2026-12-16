@@ -51,8 +51,8 @@ import java.util.zip.ZipOutputStream
  * - 2.2~2.5: 수령예정일·수량·배송 시작일
  * - 2.6: 굿즈 번호(goodsUid)
  * - 3.6: 추가 구매 수량, 위시 표시(goodsIsWish·fanGoodsIsWish·배신 goodsIsWish),
- *   수집 안 함 표시(goodsIsExcluded·fanGoodsIsExcluded·배신 goodsIsExcluded). 3.6 개발 중 만든 백업은
- *   위시·수집 안 함을 상태 값 "WISH"·"EXCLUDED" 로 적었을 수 있어, 그 값도 '미보유 + 표시'로 받는다.
+ *   수집제외 표시(goodsIsExcluded·fanGoodsIsExcluded·배신 goodsIsExcluded). 3.6 개발 중 만든 백업은
+ *   위시·수집제외를 상태 값 "WISH"·"EXCLUDED" 로 적었을 수 있어, 그 값도 '미보유 + 표시'로 받는다.
  *   상태 칸에는 3.5 까지의 앱도 아는 값(GOTTEN·NOT_GOTTEN·PENDING)만 적는다.
  * - 3.6: 구매예정·받은 기록 목록(goodsPurchases·goodsHistory 등)과 purchase_history.json·changed_goods.json.
  *   자세한 규칙은 BackupPurchases.kt. 예전 칸도 늘 채워 옛 앱·웹이 그대로 읽는다.
@@ -85,7 +85,7 @@ data class OfficialGoodsBackup(
     val goodsExtraQuantity: Int? = null,
     /** 위시 표시(3.6). 켠 굿즈만 적는다. */
     val goodsIsWish: Boolean? = null,
-    /** 수집 안 함 표시(3.6). 켠 굿즈만 적는다. */
+    /** 수집제외 표시(3.6). 켠 굿즈만 적는다. */
     val goodsIsExcluded: Boolean? = null,
     /** 구매예정 줄(3.6). 있을 때만 적는다. [hasRecordLists] */
     val goodsPurchases: List<PurchaseBackup?>? = null,
@@ -105,14 +105,15 @@ data class OfficialGoodsBackup(
             listOfNotNull(PurchaseHistBackup.legacy(goodsPurchaseStore, goodsPurchaseDate, goodsReceiveDate, goodsQuantity))
         else emptyList()
 
-    /** 되살릴 것이 있는 줄: 보유·구매예정·위시·수집 안 함, 또는 받은 기록이 남은 미보유 굿즈 */
+    /** 되살릴 것이 있는 줄: 보유·구매예정·위시·수집제외, 또는 받은 기록이 남은 미보유 굿즈 */
     val needsRestore: Boolean get() = isOwned || restoredHistory.isNotEmpty()
 
-    /** 되살릴 수집 안 함 표시. 상태 값 "EXCLUDED"(3.6 개발 중 백업)도 본다. 미보유일 때만 켜진다(applyTo 의 withStatus). */
+    /** 되살릴 수집제외 표시. 상태 값 "EXCLUDED"(3.6 개발 중 백업)도 본다. 미보유일 때만 켜진다(applyTo 의 withStatus). */
     val restoredExcluded: Boolean get() = goodsIsExcluded == true || goodsStatus == com.example.wowagoodsproject.component.LEGACY_EXCLUDED_STATUS
 
     /** 되살릴 위시 표시. 상태 값 "WISH"(3.6 개발 중 백업)도 위시로 본다. */
-    val restoredWish: Boolean get() = goodsIsWish == true || goodsStatus == com.example.wowagoodsproject.component.LEGACY_WISH_STATUS
+    val restoredWish: Boolean get() = restoredStatus != GoodsStatus.GOTTEN && !restoredExcluded &&
+        (goodsIsWish == true || goodsStatus == com.example.wowagoodsproject.component.LEGACY_WISH_STATUS)
 
     /** 되살릴 상태. 상태 칸이 없으면 예전 보유 여부로, 모르는 값이면 미보유로 본다. */
     val restoredStatus: GoodsStatus
@@ -126,7 +127,7 @@ data class OfficialGoodsBackup(
         // 구매예정은 목록으로 따로 넣는다. 굿즈에는 보유·미보유와 보유 수량만.
         val owned = restoredStatus == GoodsStatus.GOTTEN
         goods.copy(
-            goodsIsWish = restoredWish && !restoredExcluded,
+            goodsIsWish = restoredWish,
             goodsIsExcluded = restoredExcluded
         ).withStatus(if (owned) GoodsStatus.GOTTEN.name else GoodsStatus.NOT_GOTTEN.name).copy(
             goodsPurchaseDate = "", goodsPurchaseStore = "", goodsReceiveDate = "", goodsShippingDate = "",
@@ -134,7 +135,7 @@ data class OfficialGoodsBackup(
             goodsExtraQuantity = 0, goodsPurchaseId = 0
         )
     } else goods.copy(
-        goodsIsWish = restoredWish && !restoredExcluded,
+        goodsIsWish = restoredWish,
         goodsIsExcluded = restoredExcluded
     ).withStatus(restoredStatus.name).copy(
         goodsPurchaseDate = goodsPurchaseDate.orEmpty(),
@@ -281,7 +282,7 @@ data class FanGoodsBackup(
     val fanGoodsExtraQuantity: Int? = null,
     /** 위시 표시(3.6) */
     val fanGoodsIsWish: Boolean? = null,
-    /** 수집 안 함 표시(3.6) */
+    /** 수집제외 표시(3.6) */
     val fanGoodsIsExcluded: Boolean? = null,
     /** 구매예정 줄(3.6). 있을 때만 적는다. 규칙은 [OfficialGoodsBackup.goodsPurchases] 와 같다. */
     val fanGoodsPurchases: List<PurchaseBackup?>? = null,
@@ -428,7 +429,7 @@ data class BetrayBackup(
         val goodsExtraQuantity: Int? = null,
         /** 위시 표시(3.6). 켠 굿즈만 적는다. */
         val goodsIsWish: Boolean? = null,
-        /** 수집 안 함 표시(3.6). 켠 굿즈만 적는다. */
+        /** 수집제외 표시(3.6). 켠 굿즈만 적는다. */
         val goodsIsExcluded: Boolean? = null,
         /** 구매예정 줄(3.6). 규칙은 [OfficialGoodsBackup.goodsPurchases] 와 같다. */
         val goodsPurchases: List<PurchaseBackup?>? = null,

@@ -79,7 +79,7 @@ fun SelectedCharaStrip(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(STRIP_HEIGHT)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f)),
+                    .softCard(CardRadius.item),
                 contentAlignment = Alignment.Center
             ) {
                 Text(tr(R.string.strip_empty), style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

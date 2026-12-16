@@ -1,5 +1,11 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.navigation.bottomNavLook
+import com.example.wowagoodsproject.component.AppAlertDialog
+import com.example.wowagoodsproject.component.AppDropdownMenu
+import com.example.wowagoodsproject.component.ButtonShape
+
+import com.example.wowagoodsproject.component.softCard
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.component.isPendingPurchase
 import com.example.wowagoodsproject.R
@@ -36,7 +42,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -146,8 +151,7 @@ private fun BetrayGenreListScreen(onBack: () -> Unit, onOpen: (BetrayGenreEntity
     )
 
     deleteTarget?.let { row ->
-        AlertDialog(
-            shape = RectangleShape,
+        AppAlertDialog(
             onDismissRequest = { deleteTarget = null },
             title = { Text(tr(R.string.genre_delete_q, row.genre.genreNm)) },
             text = { Text(tr(R.string.genre_delete_text, row.total)) },
@@ -219,7 +223,7 @@ private fun BetrayGenreListScreen(onBack: () -> Unit, onOpen: (BetrayGenreEntity
                             tint = if (reordering) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f) else MaterialTheme.colorScheme.primary
                         )
                     }
-                    DropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {
+                    AppDropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {
                         DropdownMenuItem(
                             text = { Text(tr(R.string.common_add)) },
                             leadingIcon = { Icon(Icons.Default.Add, contentDescription = null) },
@@ -252,7 +256,7 @@ private fun BetrayGenreListScreen(onBack: () -> Unit, onOpen: (BetrayGenreEntity
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 if (list.size >= 2) {
-                    TextButton(onClick = { endDrag(); reordering = !reordering }, shape = RectangleShape) {
+                    TextButton(onClick = { endDrag(); reordering = !reordering }, shape = ButtonShape) {
                         Icon(if (reordering) Icons.Default.Check else Icons.Default.SwapHoriz, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(if (reordering) tr(R.string.common_done) else tr(R.string.reorder), style = MaterialTheme.typography.labelLarge)
@@ -354,7 +358,7 @@ private fun GenreViewToggle(mode: GenreViewMode, onMode: (GenreViewMode) -> Unit
             TextButton(
                 onClick = { onMode(m) },
                 enabled = enabled,
-                shape = RectangleShape,
+                shape = ButtonShape,
                 contentPadding = PaddingValues(horizontal = 10.dp),
                 modifier = Modifier.semantics { contentDescription = if (m == GenreViewMode.GRID) tr(R.string.view_as_background) else tr(R.string.view_as_icon) }
             ) {
@@ -369,9 +373,13 @@ private fun GenreViewToggle(mode: GenreViewMode, onMode: (GenreViewMode) -> Unit
 /** 그리드 보기: 배경 사진(없으면 아이콘)을 직사각형으로 */
 @Composable
 private fun GenreGridCard(row: BetrayGenresViewModel.GenreRow, onClick: (() -> Unit)?, menu: @Composable () -> Unit) {
-    // 사진 아래 장르명·굿즈 현황은 가운데 정렬(아이콘 보기와 같게)
+    // 홈 시리즈 카드와 같은 둥근 카드(사진 + 아래 글). 장르명·굿즈 현황은 가운데 정렬(아이콘 보기와 같게)
     Column(
-        modifier = Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        modifier = Modifier
+            .fillMaxWidth()
+            .softCard(com.example.wowagoodsproject.component.CardRadius.item)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(bottom = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box {
@@ -382,8 +390,8 @@ private fun GenreGridCard(row: BetrayGenresViewModel.GenreRow, onClick: (() -> U
             )
             Box(modifier = Modifier.align(Alignment.TopEnd)) { menu() }
         }
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(row.genre.genreNm, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(row.genre.genreNm, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 10.dp))
         Text(tr(R.string.genre_goods_owned, row.total, row.gotten), style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
@@ -422,7 +430,7 @@ private fun GenreMenu(onEdit: () -> Unit, onDelete: () -> Unit) {
                     .padding(2.dp)
             )
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
                 text = { Text(tr(R.string.common_edit_menu)) },
                 leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
@@ -850,7 +858,7 @@ private fun BetrayGenreApp(widthSizeClass: WindowWidthSizeClass, viewModel: Betr
                     NavigationRailItem(
                         selected = tab == t,
                         onClick = { onTabClick(t) },
-                        label = { Text(t.label) },
+                        label = { com.example.wowagoodsproject.navigation.TabLabel(t.label) },
                         icon = { com.example.wowagoodsproject.navigation.TabIcon(tab == t, t.selected, t.unselected, t.iconRes) },
                         colors = NavigationRailItemDefaults.colors(
                             selectedIconColor = navColors.primary, selectedTextColor = navColors.primary,
@@ -867,17 +875,21 @@ private fun BetrayGenreApp(widthSizeClass: WindowWidthSizeClass, viewModel: Betr
         Column(modifier = Modifier.fillMaxSize()) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) { content() }
             // 바깥 화면이 시스템 바 여백을 이미 주므로 여기서는 더하지 않는다.
-            NavigationBar(containerColor = navColors.surface, contentColor = navColors.primary, windowInsets = WindowInsets(0, 0, 0, 0)) {
+            NavigationBar(
+                modifier = Modifier.bottomNavLook(),
+                containerColor = navColors.surface, contentColor = navColors.primary, windowInsets = WindowInsets(0, 0, 0, 0)
+            ) {
                 BetrayTab.entries.forEach { t ->
                     NavigationBarItem(
                         selected = tab == t,
                         onClick = { onTabClick(t) },
-                        label = { Text(t.label) },
+                        label = { com.example.wowagoodsproject.navigation.TabLabel(t.label) },
                         icon = { com.example.wowagoodsproject.navigation.TabIcon(tab == t, t.selected, t.unselected, t.iconRes) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = navColors.primary, selectedTextColor = navColors.primary,
                             unselectedIconColor = navColors.primary.copy(alpha = 0.5f), unselectedTextColor = navColors.primary.copy(alpha = 0.5f),
-                            indicatorColor = navColors.surfaceVariant
+                            // 고른 탭은 색으로만 알린다(뒤에 깔리던 알약 바탕은 안 그린다)
+                            indicatorColor = androidx.compose.ui.graphics.Color.Transparent
                         )
                     )
                 }

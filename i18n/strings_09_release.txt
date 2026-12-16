@@ -5,13 +5,35 @@ whatsnew_after | 이번 버전 | This version | 今回のバージョン | 本�
 whatsnew_after_desc | 이번 버전 화면 | This version's screen | 今回のバージョンの画面 | 本版本界面
 whatsnew_before_desc | 이전 버전 화면 | Previous version's screen | 以前のバージョンの画面 | 之前版本界面
 
+rn_3_7_01 | 🏠 홈 | 🏠 Home | 🏠 ホーム | 🏠 首页
+rn_3_7_02 | 선호 캐릭터 수집 현황이 맨 위로 왔어요. 캐릭터마다 게이지와 함께 전체·보유·보유예정·미보유 개수를 보여 주고, '수집제외 항목 포함'을 켜면 수집제외 굿즈까지 세요 | Favorite characters' collection now sits at the top, with a gauge and total, owned, planned and not-owned counts for each character. Turn on 'Include excluded items' to count excluded goods too | お気に入りキャラの収集状況がいちばん上に来ました。キャラごとにゲージと全体・所持・購入予定・未所持の数を表示し、「収集除外も含める」をオンにすると除外したグッズも数えます | 喜爱角色收集情况移到了最上方，每个角色显示进度条及全部·已拥有·待购·未拥有数量。开启“包含不收集项目”后也会计入不收集的周边
+rn_3_7_03 | '공식' 묶음이 '새소식'으로 바뀌었어요. 카드를 끝까지 넘긴 뒤 더 당기면 공식 탭으로 넘어가요 | The 'Official' section is now 'What's new'. Swipe past the last card to jump to the Official tab | 「公式」の項目が「新着」になりました。カードを最後までめくってさらに引くと公式タブに移ります | “官方”栏目改为“新消息”。滑到最后一张卡片后继续拖动即可进入官方标签
+rn_3_7_04 | 앱을 처음 켤 때 홈이 늦게 채워지고 '선호 캐릭터 없음'이 잠깐 보이던 문제를 고쳤어요 | Fixed Home filling in slowly at launch and briefly showing 'No favorite characters' | 起動時にホームの表示が遅く、「お気に入りキャラなし」が一瞬表示される問題を直しました | 修复了启动时首页加载缓慢并短暂显示“没有喜爱角色”的问题
+rn_3_7_05 | 🎨 화면 디자인 | 🎨 Design | 🎨 デザイン | 🎨 界面设计
+rn_3_7_06 | 하단 메뉴를 둥근 모서리와 그림자로 바꾸고, 이름을 '검색'·'캐릭터'·'내 정보'로 줄였어요 | The bottom menu now has rounded corners and a shadow, with shorter names: Search, Characters, My Page | 下のメニューを角丸と影のデザインにし、名前を短くしました | 底部菜单改为圆角加阴影样式，并缩短了名称
+rn_3_7_07 | 기본 테마가 슬레이트로 바뀌었어요. 테마는 색 견본 격자에서, 언어는 국기가 있는 창에서 골라요 | Slate is the new default theme. Pick themes from a color grid and languages from a window with flags | 標準テーマがスレートになりました。テーマは色見本の一覧から、言語は国旗付きの画面から選べます | 默认主题改为石板色。主题可从色块网格中选择，语言可在带国旗的窗口中选择
+rn_3_7_08 | 전체·중국·대만 같은 세부 탭은 고른 탭만 진하게 보여요 | Sub-tabs such as All, China and Taiwan now highlight only the selected one | 全体・中国・台湾などのサブタブは、選んだタブだけが濃く表示されます | 全部·中国·台湾等子标签只突出显示所选标签
+rn_3_7_09 | 👤 내 정보 | 👤 My Page | 👤 マイページ | 👤 我的
+rn_3_7_10 | 수집 현황 게이지를 굿즈가 많은 캐릭터 순으로 보여 주고, 범례는 5명까지 보여 준 뒤 나머지를 '기타'로 묶어요 | The collection gauge is ordered by characters with the most goods; the legend shows up to five and groups the rest as 'Others' | 収集状況のゲージはグッズの多いキャラ順に並び、凡例は5人まで表示して残りを「その他」にまとめます | 收集情况进度条按周边数量从多到少排列角色，图例最多显示5人，其余归为“其他”
+rn_3_7_11 | 데이터와 앱 정보를 설정 탭으로 합쳤어요. 제보하기에서 '오류·굿즈 제보'와 '사진과 함께 메일 제보' 중 골라요 | Data and App info moved into the Settings tab. Report now lets you choose between the report form and emailing with photos | データとアプリ情報を設定タブにまとめました。報告では「不具合・グッズの報告」と「写真付きメールで報告」を選べます | 数据和应用信息已合并到设置标签。反馈时可选择“问题·周边反馈”或“附照片邮件反馈”
+rn_3_7_12 | 설정에서 시리즈 화면에 한 줄로 보일 시리즈 개수를 미리보기를 보며 바꿀 수 있어요 | In Settings, choose how many series appear per row, with a live preview | 設定で、シリーズ画面の1行に表示するシリーズ数をプレビューを見ながら変えられます | 可在设置中边预览边调整系列页面每行显示的系列数量
+rn_3_7_13 | 💗 위시 · 수집제외 | 💗 Wishlist · Not collecting | 💗 ほしい・収集しない | 💗 想要 · 不收集
+rn_3_7_14 | '수집 안함'은 '수집제외'로, '구매예정'은 '보유예정'으로 이름을 바꿨어요 | Some status labels were renamed to read more clearly | 一部の状態の名前をわかりやすく変えました | 部分状态名称调整得更清楚
+rn_3_7_15 | 다중 선택에 위시 단추가 생겼고, 선택 중에도 위시 필터를 걸 수 있어요 | Multi-select now has a Wishlist button, and you can apply the wishlist filter while selecting | 複数選択に「ほしい」ボタンができ、選択中でもほしいフィルターをかけられます | 多选新增“想要”按钮，选择时也可使用想要筛选
+rn_3_7_16 | 굿즈 상세에서 수집제외를 켜면 나머지 항목이 흐려져요. 보유 굿즈는 위시에 넣을 수 없어요 | When a goods item is excluded, the rest of its details fade. Owned goods can't be added to the wishlist | グッズ詳細で収集しないをオンにすると、ほかの項目が薄くなります。所持グッズはほしいに入れられません | 在周边详情中开启不收集后，其他项目会变淡。已拥有的周边不能加入想要
+rn_3_7_17 | 캐시를 지울 때 위시 굿즈 사진은 남겨요 | Clearing the cache keeps photos of wishlisted goods | キャッシュを削除しても、ほしいグッズの写真は残ります | 清除缓存时会保留想要周边的图片
+rn_3_7_18 | 캐릭터 탭에서 선호 캐릭터 순서를 끌어서 바꿀 수 있어요 | Reorder favorite characters by dragging in the Characters tab | キャラタブでお気に入りキャラの順番をドラッグで変えられます | 可在角色标签中拖动调整喜爱角色的顺序
+rn_3_7_19 | 🛠 고친 점 | 🛠 Fixes | 🛠 修正 | 🛠 修复
+rn_3_7_20 | 뒤로 가기가 바로 전 화면이 아닌 다른 탭으로 가던 문제를 고쳤어요 | Fixed Back going to a different tab instead of the previous screen | 戻る操作が直前の画面ではなく別のタブに移る問題を直しました | 修复了返回时跳到其他标签而不是上一个界面的问题
+rn_3_7_21 | 다중 선택을 켜고 끌 때 목록 위 줄 높이가 바뀌던 문제를 고쳤어요 | Fixed the bar above the list changing height when turning multi-select on or off | 複数選択のオン・オフで一覧上の行の高さが変わる問題を直しました | 修复了开关多选时列表上方栏高度变化的问题
+
 rn_3_6_16 | 🏠 홈 | 🏠 Home | 🏠 ホーム | 🏠 首页
-rn_3_6_17 | 첫 화면에 홈 탭이 생겼어요. 굿즈 검색, 선호 캐릭터별 공식 수집률(미보유·구매예정·보유 개수), 최신 공식 시리즈를 한눈에 볼 수 있어요 | A new Home tab opens first: search goods, see each favorite character's official collection rate (not owned, planned, owned) and the latest official series at a glance | 最初の画面にホームタブができました。グッズ検索、お気に入りキャラごとの公式収集率（未所持・購入予定・所持の数）、最新の公式シリーズをひと目で確認できます | 新增首页标签并作为首屏：可搜索周边，一眼查看喜爱角色的官方收集率（未拥有·待购·已拥有数量）和最新官方系列
-rn_3_6_11 | 💗 위시 · 수집 안 함 | 💗 Wishlist · Not collecting | 💗 ほしい・収集しない | 💗 想要 · 不收集
+rn_3_6_17 | 첫 화면에 홈 탭이 생겼어요. 굿즈 검색, 선호 캐릭터별 공식 수집률(미보유·보유예정·보유 개수), 최신 공식 시리즈를 한눈에 볼 수 있어요 | A new Home tab opens first: search goods, see each favorite character's official collection rate (not owned, planned, owned) and the latest official series at a glance | 最初の画面にホームタブができました。グッズ検索、お気に入りキャラごとの公式収集率（未所持・購入予定・所持の数）、最新の公式シリーズをひと目で確認できます | 新增首页标签并作为首屏：可搜索周边，一眼查看喜爱角色的官方收集率（未拥有·待购·已拥有数量）和最新官方系列
+rn_3_6_11 | 💗 위시 · 수집제외 | 💗 Wishlist · Not collecting | 💗 ほしい・収集しない | 💗 想要 · 不收集
 rn_3_6_12 | 굿즈 목록·상세의 하트로 갖고 싶은 굿즈를 위시에 넣을 수 있어요. 보유 상태와 따로 표시되고, 마이페이지 '위시 굿즈'에서 모아 볼 수 있어요 | Tap the heart in goods lists or details to add goods to your wishlist. It's kept separate from owned status, and you can see them all in My Page > Wishlist | グッズ一覧・詳細のハートで、ほしいグッズをウィッシュに追加できます。所持状態とは別に表示され、マイページ「ほしいグッズ」でまとめて見られます | 在周边列表或详情中点爱心即可加入心愿单。与持有状态分开显示，并可在“我的”>“想要的周边”中集中查看
-rn_3_6_13 | 모을 생각이 없는 굿즈는 '수집 안 함'으로 두면 수집률 계산에서 빠지고 목록에서 흐리게 보여요 | Mark goods you don't plan to collect as 'Not collecting' to leave them out of completion rates; they appear faded in lists | 集めるつもりのないグッズを「収集しない」にすると収集率の計算から外れ、一覧では薄く表示されます | 将不打算收集的周边设为“不收集”后，不计入收集率，并在列表中淡化显示
+rn_3_6_13 | 모을 생각이 없는 굿즈는 '수집제외'로 두면 수집률 계산에서 빠지고 목록에서 흐리게 보여요 | Mark goods you don't plan to collect as 'Not collecting' to leave them out of completion rates; they appear faded in lists | 集めるつもりのないグッズを「収集しない」にすると収集率の計算から外れ、一覧では薄く表示されます | 将不打算收集的周边设为“不收集”后，不计入收集率，并在列表中淡化显示
 rn_3_6_14 | 상태를 바꾸면 화면 아래에 '되돌리기'가 잠깐 떠서 바로 전으로 돌릴 수 있어요(수량·구매 정보까지) | After changing a status, 'Undo' briefly appears at the bottom so you can go back, quantity and purchase info included | 状態を変えると画面下に「元に戻す」が少しの間表示され、数量や購入情報も含めて元に戻せます | 更改状态后，屏幕下方会短暂出现“撤销”，可连同数量和购买信息一起恢复
-rn_3_6_15 | 이미 가진 굿즈를 더 살 때는 상세의 '추가 구매'로 추가분을 구매예정 목록·달력·알림에 올리고, 받으면 보유 수량에 더해요 | To buy more of goods you already own, use 'Buy more' in details: the extra shows in the planned list, calendar and alerts, and is added to your owned quantity when received | 持っているグッズを買い足すときは詳細の「買い足し」で購入予定一覧・カレンダー・通知に載せ、受け取ると所持数に加算されます | 加购已拥有的周边时，在详情中使用“加购”，加购部分会出现在待购列表、日历和提醒中，收到后计入拥有数量
+rn_3_6_15 | 이미 가진 굿즈를 더 살 때는 상세의 '추가 구매'로 추가분을 보유예정 목록·달력·알림에 올리고, 받으면 보유 수량에 더해요 | To buy more of goods you already own, use 'Buy more' in details: the extra shows in the planned list, calendar and alerts, and is added to your owned quantity when received | 持っているグッズを買い足すときは詳細の「買い足し」で購入予定一覧・カレンダー・通知に載せ、受け取ると所持数に加算されます | 加购已拥有的周边时，在详情中使用“加购”，加购部分会出现在待购列表、日历和提醒中，收到后计入拥有数量
 rn_3_6_01 | 🔔 업데이트 안내 | 🔔 Update notice | 🔔 アップデートのお知らせ | 🔔 更新提醒
 rn_3_6_02 | 새 버전 안내 창은 하루에 한 번 떠요. '나중에'를 누르면 일주일 뒤에 다시 알려 줘요 | The new-version notice shows once a day. Tap Later to be reminded again in a week | 新しいバージョンのお知らせは1日1回表示されます。「後で」を押すと1週間後にまたお知らせします | 新版本提示每天显示一次。点“稍后”会在一周后再次提醒
 rn_3_6_03 | 안내 창 단추를 '업데이트하러 가기'와 '나중에'로 바꾸고, 창 모서리를 둥글게 했어요 | The notice now has 'Go to update' and 'Later' buttons, with rounded corners | お知らせの画面のボタンを「アップデートする」と「後で」にし、角を丸くしました | 提示窗口的按钮改为“去更新”和“稍后”，并改为圆角
@@ -136,11 +158,11 @@ rn_3_0_29 | 밝은 테마에서 소식·변경 기록 항목 경계가 잘 안 �
 rn_3_0_30 | 이미지 캐시가 지나치게 커지던 문제 (최대 100MB로 제한) | Image cache growing too large (now capped at 100MB) | 画像キャッシュが大きくなりすぎていた問題（最大100MBに制限） | 图片缓存过大的问题（限制为最多100MB）
 rn_3_0_31 | 사진 형식만 바뀐 굿즈가 '이미지 변경' 소식으로 쌓이던 문제 | Goods with only a changed photo format piling up as "Image changed" news | 写真の形式だけ変わったグッズが「画像変更」のお知らせとしてたまっていた問題 | 仅图片格式变化的周边被记为“图片变更”资讯的问题
 rn_2_6_01 | 🔒 보유 기록 지키기 | 🔒 Protecting your collection | 🔒 所持記録を守る | 🔒 保护拥有记录
-rn_2_6_02 | 굿즈마다 바뀌지 않는 번호가 생겨, 가격·메모·사진이 바뀌어도 보유·구매예정 기록이 그대로 남아요 | Each item now has a permanent ID, so owned/planned records stay even if price, memo or photo changes | グッズごとに変わらない番号ができ、価格・メモ・写真が変わっても所持・購入予定の記録が残ります | 每个周边都有固定编号，价格、备注、图片变化也会保留拥有/待购记录
+rn_2_6_02 | 굿즈마다 바뀌지 않는 번호가 생겨, 가격·메모·사진이 바뀌어도 보유·보유예정 기록이 그대로 남아요 | Each item now has a permanent ID, so owned/planned records stay even if price, memo or photo changes | グッズごとに変わらない番号ができ、価格・メモ・写真が変わっても所持・購入予定の記録が残ります | 每个周边都有固定编号，价格、备注、图片变化也会保留拥有/待购记录
 rn_2_6_03 | 업데이트 후 처음 데이터를 받을 때 기존 굿즈에 번호가 붙어요 (보유 기록은 그대로) | Existing goods get IDs on the first data download after updating (your records stay) | アップデート後に初めてデータを取得するとき、既存のグッズに番号が付きます（所持記録はそのまま） | 更新后首次获取数据时，现有周边会获得编号（拥有记录不变）
 rn_2_6_04 | 원본 데이터가 잘못 올라와도 보유 기록이 지워지지 않게 막았어요 | Your records are protected even if bad source data is uploaded | 元データが誤ってアップロードされても所持記録が消えないようにしました | 即使源数据上传错误，拥有记录也不会被删除
 rn_2_6_05 | 🔄 변경된 굿즈 | 🔄 Changed goods | 🔄 変更されたグッズ | 🔄 变更的周边
-rn_2_6_06 | 마이페이지 → 변경된 굿즈에서 데이터 업데이트로 바뀐 보유·구매예정 굿즈를 모아 봐요 | My Page → Changed goods collects owned/planned goods changed by data updates | マイページ → 変更されたグッズで、データ更新で変わった所持・購入予定グッズをまとめて見られます | 在我的 → 变更的周边中汇总查看因数据更新而变化的已拥有/待购周边
+rn_2_6_06 | 마이페이지 → 변경된 굿즈에서 데이터 업데이트로 바뀐 보유·보유예정 굿즈를 모아 봐요 | My Page → Changed goods collects owned/planned goods changed by data updates | マイページ → 変更されたグッズで、データ更新で変わった所持・購入予定グッズをまとめて見られます | 在我的 → 变更的周边中汇总查看因数据更新而变化的已拥有/待购周边
 rn_2_6_07 | 카드를 눌러 상태·수량을 고치면 처리로 넘어가요 (전체·처리·미처리) | Tap a card and fix status or quantity to mark it handled (All / Done / To do) | カードを押して状態・数量を直すと処理済みになります（すべて・処理済み・未処理） | 点击卡片修改状态或数量后即视为已处理（全部 · 已处理 · 未处理）
 rn_2_6_08 | 처리한 기록만 한 번에 지울 수 있어요 | Delete only handled records in one go | 処理済みの記録だけまとめて削除できます | 可以一次只删除已处理的记录
 rn_2_6_09 | 💾 백업·불러오기 | 💾 Backup & import | 💾 バックアップ・読み込み | 💾 备份·导入
@@ -171,7 +193,7 @@ rn_2_4_03 | 보유 상태 필터와 다중 선택으로 찾은 굿즈를 바로 
 rn_2_4_04 | 🖼 그리드 보기 | 🖼 Grid view | 🖼 グリッド表示 | 🖼 网格视图
 rn_2_4_05 | 한 줄에 놓는 개수를 1~10개로 조절 | Choose 1–10 items per row | 1列に並べる数を1〜10個で調整 | 每行数量可调为1~10个
 rn_2_4_06 | 보기 방식과 개수를 화면마다 따로 기억 (앱을 다시 켜도 유지) | View mode and count are remembered per screen (kept after restarting) | 表示方法と数を画面ごとに記憶（アプリを再起動しても維持） | 每个界面分别记住视图方式和数量（重启应用后也保留）
-rn_2_4_07 | 구매예정 굿즈에도 그리드 보기 추가 | Grid view added to planned goods | 購入予定グッズにもグリッド表示を追加 | 待购周边也加入网格视图
+rn_2_4_07 | 보유예정 굿즈에도 그리드 보기 추가 | Grid view added to planned goods | 購入予定グッズにもグリッド表示を追加 | 待购周边也加入网格视图
 rn_2_4_08 | 📱 가로 화면 | 📱 Landscape | 📱 横画面 | 📱 横屏
 rn_2_4_09 | 탭·필터를 왼쪽 세로 줄로 옮겨 목록을 넓게 | Tabs and filters move to a left column for a wider list | タブ・フィルターを左の縦列に移して一覧を広く | 标签和筛选移到左侧竖栏，列表更宽
 rn_2_4_10 | 마이페이지를 두 칸으로 배치 | My Page in two columns | マイページを2列で配置 | 我的页面改为两栏布局
@@ -184,7 +206,7 @@ rn_2_4_16 | 다중 선택 중에는 탭과 필터가 바뀌지 않게 잠금 | T
 rn_2_4_17 | 📦 굿즈 상세 | 📦 Goods details | 📦 グッズ詳細 | 📦 周边详情
 rn_2_4_18 | 이미지는 그대로 두고 정보만 스크롤 | Only the info scrolls; the image stays | 画像はそのままで情報だけスクロール | 图片固定，仅信息滚动
 rn_2_4_19 | 스크롤하다가 창이 닫히던 문제 수정 | Fixed the dialog closing while scrolling | スクロール中に画面が閉じていた問題を修正 | 修复滚动时窗口关闭的问题
-rn_2_4_20 | 🛒 구매예정 굿즈 | 🛒 Planned goods | 🛒 購入予定グッズ | 🛒 待购周边
+rn_2_4_20 | 🛒 보유예정 굿즈 | 🛒 Planned goods | 🛒 購入予定グッズ | 🛒 待购周边
 rn_2_4_21 | 목록에 시리즈명을 크게, 그 아래 캐릭터 - 카테고리 - 메모 표시 | Lists show the series name large, with character - category - memo below | 一覧にシリーズ名を大きく、その下にキャラ - カテゴリー - メモを表示 | 列表中大字显示系列名，下方显示角色 - 分类 - 备注
 rn_2_4_22 | 구매 정보 필터를 하나씩 고르는 방식으로 변경 | Purchase info filters are now single-choice | 購入情報フィルターを一つずつ選ぶ方式に変更 | 购买信息筛选改为单选
 rn_2_4_23 | 🔔 알림 | 🔔 Notifications | 🔔 通知 | 🔔 通知
@@ -193,12 +215,12 @@ rn_2_4_25 | 상태 표시줄 알림 아이콘 변경 | New status bar notificati
 rn_2_4_26 | 자동 업데이트를 오전 5시 정각에 맞추고, 실패하면 매시 정각에 다시 시도 | Auto update runs at exactly 5 AM and retries on the hour if it fails | 自動アップデートを午前5時ちょうどに合わせ、失敗したら毎時ちょうどに再試行 | 自动更新在早上5点整进行，失败时每小时整点重试
 rn_2_4_27 | 🛠 수정 | 🛠 Fixes | 🛠 修正 | 🛠 修复
 rn_2_4_28 | 달력이 기기 언어와 상관없이 한국어로 나오게 | Calendar shown in Korean regardless of device language | カレンダーが端末の言語に関係なく韓国語で表示されるように | 日历不论设备语言都以韩语显示
-rn_2_3_01 | 🛒 구매예정 굿즈 | 🛒 Planned goods | 🛒 購入予定グッズ | 🛒 待购周边
+rn_2_3_01 | 🛒 보유예정 굿즈 | 🛒 Planned goods | 🛒 購入予定グッズ | 🛒 待购周边
 rn_2_3_02 | 구입처 미정 · 구매일 미정 · 수령일 미정 · 배송 중 · 배송 전 필터 (여러 개 함께 선택) | Filters: No store · No purchase date · No arrival date · Shipping · Not shipped (multiple allowed) | 購入先未定・購入日未定・受取日未定・配送中・発送前のフィルター（複数選択可） | 筛选：渠道未定 · 购买日未定 · 收货日未定 · 配送中 · 未发货（可多选）
 rn_2_3_03 | 굿즈를 누르면 상세 창에서 구매 정보 입력과 배송 시작/취소 | Tap an item to enter purchase info and mark shipped/undo in details | グッズを押すと詳細画面で購入情報の入力と発送開始/取り消し | 点击周边可在详情中填写购买信息并标记发货/取消
 rn_2_3_04 | 다중 선택을 다른 탭과 같은 방식으로 변경 | Multi-select now works like other tabs | 複数選択をほかのタブと同じ方式に変更 | 多选改为与其他标签相同的方式
 rn_2_3_05 | 📦 굿즈 상세 | 📦 Goods details | 📦 グッズ詳細 | 📦 周边详情
-rn_2_3_06 | 구매예정 굿즈는 구매 정보와 배송 상태를 맨 위에 표시 | Planned goods show purchase info and shipping status at the top | 購入予定グッズは購入情報と配送状況を一番上に表示 | 待购周边在顶部显示购买信息和配送状态
+rn_2_3_06 | 보유예정 굿즈는 구매 정보와 배송 상태를 맨 위에 표시 | Planned goods show purchase info and shipping status at the top | 購入予定グッズは購入情報と配送状況を一番上に表示 | 待购周边在顶部显示购买信息和配送状态
 rn_2_3_07 | 🎨 2차창작 굿즈 등록 | 🎨 Adding fan-made goods | 🎨 二次創作グッズの登録 | 🎨 添加同人周边
 rn_2_3_08 | 등록 화면 디자인 개편 | Redesigned add screen | 登録画面のデザインを刷新 | 重新设计添加界面
 rn_2_3_09 | 카테고리·캐릭터를 검색해서 고르기 | Search to pick categories and characters | カテゴリー・キャラを検索して選択 | 搜索选择分类和角色
@@ -214,10 +236,10 @@ rn_2_2_04 | 좌우로 밀어서 탭 이동 | Swipe left/right to switch tabs | �
 rn_2_2_05 | ✅ 다중 선택 | ✅ Multi-select | ✅ 複数選択 | ✅ 多选
 rn_2_2_06 | 목록 위 선택 버튼으로 여러 굿즈의 상태를 한 번에 변경 | Change the status of many items at once with the select button above the list | 一覧上の選択ボタンで複数グッズの状態をまとめて変更 | 用列表上方的选择按钮一次修改多个周边的状态
 rn_2_2_07 | 🔢 수량 | 🔢 Quantity | 🔢 数量 | 🔢 数量
-rn_2_2_08 | 굿즈 상세에서 보유·구매예정 수량 입력 (미보유로 바꾸면 1개로 초기화) | Enter owned/planned quantity in details (resets to 1 when set to not owned) | グッズ詳細で所持・購入予定の数量を入力（未所持にすると1個にリセット） | 在周边详情中填写拥有/待购数量（改为未拥有时重置为1）
-rn_2_2_09 | 🛒 구매예정 | 🛒 Planned | 🛒 購入予定 | 🛒 待购
+rn_2_2_08 | 굿즈 상세에서 보유·보유예정 수량 입력 (미보유로 바꾸면 1개로 초기화) | Enter owned/planned quantity in details (resets to 1 when set to not owned) | グッズ詳細で所持・購入予定の数量を入力（未所持にすると1個にリセット） | 在周边详情中填写拥有/待购数量（改为未拥有时重置为1）
+rn_2_2_09 | 🛒 보유예정 | 🛒 Planned | 🛒 購入予定 | 🛒 待购
 rn_2_2_10 | 구입처·구매일·수령예정일 기록 | Record store, purchase date and expected arrival | 購入先・購入日・受取予定日を記録 | 记录购买渠道、购买日期和预计收货日
-rn_2_2_11 | 마이페이지 → 구매예정 굿즈에서 배송 시작 표시 | Mark as shipped in My Page → Planned goods | マイページ → 購入予定グッズで発送開始を表示 | 在我的 → 待购周边中标记发货
+rn_2_2_11 | 마이페이지 → 보유예정 굿즈에서 배송 시작 표시 | Mark as shipped in My Page → Planned goods | マイページ → 購入予定グッズで発送開始を表示 | 在我的 → 待购周边中标记发货
 rn_2_2_12 | 🔔 알림 | 🔔 Notifications | 🔔 通知 | 🔔 通知
 rn_2_2_13 | 수령예정일이 지나거나 배송 후 일주일이 지나면 3일마다 알림 | Reminders every 3 days once past the expected arrival or a week after shipping | 受取予定日を過ぎるか発送から1週間たつと3日ごとに通知 | 超过预计收货日或发货一周后每3天提醒一次
 rn_2_2_14 | 선호 캐릭터 신규 굿즈·보유 굿즈 변경 알림 | Notifications for favorites' new goods and changes to owned goods | お気に入りキャラの新着グッズ・所持グッズの変更を通知 | 收藏角色新周边和已拥有周边变更通知

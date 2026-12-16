@@ -1,5 +1,11 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.component.softCard
+import com.example.wowagoodsproject.component.SectionHeader
+import com.example.wowagoodsproject.component.CardRadius
+
+import com.example.wowagoodsproject.component.ButtonShape
+
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 import com.example.wowagoodsproject.i18n.DataTr
@@ -16,7 +22,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.wowagoodsproject.ui.theme.AppStyles
@@ -168,7 +173,7 @@ private fun ColumnScope.SummaryStep(
                 SummaryRow(
                     tr(R.string.export_official_goods),
                     tr(R.string.import_owned_pending, preview.officialGotten, preview.officialPending),
-                    ""
+                    "${tr(R.string.common_status_wish)} ${preview.officialWish} · ${tr(R.string.common_status_excluded)} ${preview.officialExcluded}"
                 )
             }
             if (selection.includeWuwa) item {
@@ -177,6 +182,7 @@ private fun ColumnScope.SummaryStep(
                     tr(R.string.common_count, preview.fanTotal),
                     buildString {
                         append(tr(R.string.import_owned_pending, preview.fanGotten, preview.fanPending))
+                        append(" · ${tr(R.string.common_status_wish)} ${preview.fanWish} · ${tr(R.string.common_status_excluded)} ${preview.fanExcluded}")
                         if (preview.photoCount > 0) append(" " + tr(R.string.export_photos_size, preview.photoCount, StorageCleaner.formatBytes(preview.photoBytes)))
                     }
                 )
@@ -193,7 +199,8 @@ private fun ColumnScope.SummaryStep(
                     SummaryRow(
                         tr(R.string.common_betray_goods),
                         tr(R.string.common_count, preview.betrayGoods),
-                        if (preview.betrayGenres == 0) tr(R.string.export_not_included) else tr(R.string.export_genres_owned, preview.betrayGenres, preview.betrayGotten)
+                        if (preview.betrayGenres == 0) tr(R.string.export_not_included)
+                        else "${tr(R.string.export_genres_owned, preview.betrayGenres, preview.betrayGotten)} · ${tr(R.string.common_status_wish)} ${preview.betrayWish} · ${tr(R.string.common_status_excluded)} ${preview.betrayExcluded}"
                     )
                 }
                 item {
@@ -204,7 +211,7 @@ private fun ColumnScope.SummaryStep(
                     SummaryRow(
                         tr(R.string.common_betray_goods),
                         tr(R.string.common_count, preview.betrayGoods),
-                        tr(R.string.export_genres_owned, preview.betrayGenres, preview.betrayGotten)
+                        "${tr(R.string.export_genres_owned, preview.betrayGenres, preview.betrayGotten)} · ${tr(R.string.common_status_wish)} ${preview.betrayWish} · ${tr(R.string.common_status_excluded)} ${preview.betrayExcluded}"
                     )
                 }
             }
@@ -213,17 +220,12 @@ private fun ColumnScope.SummaryStep(
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(top = 16.dp, bottom = 6.dp)
-    )
+    SectionHeader(text, Modifier.padding(top = 16.dp, bottom = 6.dp))
 }
 
 @Composable
 private fun SummaryRow(title: String, value: String, detail: String) {
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).softCard(CardRadius.item).padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = title,
@@ -240,7 +242,6 @@ private fun SummaryRow(title: String, value: String, detail: String) {
         }
         if (detail.isNotEmpty()) Text(text = detail, style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 @Composable
@@ -267,18 +268,18 @@ private fun GenreSelection(
     onSelectionChange: (ExportSelection) -> Unit
 ) {
     val picked = selection.genreIds
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).softCard(CardRadius.item).padding(12.dp)) {
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             SegmentedButton(
                 selected = picked == null,
                 onClick = { onSelectionChange(ExportSelection.ALL) },
-                shape = SegmentedButtonDefaults.itemShape(0, 2, androidx.compose.foundation.shape.RoundedCornerShape(0.dp))
+                shape = SegmentedButtonDefaults.itemShape(0, 2, ButtonShape)
             ) { Text(tr(R.string.export_all)) }
             SegmentedButton(
                 selected = picked != null,
                 // 처음 고를 때는 명조만 체크된 채로 시작한다.
                 onClick = { if (picked == null) onSelectionChange(ExportSelection(includeWuwa = true, genreIds = emptySet())) },
-                shape = SegmentedButtonDefaults.itemShape(1, 2, androidx.compose.foundation.shape.RoundedCornerShape(0.dp))
+                shape = SegmentedButtonDefaults.itemShape(1, 2, ButtonShape)
             ) { Text(tr(R.string.export_pick_genres)) }
         }
         Text(
@@ -335,5 +336,4 @@ private fun GenreSelection(
             }
         }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }

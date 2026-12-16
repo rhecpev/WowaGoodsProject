@@ -107,6 +107,7 @@ fun BetrayGoodsBrowser(
     val isLandscape = widthSizeClass != WindowWidthSizeClass.Compact
 
     var filterType by remember { mutableStateOf(FilterType.ALL) }
+    var wishOnly by remember { mutableStateOf(false) }
     var pendingInfoFilter by remember { mutableStateOf<com.example.wowagoodsproject.component.PendingInfoFilter?>(null) }
     var charaFilter by remember { mutableStateOf<String?>(null) }
     var categoryFilter by remember { mutableStateOf<String?>(null) }
@@ -139,15 +140,14 @@ fun BetrayGoodsBrowser(
     }
     // 구매예정 목록은 구매예정 굿즈만, 구매 정보 필터로 거른다.
     val scopedPending = remember(scoped, pendingMode) { if (pendingMode) scoped.filter { it.isPendingPurchase } else emptyList() }
-    val shown = remember(scoped, filterType, scopedPending, pendingInfoFilter) {
+    val shown = remember(scoped, filterType, scopedPending, pendingInfoFilter, wishOnly) {
         if (pendingMode) scopedPending.filterPendingInfo(pendingInfoFilter) else when (filterType) {
             FilterType.ALL -> scoped
             FilterType.GOTTEN -> scoped.filter { it.status == GoodsStatus.GOTTEN }
             FilterType.NOT_GOTTEN -> scoped.filter { it.status == GoodsStatus.NOT_GOTTEN && !it.isExcluded }
             FilterType.PENDING -> scoped.filter { it.status == GoodsStatus.PENDING }
-            FilterType.WISH -> scoped.filter { it.isWish }
             FilterType.EXCLUDED -> scoped.filter { it.isExcluded }
-        }
+        }.let { if (wishOnly) it.filter { item -> item.isWish } else it }
     }
 
     // 알림으로 연 굿즈가 이 목록에 있으면 상세를 띄우고 요청을 비운다.
@@ -322,6 +322,8 @@ fun BetrayGoodsBrowser(
                 ) else FilterBar(
                     filterType = filterType,
                     onFilterChange = { filterType = it },
+                    wishOnly = wishOnly,
+                    onWishOnlyChange = { wishOnly = it },
                     goodsList = scoped,
                     selectionMode = selection.mode,
                     onToggleSelection = { selection.toggleMode() },
@@ -360,7 +362,7 @@ fun BetrayGoodsBrowser(
                 BulkStatusArea {
                     if (selection.mode && !isLandscape) BulkStatusButtons(bulk)
                     // 보유 상태 필터를 바꾸면 목록을 맨 위에서 새로 시작한다(전 필터의 스크롤 위치가 남지 않게)
-                    key(filterType, pendingInfoFilter) { BetrayGoodsList(
+                    key(filterType, pendingInfoFilter, wishOnly) { BetrayGoodsList(
                         goods = shown,
                         // 시리즈 하나만 보는 화면이 아니면 시리즈별로 묶는다
                         seriesDateOf = if (showSeriesFilter) seriesDateOf else null,
@@ -430,9 +432,6 @@ fun BetrayGoodsList(
                         }
                         repeat(gridColumns - rowItems.size) { Box(modifier = Modifier.weight(1f)) }
                     }
-                    if (rowIndex < rows.lastIndex && !isSeriesStartRow(rows, rowIndex + 1)) {
-                        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                    }
                 }
             }
         } else {
@@ -450,7 +449,6 @@ fun BetrayGoodsList(
                     )
                     if (index < goods.lastIndex) {
                         if (isSeriesStart(goods, index + 1)) SeriesBoundaryDivider()
-                        else HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
             }

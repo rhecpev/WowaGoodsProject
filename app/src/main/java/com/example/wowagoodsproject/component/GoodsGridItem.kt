@@ -20,8 +20,11 @@ import com.example.wowagoodsproject.ui.theme.AppStyles
 /** 그리드 칸 이미지의 가로:세로 비율 */
 private const val GRID_IMAGE_RATIO = 4f / 3f
 
-/** 칸이 이보다 좁으면(한 줄에 많이 놓았을 때) 글자를 빼고 이미지와 상태 점만 보여준다. */
-internal val GRID_COMPACT_WIDTH = 72.dp
+private val gridCellPadding = 4.dp
+internal fun gridSidePadding(columns: Int) = if (columns <= 3) 12.dp else 4.dp
+
+/** 이미지 영역이 좁으면 글자를 빼고 이미지와 상태 점만 보여준다. */
+internal fun isCompactGridCell(width: androidx.compose.ui.unit.Dp) = width - gridCellPadding * 2 < 72.dp
 
 @Composable
 fun GoodsGridItem(
@@ -68,7 +71,7 @@ fun GoodsGridItem(
         return
     }
     BoxWithConstraints {
-        GridItemBody(encodedPath, series.takeIf { showSeries }, chara, category, price, status, memo, official, categoryTr, memoTr, priceTr, quantity, selected, imageModifier, textModifier, maxWidth < GRID_COMPACT_WIDTH, footer, wish, onToggleWish, onClick)
+        GridItemBody(encodedPath, series.takeIf { showSeries }, chara, category, price, status, memo, official, categoryTr, memoTr, priceTr, quantity, selected, imageModifier, textModifier, isCompactGridCell(maxWidth), footer, wish, onToggleWish, onClick)
     }
 }
 
@@ -99,10 +102,8 @@ private fun GridItemBody(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    if (selected == true) MaterialTheme.colorScheme.secondaryContainer
-                    else MaterialTheme.colorScheme.surface
-                )
+                .padding(if (compact) 1.dp else gridCellPadding)
+                .softCard(if (compact) 6.dp else CardRadius.item, selected = selected == true)
                 .clickable { onClick() }
         ) {
             Box(
@@ -111,7 +112,7 @@ private fun GridItemBody(
                     // 한 줄 개수를 바꿔도 칸 모양이 유지되도록 높이를 너비에 맞춘다.
                     .aspectRatio(GRID_IMAGE_RATIO)
                     .then(imageModifier)
-                    // 수집 안 함은 사진을 흐리게
+                    // 수집제외는 사진을 흐리게
                     .alpha(if (status == GottenStatus.EXCLUDED) 0.4f else 1f)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
@@ -128,7 +129,7 @@ private fun GridItemBody(
                             .align(Alignment.TopStart)
                             .padding(3.dp)
                             .size(8.dp)
-                            .background(status.color())
+                            .background(status.color(), androidx.compose.foundation.shape.CircleShape)
                     )
                 } else if (footer == null || quantity > 1) {
                     // 구매예정 목록(footer 있음)은 모두 구매예정이라 수량이 여럿일 때만 배지를 단다
@@ -141,8 +142,7 @@ private fun GridItemBody(
                             .padding(6.dp)
                     )
                 }
-                // 다중 선택 중에는 하트를 감춘다(누르면 선택과 헷갈린다)
-                if (onToggleWish != null && selected == null && !compact && showListWishHeart(status, wish)) {
+                if (onToggleWish != null && !compact && showListWishHeart(status, wish)) {
                     WishHeart(
                         on = wish,
                         onToggle = onToggleWish,

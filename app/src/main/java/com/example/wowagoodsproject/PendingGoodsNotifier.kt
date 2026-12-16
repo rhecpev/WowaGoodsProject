@@ -164,17 +164,24 @@ object PendingGoodsNotifier {
                 slot.toIntOrNull()?.let { key to it }
             }
             .toMap()
-        val muted = prefs.getStringSet(KEY_MUTED, emptySet()).orEmpty()
+        val savedMuted = prefs.getStringSet(KEY_MUTED, emptySet()).orEmpty()
+        // 예전 굿즈별 기록을 현재 주문별 키로 옮겨 다음 검사에서도 유지한다.
+        val muted = alerts.values.filter { it.key in savedMuted || it.legacyKey in savedMuted }
+            .mapTo(mutableSetOf()) { it.key }
+        val activeSlots = alerts.values.mapNotNull { alert ->
+            val slot = maxOf(slots[alert.key] ?: -1, slots[alert.legacyKey] ?: -1)
+            if (slot >= 0) alert.key to slot else null
+        }.toMap()
 
         // 권한이 없어 못 띄운 알림은 기록하지 않아 다음 확인 때 다시 시도한다.
         val sent = alerts.values.filter { alert ->
-            alert.key !in muted && alert.legacyKey !in muted && alert.slot > (slots[alert.key] ?: slots[alert.legacyKey] ?: -1) && notify(context, alert)
+            alert.key !in muted && alert.slot > (activeSlots[alert.key] ?: -1) && notify(context, alert)
         }
         // 더 이상 해당하지 않는 기록은 지워, 날짜를 바꿨다가 다시 지나면 처음부터 알리게 한다.
-        val newSlots = slots.filterKeys { it in alerts } + sent.associate { it.key to it.slot }
+        val newSlots = activeSlots + sent.associate { it.key to it.slot }
         prefs.edit()
             .putStringSet(KEY_NOTIFIED_SLOTS, newSlots.map { (key, slot) -> "$key|$slot" }.toSet())
-            .putStringSet(KEY_MUTED, muted.filter { it in alerts }.toSet())
+            .putStringSet(KEY_MUTED, muted)
             .remove(LEGACY_KEY_NOTIFIED)
             .apply()
         return sent.size

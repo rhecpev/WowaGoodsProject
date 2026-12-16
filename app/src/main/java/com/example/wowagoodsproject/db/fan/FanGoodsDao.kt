@@ -155,11 +155,15 @@ abstract class FanGoodsDao {
     open suspend fun restoreStatus(before: FanGoodsEntity, after: FanGoodsEntity) {
         val current = rowById(before.fanGoodsId) ?: return
         val original = before.toRow()
+        val restoreWish = before.status != GoodsStatus.GOTTEN &&
+            (if (before.isWish != after.isWish) before.isWish else current.fanGoodsIsWish)
         updateRow(current.copy(
             fanGoodsStatus = original.fanGoodsStatus,
             fanGoodsIsGotten = original.fanGoodsIsGotten,
             fanGoodsQuantity = original.fanGoodsQuantity,
-            fanGoodsIsExcluded = original.fanGoodsStatus == GoodsStatus.NOT_GOTTEN.name && !current.fanGoodsIsWish &&
+            // 상태를 바꾸며 꺼진 위시(보유가 되며 꺼짐)도 되돌린다
+            fanGoodsIsWish = restoreWish,
+            fanGoodsIsExcluded = original.fanGoodsStatus == GoodsStatus.NOT_GOTTEN.name && !restoreWish &&
                 (if (before.isExcluded != after.isExcluded) original.fanGoodsIsExcluded else current.fanGoodsIsExcluded)
         ))
         val wanted = before.wantedPurchase()

@@ -33,8 +33,8 @@ fun statusLabel(status: GoodsStatus): String = when (status) {
 /**
  * 미보유 / 구매예정 / 보유 중 하나를 고르는 선 탭 한 줄.
  * "보유로 변경", "구매예정 취소" 같은 토글 버튼 여러 개 대신 현재 상태를 한눈에 보고 바로 바꿀 수 있다.
- * 박스 없이 칸을 똑같이 나누고, 고른 칸만 그 상태 색으로 글자와 밑줄을 칠한다. 아래에 얇은 기준선을 깐다.
- * 위시·수집 안 함은 칸이 아니라 따로 켜는 표시다([WishHeart]·[ExcludeToggle]).
+ * 칸을 똑같이 나누고, 고른 칸만 그 상태 색으로 글자와 밑줄을 칠한다. 아래에 얇은 기준선을 깐다.
+ * 위시·수집제외는 칸이 아니라 따로 켜는 표시다([WishHeart]·[ExcludeToggle]).
  *
  * @param current 현재 상태. null 이면 아무 칸도 선택되지 않는다(여러 굿즈를 한 번에 다룰 때 상태가 섞인 경우).
  */
@@ -46,13 +46,13 @@ fun StatusSegmentedButtons(
     /** false 면 구매예정 칸을 뺀다(구매 정보를 받지 않는 곳). */
     showPending: Boolean = true
 ) {
-    // 위시는 상태가 아니라 하트([WishHeart])로 따로 켜고 끈다
+
     val options = listOfNotNull(
         GoodsStatus.NOT_GOTTEN,
         if (showPending) GoodsStatus.PENDING else null,
         GoodsStatus.GOTTEN
     ).map { it to statusLabel(it) }
-    Column(modifier = modifier.fillMaxWidth().selectableGroup()) {
+    Column(modifier = modifier.fillMaxWidth().softCard(CardRadius.item).selectableGroup()) {
         Row(modifier = Modifier.fillMaxWidth()) {
             options.forEach { (status, label) ->
                 val selected = current == status
@@ -60,6 +60,7 @@ fun StatusSegmentedButtons(
                 Column(
                     modifier = Modifier
                         .weight(1f)
+                        .background(if (selected) color.copy(alpha = 0.10f) else Color.Transparent)
                         .selectable(
                             selected = selected,
                             role = Role.Tab,
@@ -85,7 +86,6 @@ fun StatusSegmentedButtons(
                 }
             }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 

@@ -15,11 +15,9 @@ import androidx.compose.runtime.setValue
  * 명조 굿즈 목록의 순서(공식 탭 시리즈·캐릭터 탭·검색 탭·마이페이지·세트 구성품).
  *  1차: 시리즈 날짜 최신순 → 같은 날짜면 시리즈명 (같은 시리즈 굿즈끼리 붙어 있게)
  *  2차(시리즈 안):
- *   1. 선호 캐릭터가 나온 굿즈가 먼저
- *   2. 캐릭터 한 명인 굿즈가 여러 명인 굿즈보다 먼저
- *      → 선호 단일 · 선호 여러 명 · 나머지 단일 · 나머지 여러 명
- *   3. 선호 우선순위(굿즈에 나온 캐릭터 중 가장 앞선 선호 순서)
- *   4. 캐릭터명 → 5. 카테고리 (앱 언어로 보이는 글자를 그 언어 규칙으로 비교)
+ *   1. 선호 우선순위(굿즈에 나온 캐릭터 중 가장 앞선 선호 순서)
+ *   2. 같은 선호 순위에서는 캐릭터 한 명인 굿즈가 여러 명인 굿즈보다 먼저
+ *   3. 캐릭터명 → 4. 카테고리 (앱 언어로 보이는 글자를 그 언어 규칙으로 비교)
  * 시리즈 날짜는 [WuwaSeriesDates](시리즈에만 있는 날짜).
  *
  * 비교할 때마다 번역하지 않도록 굿즈마다 키를 한 번만 만든 뒤 정렬한다(8000개도 수십 ms).
@@ -43,9 +41,8 @@ object GoodsSort {
 
     private val keyOrder = compareByDescending<Key<*>> { it.date }
         .thenBy { it.series }
-        .thenBy { it.favorite == Int.MAX_VALUE }
-        .thenBy { it.multi }
         .thenBy { it.favorite }
+        .thenBy { it.multi }
         .thenBy { it.chara }
         .thenBy { it.category }
 

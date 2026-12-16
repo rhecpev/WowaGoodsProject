@@ -6,7 +6,6 @@ import com.example.wowagoodsproject.i18n.DataTr
 
 import androidx.compose.ui.platform.LocalContext
 import android.widget.Toast
-import android.os.SystemClock
 import com.example.wowagoodsproject.component.BulkStatusButtons
 import com.example.wowagoodsproject.component.BulkSelectionSlot
 import com.example.wowagoodsproject.component.BulkSelection
@@ -28,6 +27,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -37,7 +37,6 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.SearchOff
-import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
@@ -52,7 +51,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.zIndex
-import com.example.wowagoodsproject.component.mergeFavoriteOrder
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.*
@@ -60,6 +58,7 @@ import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
@@ -72,6 +71,7 @@ import com.example.wowagoodsproject.component.ActiveFilter
 import com.example.wowagoodsproject.component.ActiveFilterChips
 import com.example.wowagoodsproject.component.CATEGORY_SET
 import com.example.wowagoodsproject.component.EmptyState
+import com.example.wowagoodsproject.component.softCardPart
 import com.example.wowagoodsproject.component.FanGoodsListContent
 import com.example.wowagoodsproject.component.FilterBar
 import com.example.wowagoodsproject.component.LineTab
@@ -111,9 +111,19 @@ fun CharacterScreen(
     onNavigateToFanSeries: (String) -> Unit = {},
     /** 있으면 캐릭터 목록 위 제목 줄에 뒤로 가기 화살표(홈에서 들어왔을 때) */
     onBack: (() -> Unit)? = null,
-    /** 뒤로 가기(기기 뒤로·제목 줄 화살표)로 캐릭터를 닫은 뒤. 홈에서 연 캐릭터면 홈으로 돌아간다 */
-    onCharaClosed: (() -> Unit)? = null
+    /**
+     * 뒤로 가기(기기 뒤로·제목 줄 화살표)로 캐릭터를 닫을 때. 받은 닫기 함수를 언제 부를지 정한다.
+     * 홈·마이페이지에서 연 캐릭터면 그 화면으로 옮긴 뒤에 닫아, 떠나는 동안 캐릭터 목록이 비치지 않게 한다.
+     */
+    onCharaBack: ((close: () -> Unit) -> Unit)? = null,
+    /** 목록 맨 위 선호 캐릭터 공식 수집률 카드(예전 홈 묶음)의 값 */
+    favoriteCollectionViewModel: com.example.wowagoodsproject.screen.home.HomeViewModel = viewModel()
 ) {
+    val allCharaCollection by favoriteCollectionViewModel.allCharas.collectAsState()
+    val favoriteColorOrder by favoriteCollectionViewModel.colorOrder.collectAsState()
+    val favoriteColorCharas by favoriteCollectionViewModel.charas.collectAsState()
+    // 막대 색: 마이페이지·홈 보유 굿즈 게이지와 같은 캐릭터 색
+    val favoriteColors by com.example.wowagoodsproject.component.rememberCharaColors(favoriteColorOrder, favoriteColorCharas)
     val charaList by viewModel.charaList.collectAsState()
     val selectedChara by viewModel.selectedChara.collectAsState()
     val officialGoods by viewModel.officialGoods.collectAsState()
@@ -122,8 +132,8 @@ fun CharacterScreen(
     val selectedTab by viewModel.selectedTab.collectAsState()
     val selectedGoods by detailViewModel.selectedGoods.collectAsState()
     val filterType by filterViewModel.filterType.collectAsState()
+    val wishOnly by filterViewModel.wishOnly.collectAsState()
     val isGridMode by listModeViewModel.isGridMode.collectAsState()
-    val showFavoriteOnly by viewModel.showFavoriteOnly.collectAsState()
     val charaGoodsCountMap by viewModel.charaGoodsCountMap.collectAsState()
     val selectedCategoryFilter by filterViewModel.selectedCategoryFilter.collectAsState()
     val selectedSeriesFilter by filterViewModel.selectedSeriesFilter.collectAsState()
@@ -133,77 +143,31 @@ fun CharacterScreen(
     var selectedSetGoods by remember { mutableStateOf<GoodsEntity?>(null) }
     var setDialogComponent by remember { mutableStateOf<GoodsEntity?>(null) }
 
-    // 선호만 보기에서도 검색어가 먹도록 두 조건을 함께 건다.
     val filteredCharaList = charaList
-        .filter { !showFavoriteOnly || it.charaIsFavorite }
         .filter { DataTr.matches(it.charaNm, DataTr.chara(it.charaNm), searchQuery) }
         .sortedBy { it.charaNm }
     // 선호 캐릭터는 사용자가 정한 우선순위대로, 나머지는 이름순.
     val favoriteCharas = filteredCharaList.filter { it.charaIsFavorite }
         .sortedWith(compareBy<CharaEntity> { it.charaFavoriteOrder }.thenBy { it.charaNm })
     val otherCharas = filteredCharaList.filterNot { it.charaIsFavorite }
-    val favoriteTotal = charaList.count { it.charaIsFavorite }
     // 전체 선호 순서(이름). 번호는 검색으로 일부만 보여도 이 전체 순서 기준이다.
     val allFavoriteNames = charaList.filter { it.charaIsFavorite }
         .sortedWith(compareBy<CharaEntity> { it.charaFavoriteOrder }.thenBy { it.charaNm })
         .map { it.charaNm }
 
-    // ── 선호 순서 끌어서 바꾸기 ──
-    // ≡ 손잡이는 바로, 줄의 나머지는 꾹 누른 뒤 끈다. 끄는 동안은 [dragPreview] 순서로 그리고, 놓으면 저장한다.
-    // 위치는 목록 화면(뷰포트) 좌표로 다룬다: [dragPointer] 손가락 위치, [dragGrab] 잡은 곳(줄 안 좌표).
     val charaGridState = rememberLazyGridState()
-    val dragScope = rememberCoroutineScope()
-    val haptic = LocalHapticFeedback.current
-    val edgePx = with(LocalDensity.current) { 56.dp.toPx() }
-    var dragPreview by remember { mutableStateOf<List<CharaEntity>?>(null) }
-    var dragName by remember { mutableStateOf<String?>(null) }
-    var dragPointer by remember { mutableStateOf(Offset.Zero) }
-    var dragGrab by remember { mutableStateOf(Offset.Zero) }
-    // 꾹 눌렀다 움직이지 않고 떼면 줄 누름(캐릭터 열기)까지 같이 들어오므로, 끌기가 끝난 직후의 누름은 무시한다.
-    var dragEndedAt by remember { mutableLongStateOf(0L) }
-    val latestFavorites by rememberUpdatedState(favoriteCharas)
-    // 저장한 순서가 DB 에서 돌아오면 미리보기를 걷는다(놓자마자 걷으면 잠깐 옛 순서로 튄다).
-    LaunchedEffect(favoriteCharas) { if (dragName == null) dragPreview = null }
-    val shownFavorites = dragPreview ?: favoriteCharas
-    val shownFullOrder = dragPreview?.let { mergeFavoriteOrder(allFavoriteNames, it.map { c -> c.charaNm }) } ?: allFavoriteNames
-
-    val startDrag: (CharaEntity, Offset) -> Unit = start@{ chara, local ->
-        val info = charaGridState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == chara.charaNm } ?: return@start
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        dragName = chara.charaNm
-        dragPreview = latestFavorites
-        dragGrab = local
-        dragPointer = Offset(info.offset.x + local.x, info.offset.y + local.y)
-    }
-    val moveDrag: (Offset) -> Unit = move@{ delta ->
-        val name = dragName ?: return@move
-        val order = dragPreview ?: return@move
-        dragPointer += delta
-        val target = charaGridState.layoutInfo.visibleItemsInfo.firstOrNull { info ->
-            val key = info.key as? String
-            key != null && key != name && order.any { it.charaNm == key } &&
-                dragPointer.y >= info.offset.y && dragPointer.y < info.offset.y + info.size.height
-        }?.key as? String
-        if (target != null) {
-            val from = order.indexOfFirst { it.charaNm == name }
-            val to = order.indexOfFirst { it.charaNm == target }
-            if (from >= 0 && to >= 0) dragPreview = order.toMutableList().apply { add(to, removeAt(from)) }
-        }
-        // 목록 위·아래 끝 근처로 끌면 그쪽으로 스크롤한다.
-        val viewport = charaGridState.layoutInfo.viewportSize.height
-        if (dragPointer.y < edgePx) dragScope.launch { charaGridState.scrollBy(-24f) }
-        else if (dragPointer.y > viewport - edgePx) dragScope.launch { charaGridState.scrollBy(24f) }
-    }
-    val endDrag: () -> Unit = {
-        val order = dragPreview
-        val changed = order != null && order.map { it.charaNm } != latestFavorites.map { it.charaNm }
-        if (changed) viewModel.reorderFavorites(order!!.map { it.charaNm }) else dragPreview = null
-        dragName = null
-        dragEndedAt = SystemClock.uptimeMillis()
+    var showFavoriteOrder by remember { mutableStateOf(false) }
+    if (showFavoriteOrder) {
+        FavoriteOrderDialog(
+            favorites = charaList.filter { it.charaIsFavorite }
+                .sortedWith(compareBy<CharaEntity> { it.charaFavoriteOrder }.thenBy { it.charaNm }),
+            onSave = { viewModel.reorderFavorites(it) },
+            onDismiss = { showFavoriteOrder = false }
+        )
     }
 
     val categoryList =
-        (filterViewModel.applyFilter(officialGoods, filterType).second + filterViewModel.applyFilter(fanGoods, filterType).second)
+        (filterViewModel.applyFilter(officialGoods, filterType, wishOnly).second + filterViewModel.applyFilter(fanGoods, filterType, wishOnly).second)
             .map { it.category }
             .distinct()
             .filter { it.isNotEmpty() && it != CATEGORY_SET }
@@ -211,29 +175,29 @@ fun CharacterScreen(
 
     // 시리즈 탭에 보여 줄 값. 보유 상태 필터를 건 목록에서 뽑는다.
     val seriesList = seriesOptions(
-        filterViewModel.applyFilter(officialGoods, filterType).second +
-                filterViewModel.applyFilter(fanGoods, filterType).second
+        filterViewModel.applyFilter(officialGoods, filterType, wishOnly).second +
+                filterViewModel.applyFilter(fanGoods, filterType, wishOnly).second
     )
     val filteredOfficialGoods = filterGoodsList(
-        list = filterViewModel.applyFilter(officialGoods, filterType).second,
+        list = filterViewModel.applyFilter(officialGoods, filterType, wishOnly).second,
         categoryFilter = selectedCategoryFilter,
         seriesFilter = selectedSeriesFilter
     )
 
     val AllFilteredOfficialGoods = filterGoodsList(
-        list = filterViewModel.applyFilter(officialGoods, filterType).first,
+        list = filterViewModel.applyFilter(officialGoods, filterType, wishOnly).first,
         categoryFilter = selectedCategoryFilter,
         seriesFilter = selectedSeriesFilter
     )
 
     val filteredFanGoods = filterFanGoodsList(
-        list = filterViewModel.applyFilter(fanGoods, filterType).second,
+        list = filterViewModel.applyFilter(fanGoods, filterType, wishOnly).second,
         categoryFilter = selectedCategoryFilter,
         seriesFilter = selectedSeriesFilter
     )
 
     val AllFilteredFanGoods = filterFanGoodsList(
-        list = filterViewModel.applyFilter(fanGoods, filterType).first,
+        list = filterViewModel.applyFilter(fanGoods, filterType, wishOnly).first,
         categoryFilter = selectedCategoryFilter,
         seriesFilter = selectedSeriesFilter
     )
@@ -261,8 +225,7 @@ fun CharacterScreen(
     }
 
     val backFromChara: () -> Unit = {
-        closeChara()
-        onCharaClosed?.invoke()
+        onCharaBack?.invoke(closeChara) ?: closeChara()
     }
     BackHandler(enabled = selectedChara != null) { backFromChara() }
     // 나중에 등록한 BackHandler 가 먼저 받으므로, 선택 중이면 뒤로가기는 선택만 끝낸다.
@@ -285,8 +248,8 @@ fun CharacterScreen(
             onSeriesSelect = { filterViewModel.setSeriesFilter(it) },
             showChara = false,
             // 이 캐릭터의 굿즈(보유 상태 필터 적용)에서만 대표 사진을 고른다.
-            scopeGoods = filterViewModel.applyFilter(officialGoods, filterType).second +
-                    filterViewModel.applyFilter(fanGoods, filterType).second
+            scopeGoods = filterViewModel.applyFilter(officialGoods, filterType, wishOnly).second +
+                    filterViewModel.applyFilter(fanGoods, filterType, wishOnly).second
         )
     }
 
@@ -401,40 +364,11 @@ fun CharacterScreen(
         if (chara == null) {
             TopBar(title = tr(R.string.tab_by_chara), onBack = onBack)
 
-            // 가로 화면에서는 이름 검색과 전체/선호 버튼을 왼쪽 세로 줄로 옮겨 목록이 쓸 높이를 넓힌다.
+            // 가로 화면에서는 이름 검색을 왼쪽 세로 줄로 옮겨 목록이 쓸 높이를 넓힌다.
             SidePanelLayout(
                 sidePanel = isLandscape,
                 panelWidth = CHARA_SEARCH_PANEL_WIDTH,
                 panel = {
-                    // 보유 상태 필터와 같은 박스 없는 선 탭
-                    val allChip: @Composable (Modifier) -> Unit = { modifier ->
-                        LineTab(
-                            label = tr(R.string.common_all),
-                            count = charaList.size,
-                            selected = !showFavoriteOnly,
-                            onClick = { if (showFavoriteOnly) viewModel.toggleFavoriteOnly() },
-                            vertical = isLandscape,
-                            modifier = modifier
-                        )
-                    }
-                    val favoriteChip: @Composable (Modifier) -> Unit = { modifier ->
-                        LineTab(
-                            label = tr(R.string.common_fav_short),
-                            count = favoriteTotal,
-                            selected = showFavoriteOnly,
-                            onClick = { if (!showFavoriteOnly) viewModel.toggleFavoriteOnly() },
-                            vertical = isLandscape,
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = if (showFavoriteOnly) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                    contentDescription = null,
-                                    tint = AppStyles.colorFavorite,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            },
-                            modifier = modifier
-                        )
-                    }
                     Column(
                         modifier = Modifier.padding(horizontal = if (isLandscape) 8.dp else 16.dp, vertical = 8.dp)
                     ) {
@@ -443,17 +377,6 @@ fun CharacterScreen(
                             onQueryChange = { searchQuery = it },
                             placeholder = if (isLandscape) tr(R.string.chara_name_search_short) else tr(R.string.filter_chara_search)
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        if (isLandscape) {
-                            allChip(Modifier.fillMaxWidth())
-                            favoriteChip(Modifier.fillMaxWidth())
-                        } else {
-                            Row {
-                                allChip(Modifier)
-                                favoriteChip(Modifier)
-                            }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        }
                     }
                 }
             ) {
@@ -462,11 +385,6 @@ fun CharacterScreen(
                         searchQuery.isNotEmpty() -> EmptyState(
                             icon = Icons.Default.SearchOff,
                             title = tr(R.string.search_no_results_query, searchQuery)
-                        )
-                        showFavoriteOnly -> EmptyState(
-                            icon = Icons.Default.FavoriteBorder,
-                            title = tr(R.string.review_no_favs),
-                            message = tr(R.string.chara_no_favs_card_msg)
                         )
                         else -> EmptyState(icon = Icons.Default.SearchOff, title = tr(R.string.chara_empty))
                     }
@@ -481,64 +399,37 @@ fun CharacterScreen(
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        if (showSections) sectionHeader(tr(R.string.common_favorite_chara), favoriteCharas.size)
-                        items(shownFavorites, key = { it.charaNm }) { item ->
-                            val count = charaGoodsCountMap[item.charaNm] ?: Pair(0, 0)
-                            val dragging = dragName == item.charaNm
-                            val canReorder = allFavoriteNames.size >= 2
-                            // 끄는 줄은 손가락을 따라 떠 있고(맨 위에 그림), 나머지 줄은 자리를 비켜 주며 움직인다.
-                            val itemModifier = if (dragging) {
-                                val info = charaGridState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == item.charaNm }
-                                Modifier
-                                    .zIndex(1f)
-                                    .graphicsLayer {
-                                        if (info != null) {
-                                            translationY = dragPointer.y - dragGrab.y - info.offset.y
-                                        }
-                                        shadowElevation = 8.dp.toPx()
-                                    }
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                            } else Modifier.animateItem()
-                            Box(
-                                modifier = itemModifier.then(
-                                    if (canReorder) Modifier.pointerInput(item.charaNm) {
-                                        detectDragGesturesAfterLongPress(
-                                            onDragStart = { startDrag(item, it) },
-                                            onDrag = { change, delta -> change.consume(); moveDrag(delta) },
-                                            onDragEnd = endDrag,
-                                            onDragCancel = endDrag
-                                        )
-                                    } else Modifier
-                                )
-                            ) {
-                                CharaCard(
-                                    chara = item,
-                                    gotten = count.first,
-                                    total = count.second,
-                                    onClick = {
-                                        if (SystemClock.uptimeMillis() - dragEndedAt > 400) viewModel.selectChara(item)
-                                    },
-                                    onToggleFavorite = { viewModel.toggleFavorite(item) },
-                                    // 선호가 둘 이상일 때만 ≡ 손잡이와 순서 번호를 둔다.
-                                    orderNumber = if (canReorder) shownFullOrder.indexOf(item.charaNm) + 1 else null,
-                                    handleModifier = Modifier.pointerInput(item.charaNm) {
-                                        detectDragGestures(
-                                            onDragStart = { local -> startDrag(item, Offset(local.x + 4.dp.toPx(), local.y + 10.dp.toPx())) },
-                                            onDrag = { change, delta -> change.consume(); moveDrag(delta) },
-                                            onDragEnd = endDrag,
-                                            onDragCancel = endDrag
-                                        )
-                                    }
-                                )
-                            }
+                        // 선호가 둘 이상이면 제목 옆 ⇄ 로 순서 바꾸기 창을 연다(그 외 구역이 없어도 제목을 단다).
+                        val canReorderFavorites = allFavoriteNames.size >= 2 && favoriteCharas.isNotEmpty()
+                        if (showSections || canReorderFavorites) sectionHeader(tr(R.string.common_favorite_chara), favoriteCharas.size) {
+                            if (canReorderFavorites) SwapArrowsButton(
+                                onClick = { showFavoriteOrder = true },
+                                contentDescription = tr(R.string.chara_reorder_open),
+                                size = 20.dp,
+                                modifier = Modifier.padding(start = 2.dp)
+                            )
                         }
-                        if (showSections) sectionHeader(tr(R.string.chara_other), otherCharas.size)
-                        items(otherCharas, key = { it.charaNm }) { item ->
-                            val count = charaGoodsCountMap[item.charaNm] ?: Pair(0, 0)
+                        // 순서는 제목 옆 ⇄ 창에서 바꾼다(목록에서 끌어 바꾸지 않는다). 둘 이상이면 순위 번호를 단다.
+                        itemsIndexed(favoriteCharas, key = { _, it -> it.charaNm }) { index, item ->
                             CharaCard(
                                 chara = item,
-                                gotten = count.first,
-                                total = count.second,
+                                stats = allCharaCollection[item.charaNm],
+                                color = favoriteColors[item.charaNm],
+                                first = index == 0,
+                                last = index == favoriteCharas.lastIndex,
+                                onClick = { viewModel.selectChara(item) },
+                                onToggleFavorite = { viewModel.toggleFavorite(item) },
+                                orderNumber = if (allFavoriteNames.size >= 2) allFavoriteNames.indexOf(item.charaNm) + 1 else null
+                            )
+                        }
+                        if (showSections) sectionHeader(tr(R.string.chara_other), otherCharas.size)
+                        itemsIndexed(otherCharas, key = { _, it -> it.charaNm }) { index, item ->
+                            CharaCard(
+                                chara = item,
+                                stats = allCharaCollection[item.charaNm],
+                                color = favoriteColors[item.charaNm],
+                                first = index == 0,
+                                last = index == otherCharas.lastIndex,
                                 onClick = { viewModel.selectChara(item) },
                                 onToggleFavorite = { viewModel.toggleFavorite(item) }
                             )
@@ -618,6 +509,8 @@ fun CharacterScreen(
                     FilterBar(
                         filterType = filterType,
                         onFilterChange = { filterViewModel.setFilter(it) },
+                        wishOnly = wishOnly,
+                        onWishOnlyChange = filterViewModel::setWishOnly,
                         goodsList = if (selectedTab == 0) AllFilteredOfficialGoods else AllFilteredFanGoods,
                         selectionMode = selection.mode,
                         onToggleSelection = { selection.toggleMode() },
@@ -642,7 +535,7 @@ fun CharacterScreen(
                             0 -> {
                                 GoodsListContent(
                                     goods = filteredOfficialGoods,
-                                    scrollResetKey = filterType,
+                                    scrollResetKey = filterType to wishOnly,
                                     // 시험: 시리즈별로 묶어 머리말 아래 들여 써서 보여 준다
                                     groupBySeries = true,
                                     isGridMode = isGridMode,
@@ -659,7 +552,7 @@ fun CharacterScreen(
                                 FanGoodsListContent(
                                     goods = filteredFanGoods,
                                     groupBySeries = true,
-                                    scrollResetKey = filterType,
+                                    scrollResetKey = filterType to wishOnly,
                                     isGridMode = isGridMode,
                                     gridColumns = gridColumns,
                                     onGoodsClick = {
@@ -680,157 +573,89 @@ fun CharacterScreen(
 /** 가로 화면에서 이름 검색창과 전체/선호 버튼을 세우는 줄의 폭 */
 private val CHARA_SEARCH_PANEL_WIDTH = 176.dp
 
-private fun LazyGridScope.sectionHeader(title: String, count: Int) {
+private fun LazyGridScope.sectionHeader(title: String, count: Int, afterCount: @Composable RowScope.() -> Unit = {}) {
     item(key = "__header_$title", span = { GridItemSpan(maxLineSpan) }) {
-        Row(
-            modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = "$count",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
-    }
-}
-
-/** 선호 캐릭터 줄 맨 왼쪽의 끌기 손잡이(≡)와 순서 번호. 손잡이를 잡고 끌면 바로 옮겨진다. */
-@Composable
-private fun ReorderHandle(orderNumber: Int, charaNm: String, modifier: Modifier) {
-    Row(
-        modifier = modifier
-            .height(48.dp)
-            .semantics { contentDescription = tr(R.string.chara_reorder_desc, DataTr.chara(charaNm), orderNumber) },
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = Icons.Default.DragHandle,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(22.dp)
+        // 홈 묶음 머리말과 같은 모양(강조 막대 + 굵은 제목 + 개수)
+        com.example.wowagoodsproject.component.SectionHeader(
+            title = title,
+            count = count,
+            modifier = Modifier.padding(start = 4.dp, top = 16.dp, bottom = 8.dp),
+            afterCount = afterCount
         )
-        // 1·2·3등은 숫자 위에 금·은·동 왕관
-        com.example.wowagoodsproject.component.RankNumber(rank = orderNumber)
     }
 }
 
 /**
- * 캐릭터 목록의 한 줄.
- * 왼쪽: (선호면 ≡ 손잡이 + 순서 번호) + 캐릭터 사진 + 이름. 오른쪽: 보유율 게이지 + 보유/전체 개수와 퍼센트, 맨 끝에 선호 하트.
+ * 캐릭터 목록의 한 줄(선호 캐릭터 수집 현황과 같은 모양).
+ * (선호면 ≡ 손잡이 + 순서 번호) + 사진 | 이름 · 선호 하트, 막대, 점선, 보유 · 구매예정 · 미보유 · 수집제외 수 | %
  */
 @Composable
 private fun CharaCard(
     chara: CharaEntity,
-    gotten: Int,
-    total: Int,
+    /** 공식 수집 현황. 아직 못 받았으면 0 */
+    stats: com.example.wowagoodsproject.screen.home.HomeChara?,
+    /** 막대 색(선호 캐릭터 색). 없으면 기본 색 */
+    color: androidx.compose.ui.graphics.Color?,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit,
-    /** 선호 캐릭터 순서 번호(1부터). 있으면 사진 왼쪽에 ≡ 손잡이와 번호를 둔다. */
+    /** 선호 캐릭터 순서 번호(1부터). 있으면 사진 왼쪽에 번호를 둔다(1·2·3등은 왕관). */
     orderNumber: Int? = null,
-    /** ≡ 손잡이에 붙일 끌기 동작 */
-    handleModifier: Modifier = Modifier
+    /** 묶음 카드의 첫 줄 · 마지막 줄(둥근 모서리를 닫고, 마지막 줄은 점선을 생략) */
+    first: Boolean = false,
+    last: Boolean = false
 ) {
-    val progress = if (total > 0) gotten.toFloat() / total else 0f
-    val isComplete = total > 0 && gotten == total
-
-    // 박스 없이 줄만 두고, 줄 사이는 아래쪽 얇은 구분선으로 나눈다.
-    Column {
+    val item = stats ?: com.example.wowagoodsproject.screen.home.HomeChara(chara, gotten = 0, pending = 0, notGotten = 0)
+    // 같은 묶음의 줄들을 한 장의 둥근 카드로 잇는다(홈 선호 캐릭터 카드와 같은 바탕)
+    Column(modifier = Modifier.softCardPart(top = first, bottom = last).padding(horizontal = 8.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
                 .clickable(onClick = onClick)
-                .padding(start = 4.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                .padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // 왼쪽 섹션: (순서 화살표) + 사진 + 이름
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (orderNumber != null) {
-                    ReorderHandle(orderNumber = orderNumber, charaNm = chara.charaNm, modifier = handleModifier)
-                    Spacer(modifier = Modifier.width(6.dp))
+            if (orderNumber != null) {
+                com.example.wowagoodsproject.component.RankNumber(rank = orderNumber)
+                Spacer(modifier = Modifier.width(6.dp))
+            }
+            Image(
+                painter = rememberAsyncImagePainter(model = chara.charaUrl.ifEmpty { null }),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentScale = ContentScale.Crop
+            )
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = DataTr.chara(chara.charaNm),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(onClick = onToggleFavorite, modifier = Modifier.size(28.dp)) {
+                        Icon(
+                            imageVector = if (chara.charaIsFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            contentDescription = if (chara.charaIsFavorite) tr(R.string.chara_unfav) else tr(R.string.chara_fav),
+                            tint = if (chara.charaIsFavorite) AppStyles.colorFavorite
+                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
-                Image(
-                    painter = rememberAsyncImagePainter(model = chara.charaUrl.ifEmpty { null }),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(44.dp) // 폭 384dp 휴대폰에서도 이름이 잘리지 않게 사진·게이지·하트를 조금씩 줄였다
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentScale = ContentScale.Crop
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = DataTr.chara(chara.charaNm),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
+                Spacer(modifier = Modifier.height(4.dp))
+                com.example.wowagoodsproject.screen.home.CharaCollectStats(item, color, Modifier.fillMaxWidth())
             }
             Spacer(modifier = Modifier.width(8.dp))
-            // 오른쪽 섹션: 게이지 + 개수/퍼센트. 퍼센트는 버림이라 다 모았을 때만 100%가 된다.
-            Column(modifier = Modifier.width(112.dp)) {
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(CircleShape),
-                    color = if (isComplete) AppStyles.colorGotten else MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                    strokeCap = StrokeCap.Round,
-                    gapSize = 0.dp,
-                    drawStopIndicator = {}
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "$gotten / $total",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (isComplete) AppStyles.colorGotten else MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
-                    )
-                    Text(
-                        text = "${(progress * 100).toInt()}%",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isComplete) AppStyles.colorGotten else MaterialTheme.colorScheme.primary,
-                        maxLines = 1
-                    )
-                }
-            }
-            // 선호 하트는 줄 맨 오른쪽 끝, 퍼센트 옆에 둔다.
-            Spacer(modifier = Modifier.width(4.dp))
-            IconButton(
-                onClick = onToggleFavorite,
-                modifier = Modifier.size(36.dp)
-            ) {
-                Icon(
-                    imageVector = if (chara.charaIsFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                    contentDescription = if (chara.charaIsFavorite) tr(R.string.chara_unfav) else tr(R.string.chara_fav),
-                    tint = if (chara.charaIsFavorite) AppStyles.colorFavorite
-                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            com.example.wowagoodsproject.screen.home.CountPercent(item)
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        // 캐릭터 줄 사이 점선(홈·마이페이지 수집 현황과 같다)
+        if (!last) com.example.wowagoodsproject.screen.home.DottedDivider()
     }
 }

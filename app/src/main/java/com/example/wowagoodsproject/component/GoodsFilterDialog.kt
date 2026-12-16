@@ -27,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
@@ -231,7 +230,7 @@ fun FilterDialogFrame(
         onDismiss = onDismiss,
         sheetState = sheetState,
         dragHandle = if (typing) null else ({ BottomSheetDefaults.DragHandle() }),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        containerColor = MaterialTheme.colorScheme.background
     ) {
       CompositionLocalProvider(LocalTranslateChara provides translateChara) {
         Column(
@@ -247,12 +246,12 @@ fun FilterDialogFrame(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = tr(R.string.common_close))
+                        Icon(Icons.Default.Close, tint = MaterialTheme.colorScheme.primary, contentDescription = tr(R.string.common_close))
                     }
                 }
                 Spacer(modifier = Modifier.height(4.dp))
@@ -263,7 +262,7 @@ fun FilterDialogFrame(
             if (onClear != null && !typing) {
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedButton(
-                    onClick = onClear,
+                    onClick = onClear, shape = ButtonShape,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(tr(R.string.filter_clear)) }
             }
@@ -437,9 +436,7 @@ private fun SeriesChoiceGrid(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
-                    )
+                    .softCard(CardRadius.item, selected = isSelected)
                     .clickable { onSelect(name) }
                     .padding(6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -449,11 +446,8 @@ private fun SeriesChoiceGrid(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
+                        .clip(ButtonShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .then(
-                            if (isSelected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary)
-                            else Modifier
-                        )
                 ) {
                     Image(
                         painter = rememberAsyncImagePainter(
@@ -571,20 +565,18 @@ fun CategoryChoiceGrid(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .softCard(CardRadius.item, selected = isSelected)
                     .clickable { onSelect(cat) }
                     .padding(4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // 박스 없는 기준에 맞춰 사진 칸은 각지게, 선택되면 강조색 테두리 + 체크.
+
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
+                        .clip(ButtonShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .then(
-                            if (isSelected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary)
-                            else Modifier
-                        )
                 ) {
                     Image(
                         painter = rememberAsyncImagePainter(model = covers[cat]?.let { goodsImageModel(it) }),
@@ -645,17 +637,14 @@ fun CategoryChoiceList(
     }
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         items(categories, key = { it }) { cat ->
             val isSelected = cat == selected
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(
-                        if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
-                    )
+                    .softCard(CardRadius.item, selected = isSelected)
                     .clickable { onSelect(cat) }
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically

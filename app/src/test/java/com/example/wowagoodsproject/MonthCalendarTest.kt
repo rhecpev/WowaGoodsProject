@@ -2,6 +2,7 @@ package com.example.wowagoodsproject
 
 import com.example.wowagoodsproject.component.CalendarMonth
 import com.example.wowagoodsproject.db.fan.FanGoodsEntity
+import com.example.wowagoodsproject.db.official.GoodsEntity
 import com.example.wowagoodsproject.screen.mypage.PendingEventKind
 import com.example.wowagoodsproject.screen.mypage.pendingEventsByDate
 import org.junit.Assert.assertEquals
@@ -11,6 +12,24 @@ import java.util.Calendar
 
 /** 3.5 달력(MonthCalendar · PendingCalendar)의 날짜 계산과 일정 묶기 */
 class MonthCalendarTest {
+
+    @Test
+    fun additionalPurchaseShowsOrderQuantityInsteadOfOwnedQuantity() {
+        val goods = GoodsEntity(
+            goodsStatus = "GOTTEN",
+            goodsQuantity = 3,
+            goodsExtraQuantity = 1,
+            goodsPurchaseDate = "2026-12-01",
+            goodsShippingDate = "2026-12-10",
+            goodsReceiveDate = "2026-12-20"
+        )
+        val events = pendingEventsByDate(listOf(goods)).values.flatten()
+        assertEquals(listOf(" ×1", " ×1", " ×1"), events.map { it.quantitySuffix })
+
+        val normalOrder = goods.copy(goodsStatus = "PENDING", goodsQuantity = 2, goodsExtraQuantity = 0)
+        val normalEvents = pendingEventsByDate(listOf(normalOrder)).values.flatten()
+        assertEquals(listOf(" ×2", " ×2", " ×2"), normalEvents.map { it.quantitySuffix })
+    }
 
     @Test
     fun monthArithmeticCrossesYears() {

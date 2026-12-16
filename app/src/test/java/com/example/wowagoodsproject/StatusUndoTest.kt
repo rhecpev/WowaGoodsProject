@@ -9,6 +9,9 @@ import com.example.wowagoodsproject.component.charaCollection
 import com.example.wowagoodsproject.component.undoableStatusChange
 import com.example.wowagoodsproject.db.betray.BetrayGoodsEntity
 import com.example.wowagoodsproject.db.betray.toggleGotten
+import com.example.wowagoodsproject.db.betray.setWish
+import com.example.wowagoodsproject.db.fan.toggleGotten
+import com.example.wowagoodsproject.db.fan.setWish
 import com.example.wowagoodsproject.db.fan.FanGoodsEntity
 import com.example.wowagoodsproject.db.fan.applyStatus
 import com.example.wowagoodsproject.db.official.GoodsEntity
@@ -32,7 +35,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * 3.6 위시 표시·수집 안 함 상태와 '되돌리기' 스낵바를 실제 DB 로 돌려 본다.
+ * 3.6 위시 표시·수집제외 상태와 '되돌리기' 스낵바를 실제 DB 로 돌려 본다.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -117,6 +120,28 @@ class StatusUndoTest {
     }
 
     @Test
+    fun 비공식과_배신도_보유로_되돌리면_위시가_꺼진다() = runBlocking {
+        val fanId = fanDao.getAll().single().fanGoodsId
+        fanDao.toggleGotten(fanId)
+        fanDao.toggleGotten(fanId)
+        fanDao.setWish(fanId, true)
+        assertEquals(true, fanDao.getById(fanId)!!.isWish)
+        StatusUndo.undoNow(StatusUndo.current.value!!)
+        assertEquals(GoodsStatus.GOTTEN, fanDao.getById(fanId)!!.status)
+        assertEquals(false, fanDao.getById(fanId)!!.isWish)
+
+        val betray = App.betrayDatabase.betrayDao()
+        val id = betray.insertGoods(BetrayGoodsEntity(genreId = 1)).toInt()
+        betray.toggleGotten(id)
+        betray.toggleGotten(id)
+        betray.setWish(id, true)
+        assertEquals(true, betray.goodsById(id)!!.isWish)
+        StatusUndo.undoNow(StatusUndo.current.value!!)
+        assertEquals(GoodsStatus.GOTTEN, betray.goodsById(id)!!.status)
+        assertEquals(false, betray.goodsById(id)!!.isWish)
+    }
+
+    @Test
     fun 배신_굿즈도_되돌린다() = runBlocking {
         val betray = App.betrayDatabase.betrayDao()
         val id = betray.insertGoods(BetrayGoodsEntity(genreId = 1, goodsChara = "X")).toInt()
@@ -130,9 +155,9 @@ class StatusUndoTest {
     fun 수집_안_함은_수집률_분모에서_빠진다() = runBlocking {
         writeGoodsStatus(g(2), GoodsStatus.GOTTEN)
         dao.setExcluded(g(4).goodsUid, true)
-        // 캐릭터 A: 배지(보유) + 인형(수집 안 함) → 1 / 1
+        // 캐릭터 A: 배지(보유) + 인형(수집제외) → 1 / 1
         assertEquals(1 to 1, charaCollection(dao.getAll())["A"])
-        // 위시를 켜면 수집 안 함은 꺼진다
+        // 위시를 켜면 수집제외는 꺼진다
         dao.setWish(g(4).goodsUid, true)
         assertEquals(false, g(4).goodsIsExcluded)
         // 위시를 켠 미보유는 미보유로 센다 → 1 / 2
@@ -144,7 +169,7 @@ class StatusUndoTest {
         dao.setExcluded(g(3).goodsUid, true)
         writeGoodsStatus(g(2), GoodsStatus.GOTTEN)
         assertEquals("GOTTEN", g(1).goodsStatus)
-        // 수집 안 함을 끄면 그 구성품이 다시 세져 세트는 미보유로 돌아간다
+        // 수집제외를 끄면 그 구성품이 다시 세져 세트는 미보유로 돌아간다
         dao.setExcluded(g(3).goodsUid, false)
         assertEquals("NOT_GOTTEN", g(1).goodsStatus)
     }
@@ -164,23 +189,25 @@ class StatusUndoTest {
     }
 
     @Test
-    fun 세트에_켠_위시는_구성품을_다_모아_보유가_돼도_남는다() = runBlocking {
+    fun 세트_보유시_위시를_끄고_되돌리면_복구한다() = runBlocking {
         dao.setWish(g(1).goodsUid, true)
         writeGoodsStatus(g(2), GoodsStatus.GOTTEN)
         assertEquals("NOT_GOTTEN", g(1).goodsStatus)
         writeGoodsStatus(g(3), GoodsStatus.GOTTEN)
         assertEquals("GOTTEN", g(1).goodsStatus)
+        assertEquals(false, g(1).goodsIsWish)
+        StatusUndo.undoNow(StatusUndo.current.value!!)
         assertEquals(true, g(1).goodsIsWish)
     }
 
     @Test
-    fun 위시를_켜고_꺼도_상태와_수량은_그대로고_스낵바도_없다() = runBlocking {
+    fun 보유는_위시를_거부하고_수량과_스낵바는_그대로다() = runBlocking {
         val id = g(4).goodsUid
         dao.setStatus(id, GoodsStatus.GOTTEN)
         dao.setQuantity(id, 4)
         StatusUndo.current.value?.let { StatusUndo.expire(it) }
         dao.setWish(id, true)
-        assertEquals(listOf("GOTTEN", "4", "true"), g(4).let { listOf(it.goodsStatus, "${it.goodsQuantity}", "${it.goodsIsWish}") })
+        assertEquals(listOf("GOTTEN", "4", "false"), g(4).let { listOf(it.goodsStatus, "${it.goodsQuantity}", "${it.goodsIsWish}") })
         assertNull(StatusUndo.current.value)
         dao.setWish(id, false)
         assertEquals(false, g(4).goodsIsWish)

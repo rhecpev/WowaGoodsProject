@@ -1,5 +1,5 @@
 # ===== 웹 소식·변경된 굿즈·레이아웃·앱 틀 =====
-web_news_meta | 선호 캐릭터의 신규 굿즈와, 보유·구매예정 굿즈의 변경 사항이 쌓입니다. | New goods for favorite characters and changes to owned/planned goods collect here. | お気に入りキャラの新着グッズや、所持・購入予定グッズの変更がたまります。 | 收藏角色的新周边和已拥有/待购周边的变更会汇集在这里。
+web_news_meta | 선호 캐릭터의 신규 굿즈와, 보유·보유예정 굿즈의 변경 사항이 쌓입니다. | New goods for favorite characters and changes to owned/planned goods collect here. | お気に入りキャラの新着グッズや、所持・購入予定グッズの変更がたまります。 | 收藏角色的新周边和已拥有/待购周边的变更会汇集在这里。
 web_news_count | <b>%1$d</b>개 소식 | <b>%1$d</b> news | <b>%1$d</b>件のお知らせ | <b>%1$d</b>条资讯
 web_patch_meta | 굿즈 데이터가 바뀔 때마다 무엇이 추가·변경·삭제됐는지 기록합니다. | Records what was added, changed or removed whenever goods data changes. | グッズデータが変わるたびに、何が追加・変更・削除されたかを記録します。 | 每次周边数据变化时，记录新增、变更或删除的内容。
 web_patch_clear_q | 업데이트 이력 %1$d개를 모두 지울까요? 지운 이력은 되돌릴 수 없어요. 굿즈 데이터는 그대로예요. | Delete all %1$d update records? This can't be undone. Goods data stays. | アップデート履歴%1$d件をすべて削除しますか？削除した履歴は戻せません。グッズデータはそのままです。 | 要删除全部%1$d条更新记录吗？删除后无法恢复，周边数据保持不变。

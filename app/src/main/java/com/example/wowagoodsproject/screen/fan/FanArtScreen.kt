@@ -60,6 +60,7 @@ import com.example.wowagoodsproject.navigation.TopBarAction
 
 @Composable
 fun FanArtScreen(
+    onBack: (() -> Unit)? = null,
     /** 굿즈 등록 화면을 연다. 넘기는 값은 미리 채울 시리즈(없으면 "") */
     onNavigateToAdd: (String) -> Unit,
     widthSizeClass: WindowWidthSizeClass,
@@ -67,12 +68,15 @@ fun FanArtScreen(
     listModeViewModel: ListModeViewModel = viewModel(),
     detailViewModel: GoodsDetailViewModel = viewModel(),
     filterViewModel: FilterViewModel = viewModel(),
-    onNavigateToSeries: (String) -> Unit = {}
+    onNavigateToSeries: (String) -> Unit = {},
+    /** 뒤로 가기로 연 시리즈를 닫을 때. 다른 화면에서 시리즈로 바로 들어왔으면 비공식 화면 자체를 나간다. */
+    onSeriesBack: ((close: () -> Unit) -> Unit)? = null
 ) {
     val goodsList by viewModel.goodsList.collectAsState()
     val isGridMode by listModeViewModel.isGridMode.collectAsState()
     val selectedGoods by detailViewModel.selectedGoods.collectAsState()
     val filterType by filterViewModel.filterType.collectAsState()
+    val wishOnly by filterViewModel.wishOnly.collectAsState()
     var showGoodsFilterDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val selection = rememberGoodsSelection()
@@ -111,24 +115,26 @@ fun FanArtScreen(
             else -> goodsList.filter { it.fanGoodsSeries.trim().ifEmpty { NO_FAN_SERIES }.equals(open, ignoreCase = true) }
         }
     }
-    BackHandler(enabled = openSeries != null && !selection.mode) {
+    val closeOpenSeries: () -> Unit = {
         viewModel.setOpenSeries(null)
         filterViewModel.clearGoodsFilter()
     }
+    val backFromSeries: () -> Unit = { onSeriesBack?.invoke(closeOpenSeries) ?: closeOpenSeries() }
+    BackHandler(enabled = openSeries != null && !selection.mode) { backFromSeries() }
 
     val selectedGoodsCharaFilter by filterViewModel.selectedCharaFilter.collectAsState()
     val selectedGoodsCategoryFilter by filterViewModel.selectedCategoryFilter.collectAsState()
     val selectedGoodsSeriesFilter by filterViewModel.selectedSeriesFilter.collectAsState()
 
     val filteredList = filterFanGoodsList(
-        list = filterViewModel.applyFilter(scopedGoods, filterType).second,
+        list = filterViewModel.applyFilter(scopedGoods, filterType, wishOnly).second,
         charaFilter = selectedGoodsCharaFilter,
         categoryFilter = selectedGoodsCategoryFilter,
         seriesFilter = selectedGoodsSeriesFilter
     )
 
     val AllFilteredList = filterFanGoodsList(
-        list = filterViewModel.applyFilter(scopedGoods, filterType).first,
+        list = filterViewModel.applyFilter(scopedGoods, filterType, wishOnly).first,
         charaFilter = selectedGoodsCharaFilter,
         categoryFilter = selectedGoodsCategoryFilter,
         seriesFilter = selectedGoodsSeriesFilter
@@ -266,6 +272,7 @@ fun FanArtScreen(
         val inGoods = remember(goodsList) { goodsList.flatMap { it.chara.split(",").map { c -> c.trim() } }.filter { it.isNotEmpty() }.toSet() }
         SeriesListPage(
             title = tr(R.string.common_unofficial),
+            onBack = onBack,
             cards = seriesCardList,
             charaChoices = allCharasForSeries.filter { it.charaNm in inGoods }
                 .sortedWith(compareByDescending<com.example.wowagoodsproject.db.character.CharaEntity> { it.charaIsFavorite }.thenBy { it.charaNm }),
@@ -284,7 +291,7 @@ fun FanArtScreen(
             TopBar(
                 title = openSeries.orEmpty(),
                 subtitle = tr(R.string.common_unofficial),
-                onBack = { viewModel.setOpenSeries(null); filterViewModel.clearGoodsFilter() },
+                onBack = backFromSeries,
                 actions = {
                     TopBarAction(
                         icon = Icons.Default.FilterList,
@@ -333,6 +340,8 @@ fun FanArtScreen(
                     FilterBar(
                         filterType = filterType,
                         onFilterChange = { filterViewModel.setFilter(it) },
+                        wishOnly = wishOnly,
+                        onWishOnlyChange = filterViewModel::setWishOnly,
                         goodsList = AllFilteredList,
                         selectionMode = selection.mode,
                         onToggleSelection = { selection.toggleMode() },
@@ -349,7 +358,7 @@ fun FanArtScreen(
 
                     FanGoodsListContent(
                         goods = filteredList,
-                        scrollResetKey = filterType,
+                        scrollResetKey = filterType to wishOnly,
                         isGridMode = isGridMode,
                         gridColumns = gridColumns,
                         onGoodsClick = {

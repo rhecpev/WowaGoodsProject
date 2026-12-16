@@ -14,7 +14,7 @@ language_switch_applying_count | 번역 넣는 중 %1$d / %2$d | Applying transl
 language_switch_failed | 번역을 받지 못했어요. 다음 데이터 업데이트 때 다시 받아요. | Couldn't download translations. They'll be retried on the next data update. | 翻訳を取得できませんでした。次のデータ更新で再取得します。 | 无法下载翻译，将在下次数据更新时重试。
 common_filter | 필터 | Filter | フィルター | 筛选
 common_toggle_view | 보기 방식 전환 | Switch view | 表示切替 | 切换视图
-common_news | 소식 | News | お知らせ | 资讯
+common_news | 알림 | Notifications | 通知 | 通知
 common_count | %1$d개 | %1$d | %1$d個 | %1$d个
 common_goods | 굿즈 | Goods | グッズ | 周边
 common_official | 공식 | Official | 公式 | 官方
@@ -23,7 +23,7 @@ common_official_n | 공식 (%1$d) | Official (%1$d) | 公式 (%1$d) | 官方 (%1
 common_fan_n | 비공식 (%1$d) | Unofficial (%1$d) | 非公式 (%1$d) | 非官方 (%1$d)
 common_update | 업데이트 | Update | アップデート | 更新
 common_owned_goods | 보유 굿즈 | Owned goods | 所持グッズ | 已拥有周边
-common_pending_goods | 구매예정 굿즈 | Planned goods | 購入予定グッズ | 待购周边
+common_pending_goods | 보유예정 굿즈 | Planned goods | 購入予定グッズ | 待购周边
 common_wish_goods | 위시 굿즈 | Wishlist | ほしいグッズ | 想要的周边
 common_changed_goods | 변경된 굿즈 | Changed goods | 変更されたグッズ | 变更的周边
 common_betray_goods | 배신 굿즈 | Other fandom goods | ほかのジャンルのグッズ | 其他圈子的周边
@@ -48,10 +48,10 @@ common_photo | 사진 | Photo | 写真 | 照片
 common_name | 이름 | Name | 名前 | 名称
 common_set | 세트 | Set | セット | 套装
 common_status_gotten | 보유 | Owned | 所持 | 已拥有
-common_status_pending | 구매예정 | Planned | 購入予定 | 待购
+common_status_pending | 보유예정 | Planned | 購入予定 | 待购
 common_status_none | 미보유 | Not owned | 未所持 | 未拥有
 common_status_wish | 위시 | Wish | ほしい | 想要
-common_status_excluded | 수집 안 함 | Not collecting | 収集しない | 不收集
+common_status_excluded | 수집제외 | Not collecting | 収集しない | 不收集
 common_preparing | 준비 중... | Preparing... | 準備中... | 准备中...
 common_data_updating | 데이터 업데이트 중 | Updating data | データ更新中 | 正在更新数据
 common_first_data_failed | 데이터를 받지 못했습니다. 마이페이지에서 수동 업데이트를 눌러 주세요 | Couldn\'t download data. Tap Manual update in My Page. | データを取得できませんでした。マイページの手動アップデートを押してください | 未能获取数据，请在我的页面点击手动更新
@@ -75,12 +75,14 @@ mypage_up_to_date | 최신 상태 | Up to date | 最新 | 已是最新
 mypage_storage | 용량 정리 | Free up space | 容量の整理 | 清理空间
 mypage_storage_badge | 최대 %1$s 정리 가능 | Up to %1$s | 最大%1$sを整理可能 | 最多可清理%1$s
 mypage_version | 현재 버전 v%1$s | Current version v%1$s | 現在のバージョン v%1$s | 当前版本 v%1$s
+mypage_version_short | 현재 버전 | Version | 現在のバージョン | 当前版本
 mypage_version_checking | 최신 버전 확인 중... | Checking for updates... | 最新バージョンを確認中... | 正在检查新版本...
 mypage_version_new | 새 버전 v%1$s 이 나왔습니다 | New version v%1$s is available | 新バージョン v%1$s が公開されました | 新版本 v%1$s 已发布
 mypage_version_play | Play 스토어에서 업데이트돼요 | Updates come from the Play Store | Play ストアでアップデートされます | 通过 Play 商店更新
 mypage_version_new_play | 새 버전이 나왔어요. 눌러서 업데이트해 주세요 | A new version is available. Tap to update | 新しいバージョンが出ました。タップしてアップデートしてください | 新版本已发布，点击更新
 mypage_guide | 사용 가이드 | User guide | 使い方ガイド | 使用指南
 mypage_report | 오류·굿즈 제보 | Report a bug or goods | 不具合・グッズの報告 | 反馈错误或周边
+mypage_report_short | 제보 | Report | 報告 | 反馈
 mypage_report_desc | 앱 오류나 빠진·틀린 굿즈를 알려 주세요 | Tell us about bugs or missing or wrong goods | アプリの不具合や抜け・誤りのあるグッズを教えてください | 告诉我们应用错误或缺失、有误的周边
 mypage_report_mail | 사진과 함께 메일로 제보 | Report by email with photos | 写真付きでメールで報告 | 附照片通过邮件反馈
 mypage_report_mail_desc | 메일 앱이 열려요. 사진을 붙여 보내 주세요 | Opens your mail app. Attach photos and send | メールアプリが開きます。写真を添付して送ってください | 将打开邮件应用，请附上照片后发送
@@ -98,7 +100,7 @@ cal_event_receive | 수령 예정 | Arriving | 受取予定 | 预计收货
 cal_event_receive_overdue | 수령일 지남 | Past arrival date | 受取予定日超過 | 已过收货日
 cal_no_events | 이날은 구매·배송·수령 일정이 없어요 | No purchases, shipments or arrivals on this day | この日は購入・発送・受取の予定はありません | 这一天没有购买、发货或收货安排
 guide_prompt_title | 처음 오셨네요! | Welcome! | ようこそ! | 欢迎!
-guide_prompt_body | 화면 구성, 굿즈 정리, 구매예정·알림, 백업 방법을 사용 가이드에 모아 두었어요. 지금 볼까요?\n\n나중에 마이페이지 → 앱 정보 → 사용 가이드에서도 볼 수 있어요. | The user guide covers the screens, organizing goods, planned goods and reminders, and backups. Take a look now?\n\nYou can also open it later from My Page → App info → User guide. | 画面の見方、グッズの整理、購入予定と通知、バックアップの方法を使い方ガイドにまとめました。今見ますか?\n\nあとからマイページ → アプリ情報 → 使い方ガイドでも見られます。 | 使用指南介绍了界面、整理周边、待购与提醒以及备份方法。现在看看吗?\n\n之后也可以在 我的 → 应用信息 → 使用指南 中查看。
+guide_prompt_body | 화면 구성, 굿즈 정리, 보유예정·알림, 백업 방법을 사용 가이드에 모아 두었어요. 지금 볼까요?\n\n나중에 마이페이지 → 앱 정보 → 사용 가이드에서도 볼 수 있어요. | The user guide covers the screens, organizing goods, planned goods and reminders, and backups. Take a look now?\n\nYou can also open it later from My Page → App info → User guide. | 画面の見方、グッズの整理、購入予定と通知、バックアップの方法を使い方ガイドにまとめました。今見ますか?\n\nあとからマイページ → アプリ情報 → 使い方ガイドでも見られます。 | 使用指南介绍了界面、整理周边、待购与提醒以及备份方法。现在看看吗?\n\n之后也可以在 我的 → 应用信息 → 使用指南 中查看。
 guide_prompt_open | 가이드 보기 | Open guide | ガイドを見る | 查看指南
 guide_cannot_open | 브라우저를 열 수 없어요 | Couldn't open a browser | ブラウザを開けません | 无法打开浏览器
 mypage_version_latest | 최신 버전입니다 | You\'re on the latest version | 最新バージョンです | 已是最新版本

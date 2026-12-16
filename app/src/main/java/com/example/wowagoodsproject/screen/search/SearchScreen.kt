@@ -1,5 +1,7 @@
 package com.example.wowagoodsproject.screen.search
 
+import com.example.wowagoodsproject.component.softCard
+
 import com.example.wowagoodsproject.component.displayStatus
 import com.example.wowagoodsproject.component.seriesGroupedItems
 import com.example.wowagoodsproject.i18n.tr
@@ -91,6 +93,7 @@ fun SearchScreen(
     val charaFilter by viewModel.charaFilter.collectAsState()
     val categoryFilter by viewModel.categoryFilter.collectAsState()
     val statusFilter by viewModel.statusFilter.collectAsState()
+    val wishOnly by viewModel.wishOnly.collectAsState()
     val allCharaList by viewModel.allCharaList.collectAsState()
     val officialGoods by viewModel.officialGoods.collectAsState()
     val fanGoods by viewModel.fanGoods.collectAsState()
@@ -125,8 +128,8 @@ fun SearchScreen(
         else textMatched.second.filter { it.hasChara(charaFilter) && it.hasCategory(categoryFilter) }
     }
     // 화면에 실제로 보여 줄 목록: 위 결과를 보유 상태로 한 번 더 거른다.
-    val shownOfficial = remember(officialResults, statusFilter) { officialResults.filter { it.hasStatus(statusFilter) } }
-    val shownFan = remember(fanResults, statusFilter) { fanResults.filter { it.hasStatus(statusFilter) } }
+    val shownOfficial = remember(officialResults, statusFilter, wishOnly) { officialResults.filter { it.hasStatus(statusFilter) && (!wishOnly || it.isWish) } }
+    val shownFan = remember(fanResults, statusFilter, wishOnly) { fanResults.filter { it.hasStatus(statusFilter) && (!wishOnly || it.isWish) } }
 
     // 고를 수 있는 값은 다른 쪽 필터에 맞는 굿즈에 실제로 있는 것만 보여 주어, 결과가 없는 조합을 고르지 않게 한다.
     val charaChoices = remember(textMatched, categoryFilter, allCharaList) {
@@ -397,6 +400,8 @@ fun SearchScreen(
                 FilterBar(
                     filterType = statusFilter,
                     onFilterChange = { viewModel.setStatusFilter(it) },
+                    wishOnly = wishOnly,
+                    onWishOnlyChange = viewModel::setWishOnly,
                     goodsList = officialResults + fanResults,
                     selectionMode = selection.mode,
                     onToggleSelection = { selection.toggleMode() },
@@ -428,7 +433,7 @@ fun SearchScreen(
                     val groupedOfficial = remember(shownOfficial, seriesDates) { com.example.wowagoodsproject.component.groupBySeries(shownOfficial) { com.example.wowagoodsproject.component.WuwaSeriesDates.of(it) } }
                     val groupedFan = remember(shownFan, seriesDates) { com.example.wowagoodsproject.component.groupBySeries(shownFan) { com.example.wowagoodsproject.component.WuwaSeriesDates.of(it) } }
                     // 그리드/리스트를 바꿔도 보던 굿즈 자리를 이어 가고, 보유 상태 필터를 바꾸면 맨 위에서 새로 시작한다
-                    val stateOf = com.example.wowagoodsproject.component.rememberGroupedSwitchStates(listOf(groupedOfficial, groupedFan), isGridMode, gridColumns, titled = true, resetKey = statusFilter)
+                    val stateOf = com.example.wowagoodsproject.component.rememberGroupedSwitchStates(listOf(groupedOfficial, groupedFan), isGridMode, gridColumns, titled = true, resetKey = statusFilter to wishOnly)
                     com.example.wowagoodsproject.component.GridListSwitch(isGridMode) { grid ->
                         LazyColumn(modifier = Modifier.fillMaxSize(), state = stateOf(grid)) {
                             val onClick: (GoodsItem) -> Unit = { item ->
@@ -475,7 +480,6 @@ private fun GoodsItem.hasStatus(type: FilterType): Boolean = when (type) {
     FilterType.GOTTEN -> isGotten
     FilterType.NOT_GOTTEN -> status == GoodsStatus.NOT_GOTTEN && !isExcluded
     FilterType.PENDING -> status == GoodsStatus.PENDING
-    FilterType.WISH -> isWish
     FilterType.EXCLUDED -> isExcluded
 }
 
@@ -554,12 +558,11 @@ internal fun FilterPicker(
     modifier: Modifier = Modifier
 ) {
     val selected = value != null
-    // 검색창과 같은 밑줄형: 박스 없이 '이름  값 ▾' 한 줄과 아래 밑줄. 고르면 값과 밑줄이 강조색이 된다.
     // 가로 화면의 왼쪽 열(140dp)처럼 좁으면 이름표를 위에 작게 두고 값은 아래 한 줄을 다 쓴다
     // (한 줄에 두면 "カテゴリー"·"Category" 와 지우기 버튼이 자리를 차지해 고른 값이 "P…" 로 잘렸다).
     BoxWithConstraints(modifier = modifier) {
     val narrow = maxWidth < 150.dp // 가로 화면 열은 140dp, 세로 화면 휴대폰(360dp~)의 버튼은 156dp 이상
-    Column(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    Column(modifier = Modifier.fillMaxWidth().softCard(12.dp, selected).clickable(onClick = onClick).padding(start = 6.dp)) {
         if (narrow) {
             Text(
                 text = label,
@@ -613,10 +616,6 @@ internal fun FilterPicker(
                 )
             }
         }
-        HorizontalDivider(
-            thickness = if (selected) 2.dp else 1.dp,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-        )
     }
     }
 }
@@ -641,23 +640,12 @@ internal fun <T : GoodsItem> LazyListScope.resultSection(
 ) {
     if (goods.isEmpty()) return
     item(key = "__header_$title") {
-        Row(
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = "${goods.size}",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        // 홈 묶음 머리말과 같은 모양(강조 막대 + 굵은 제목 + 개수)
+        com.example.wowagoodsproject.component.SectionHeader(
+            title = title,
+            count = goods.size,
+            modifier = Modifier.padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 6.dp)
+        )
     }
     // 시리즈별로 묶어 머리말 아래 들여 쓴다([goods] 는 groupBySeries 를 거친 목록)
     seriesGroupedItems(goods, isGridMode, gridColumns, dateOf = dateOf, key = key, keyPrefix = "${title}_") { item ->

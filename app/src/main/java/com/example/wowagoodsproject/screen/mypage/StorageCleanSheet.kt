@@ -1,5 +1,13 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.component.softCard
+import com.example.wowagoodsproject.component.CardRadius
+
+import androidx.compose.ui.draw.clip
+
+import com.example.wowagoodsproject.component.AppAlertDialog
+import com.example.wowagoodsproject.component.ButtonShape
+
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 
@@ -11,7 +19,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.wowagoodsproject.component.FilterDialogFrame
@@ -41,8 +48,7 @@ fun StorageCleanSheet(
     var confirm by remember { mutableStateOf(false) }
 
     if (confirm) {
-        AlertDialog(
-            shape = RectangleShape,
+        AppAlertDialog(
             onDismissRequest = { confirm = false },
             title = { Text(tr(R.string.clean_confirm_title)) },
             text = {
@@ -73,19 +79,18 @@ fun StorageCleanSheet(
                 CircularProgressIndicator()
             }
         } else {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 items(items, key = { it.target.name }) { item ->
                     val enabled = item.bytes > 0 || item.count > 0
                     val checked = item.target in chosen
-                    Column {
+                    Column(modifier = Modifier.padding(vertical = 4.dp).softCard(CardRadius.item, selected = checked && enabled)) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable(enabled = enabled && !cleaning) {
                                     selected = if (checked) chosen - item.target else chosen + item.target
                                 }
-                                .padding(vertical = 10.dp),
+                                .padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Checkbox(checked = checked && enabled, onCheckedChange = null, enabled = enabled)
@@ -123,7 +128,6 @@ fun StorageCleanSheet(
                                 }
                             }
                         }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
             }
@@ -131,7 +135,7 @@ fun StorageCleanSheet(
             Button(
                 onClick = { confirm = true },
                 enabled = chosen.isNotEmpty() && !cleaning,
-                shape = RectangleShape,
+                shape = ButtonShape,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (cleaning) {

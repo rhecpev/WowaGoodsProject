@@ -15,11 +15,12 @@ import java.util.Locale
  * '시스템(기기 언어 따르기)' 항목은 두지 않는다. 처음에는 기기 언어로 넷 중 하나를 고르고(넷 밖이면 영어),
  * 그 뒤로는 고른 언어 하나만 쓴다.
  */
-enum class AppLanguage(val tag: String, val nativeName: String) {
-    KOREAN("ko", "한국어"),
-    ENGLISH("en", "English"),
-    JAPANESE("ja", "日本語"),
-    CHINESE("zh-CN", "简体中文");
+/** [flag] 는 언어 고르기 창에 띄우는 국기 이모지 */
+enum class AppLanguage(val tag: String, val nativeName: String, val flag: String) {
+    KOREAN("ko", "한국어", "🇰🇷"),
+    ENGLISH("en", "English", "🇺🇸"),
+    JAPANESE("ja", "日本語", "🇯🇵"),
+    CHINESE("zh-CN", "简体中文", "🇨🇳");
 
     companion object {
         fun fromTag(tag: String?): AppLanguage? = entries.firstOrNull { it.tag == tag }

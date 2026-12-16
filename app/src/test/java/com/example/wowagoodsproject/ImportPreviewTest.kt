@@ -98,11 +98,11 @@ class ImportPreviewTest {
         val p = plan()
         val official = p.section(ImportPart.OFFICIAL)!!
         assertTrue(official.changed)
-        assertEquals("보유 0 · 구매예정 0", official.now)
-        assertEquals("보유 1 · 구매예정 0", official.file)
+        assertEquals("보유 0 · 보유예정 0 · 위시 0 · 수집제외 0", official.now)
+        assertEquals("보유 1 · 보유예정 0 · 위시 0 · 수집제외 0", official.file)
         assertTrue(official.details.any { it.contains("상태가 바뀌는 굿즈 1개") })
         val fanSec = p.section(ImportPart.FAN)!!
-        assertEquals("2개" to "1개", fanSec.now to fanSec.file)
+        assertEquals("2개 · 위시 0 · 수집제외 0" to "1개 · 위시 0 · 수집제외 0", fanSec.now to fanSec.file)
         assertTrue(fanSec.changed)
         assertTrue(p.section(ImportPart.FAVORITES)!!.changed)
         assertFalse("시리즈는 그대로", p.section(ImportPart.FAN_SERIES)!!.changed)

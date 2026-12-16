@@ -19,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -247,7 +246,7 @@ private fun DayCell(
     Column(
         modifier = Modifier
             .height(height)
-            .clip(RectangleShape)
+            .clip(ButtonShape)
             .clickable(onClick = onClick)
             .padding(horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -300,9 +299,8 @@ fun CalendarDatePickerDialog(
     var selected by remember { mutableStateOf(initialDate.ifEmpty { null }) }
     var month by remember { mutableStateOf(CalendarMonth.of(initialDate) ?: CalendarMonth.today()) }
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < CALENDAR_COMPACT_HEIGHT_DP
-    AlertDialog(
-        // 구매 정보 창 위에 뜨므로 그 창과 같은 둥근 모서리
-        shape = AppStyles.noticeDialogShape,
+    AppAlertDialog(
+
         onDismissRequest = onDismiss,
         // 제목은 따로 두지 않는다: 달력 위 '월 연도'가 제목 역할.
         text = {

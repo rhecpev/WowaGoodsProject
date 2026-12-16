@@ -10,6 +10,7 @@ import com.example.wowagoodsproject.component.GoodsStatus
 import com.example.wowagoodsproject.component.PurchaseInfo
 import com.example.wowagoodsproject.component.PurchaseInfoEdit
 import com.example.wowagoodsproject.db.changed.ChangedGoodsDatabase
+import com.example.wowagoodsproject.db.betray.BetrayDatabase
 import com.example.wowagoodsproject.db.character.CharaDatabase
 import com.example.wowagoodsproject.db.fan.FanGoodsDatabase
 import com.example.wowagoodsproject.db.fan.FanGoodsEntity
@@ -60,18 +61,19 @@ class GoodsDataIntegrityTest {
         App.seriesDatabase = Room.inMemoryDatabaseBuilder(context, SeriesDatabase::class.java).build()
         App.newsDatabase = Room.inMemoryDatabaseBuilder(context, NewsDatabase::class.java).build()
         App.changedGoodsDatabase = Room.inMemoryDatabaseBuilder(context, ChangedGoodsDatabase::class.java).build()
+        App.betrayDatabase = Room.inMemoryDatabaseBuilder(context, BetrayDatabase::class.java).build()
         App.patchNoteDatabase = Room.inMemoryDatabaseBuilder(context, PatchNoteDatabase::class.java).build()
 
         App.seriesDatabase.seriesDao().insert(series)
-        goodsDao.insert(goods("K1", "1000"))
-        goodsDao.insert(goods("K2", "2000"))
-        goodsDao.insert(goods(CATEGORY_SET, "5000", memo = "M"))
-        goodsDao.insert(goods("C1", "0", memo = "M"))
-        goodsDao.insert(goods("C2", "0", memo = "M"))
+        goodsDao.insert(goods(1, "K1", "1000"))
+        goodsDao.insert(goods(2, "K2", "2000"))
+        goodsDao.insert(goods(3, CATEGORY_SET, "5000", memo = "M"))
+        goodsDao.insert(goods(4, "C1", "0", memo = "M"))
+        goodsDao.insert(goods(5, "C2", "0", memo = "M"))
     }
 
-    private fun goods(category: String, price: String, memo: String = "") = GoodsEntity(
-        goodsSeries = "S1", goodsChara = "A", goodsCategory = category, goodsPrice = price, goodsMemo = memo
+    private fun goods(uid: Int, category: String, price: String, memo: String = "") = GoodsEntity(
+        goodsUid = uid, goodsSeries = "S1", goodsChara = "A", goodsCategory = category, goodsPrice = price, goodsMemo = memo
     )
 
     private suspend fun byCategory(category: String) = goodsDao.getAll().first { it.goodsCategory == category }
@@ -200,16 +202,16 @@ class GoodsDataIntegrityTest {
     fun staleMyPageSnapshot_doesNotRevertQuantity() {
         runBlocking { goodsDao.update(byCategory("K2").copy(goodsStatus = GoodsStatus.PENDING.name, goodsPurchaseDate = "2026-09-01")) }
         val vm = onMain { MyPageViewModel() }
-        val k2Id = await({ vm.pendingOfficialGoods.value }) { it.isNotEmpty() }.single().goodsId
+        val k2OrderId = await({ vm.pendingOfficialGoods.value }) { it.isNotEmpty() }.single().goodsPurchaseId
 
         // 다른 탭에서 수량을 4 로 바꾼 상황
         runBlocking { goodsDao.update(byCategory("K2").copy(goodsQuantity = 4)) }
 
-        onMain { vm.setShipping(setOf(k2Id), emptySet(), "2026-09-20") }
+        onMain { vm.shipOrders(setOf(k2OrderId), emptySet(), "2026-09-20") }
         val shipped = await({ byCategory("K2") }) { it.goodsShippingDate == "2026-09-20" }
         assertEquals(4, shipped.goodsQuantity)
 
-        onMain { vm.applyPurchaseInfo(setOf(k2Id), emptySet(), PurchaseInfoEdit("스토어", null, null)) }
+        onMain { vm.applyPurchaseInfo(setOf(k2OrderId), emptySet(), PurchaseInfoEdit("스토어", null, null)) }
         val edited = await({ byCategory("K2") }) { it.goodsPurchaseStore == "스토어" }
         assertEquals(4, edited.goodsQuantity)
         assertEquals("2026-09-01", edited.goodsPurchaseDate) // 손대지 않은 칸은 그대로
@@ -219,7 +221,7 @@ class GoodsDataIntegrityTest {
 
     @Test
     fun notGotten_resetsQuantity_andLeavingPendingClearsShipping() = runBlocking {
-        val id = byCategory("K1").goodsId
+        val id = byCategory("K1").goodsUid
         goodsDao.update(byCategory("K1").copy(goodsStatus = GoodsStatus.PENDING.name, goodsQuantity = 3, goodsShippingDate = "2026-09-01"))
 
         goodsDao.setStatus(id, GoodsStatus.GOTTEN)
@@ -237,8 +239,8 @@ class GoodsDataIntegrityTest {
 
     @Test
     fun setGoods_followsComponents() = runBlocking {
-        val c1 = byCategory("C1").goodsId
-        val c2 = byCategory("C2").goodsId
+        val c1 = byCategory("C1").goodsUid
+        val c2 = byCategory("C2").goodsUid
         goodsDao.applyStatus(listOf(c1, c2), GoodsStatus.GOTTEN)
         assertEquals(GoodsStatus.GOTTEN.name, byCategory(CATEGORY_SET).goodsStatus)
 

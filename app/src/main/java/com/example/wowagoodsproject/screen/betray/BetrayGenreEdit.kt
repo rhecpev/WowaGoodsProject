@@ -1,5 +1,7 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.component.AppAlertDialog
+
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 
@@ -18,7 +20,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -27,7 +28,6 @@ import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -52,7 +52,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.asImageBitmap
@@ -444,8 +443,7 @@ fun SeriesEditScreen(
     val seriesDate by viewModel.date.collectAsState()
     var confirmDelete by remember { mutableStateOf(false) }
     if (confirmDelete && onDelete != null) {
-        AlertDialog(
-            shape = RectangleShape,
+        AppAlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text(tr(R.string.series_delete_q, target.orEmpty())) },
             text = { Text(tr(R.string.series_delete_text)) },

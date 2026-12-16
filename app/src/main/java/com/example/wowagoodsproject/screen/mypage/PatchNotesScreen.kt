@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.component.AppAlertDialog
+import com.example.wowagoodsproject.component.ButtonShape
+
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 
@@ -10,7 +13,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -23,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.wowagoodsproject.component.EmptyState
+import com.example.wowagoodsproject.component.softCardPart
 import com.example.wowagoodsproject.navigation.TopBar
 import com.example.wowagoodsproject.ui.theme.AppStyles
 import java.text.SimpleDateFormat
@@ -40,9 +43,8 @@ fun PatchNotesScreen(
     var showClearDialog by remember { mutableStateOf(false) }
 
     if (showClearDialog) {
-        AlertDialog(
-            // 앱 전체 기준: 팝업도 둥근 모서리 없이 각지게.
-            shape = RectangleShape,
+        AppAlertDialog(
+
             onDismissRequest = { showClearDialog = false },
             title = { Text(tr(R.string.patch_clear_title)) },
             text = { Text(tr(R.string.patch_clear_q, patchNotes.size)) },
@@ -67,7 +69,7 @@ fun PatchNotesScreen(
                 if (patchNotes.isNotEmpty()) {
                     TextButton(
                         onClick = { showClearDialog = true },
-                        shape = RectangleShape,
+                        shape = ButtonShape,
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                     ) { Text(tr(R.string.common_delete_all), fontWeight = FontWeight.Bold) }
                 }
@@ -100,7 +102,12 @@ fun PatchNotesScreen(
                             targetValue = if (isExpanded) 180f else 0f,
                             label = "arrow"
                         )
-                        Column {
+                        // 이력 하나가 둥근 카드 한 장(펼친 줄들도 같은 카드 안에 잇는다)
+                        Column(
+                            modifier = Modifier
+                                .padding(bottom = if (isExpanded) 0.dp else 12.dp)
+                                .softCardPart(top = true, bottom = !isExpanded)
+                        ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -108,7 +115,7 @@ fun PatchNotesScreen(
                                         expandedIds[id] = !isExpanded
                                         shownCounts.remove(id)
                                     }
-                                    .padding(horizontal = 4.dp, vertical = 14.dp),
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
@@ -131,10 +138,10 @@ fun PatchNotesScreen(
                                     modifier = Modifier.rotate(arrowRotation)
                                 )
                             }
-                            // 박스 없이 줄과 아래 얇은 선으로 나눈다. 펼치면 제목 아래 선, 접으면 항목 사이 선.
-                            HorizontalDivider(
+                            // 펼치면 제목과 줄 사이에 얇은 선
+                            if (isExpanded) HorizontalDivider(
                                 color = MaterialTheme.colorScheme.outlineVariant,
-                                modifier = if (isExpanded) Modifier.padding(horizontal = 4.dp) else Modifier
+                                modifier = Modifier.padding(horizontal = 16.dp)
                             )
                         }
                     }
@@ -146,7 +153,12 @@ fun PatchNotesScreen(
                         items(shown, key = { "l$id-$it" }) { i ->
                             // 저장된 줄은 ChangeText 형식(또는 예전 문장)이라 지금 언어로 바꿔 보인다. 보이는 줄만 바꾼다.
                             val line = remember(all[i]) { com.example.wowagoodsproject.i18n.ChangeText.render(all[i]) }
-                            Box(modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = if (i == 0) 12.dp else 3.dp, bottom = 3.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .softCardPart(top = false, bottom = false)
+                                    .padding(start = 16.dp, end = 16.dp, top = if (i == 0) 12.dp else 3.dp, bottom = 3.dp)
+                            ) {
                                 PatchLine(line)
                             }
                             if (i == shown - 1 && shown < all.size) {
@@ -154,16 +166,21 @@ fun PatchNotesScreen(
                             }
                         }
                         item(key = "f$id") {
-                            Column(modifier = Modifier.padding(top = 11.dp)) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 12.dp)
+                                    .softCardPart(top = false, bottom = true)
+                                    .padding(top = 11.dp, bottom = 8.dp)
+                            ) {
                                 if (shown < all.size) {
                                     Text(
                                         text = tr(R.string.patch_more_lines, all.size - shown),
                                         style = AppStyles.textCardSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+                                        modifier = Modifier.padding(start = 16.dp, bottom = 4.dp)
                                     )
                                 }
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             }
                         }
                     }

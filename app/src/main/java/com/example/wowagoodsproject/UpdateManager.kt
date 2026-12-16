@@ -506,8 +506,8 @@ object UpdateManager {
     }
 
     /**
-     * 원본이 바뀌거나 사라질 때 '변경된 굿즈'에 남길 굿즈: 보유·구매예정, 그리고 위시 표시를 켠 굿즈(수집 안 함은 빼고).
-     * 그 밖의 미보유와 수집 안 함은 사용자가 따로 챙기지 않는 굿즈라 남기지 않는다.
+     * 원본이 바뀌거나 사라질 때 '변경된 굿즈'에 남길 굿즈: 보유·구매예정, 그리고 위시 표시를 켠 굿즈(수집제외는 빼고).
+     * 그 밖의 미보유와 수집제외는 사용자가 따로 챙기지 않는 굿즈라 남기지 않는다.
      */
     private fun GoodsEntity.tracksChanges() = status.let {
         it == GoodsStatus.GOTTEN || it == GoodsStatus.PENDING || goodsIsWish

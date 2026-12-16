@@ -14,6 +14,7 @@ import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import okio.Path.Companion.toPath
 
 /** 용량 정리에서 고를 수 있는 항목 */
 enum class CleanTarget(val titleRes: Int, val descriptionRes: Int) {
@@ -56,7 +57,7 @@ object StorageCleaner {
             CleanItem(CleanTarget.PATCH_NOTES, patch.size, estimate(patch), estimated = true),
             CleanItem(CleanTarget.READ_NEWS, news.size, estimate(news), estimated = true),
             CleanItem(CleanTarget.CHECKED_CHANGES, checked.size, estimate(checked), estimated = true),
-            CleanItem(CleanTarget.IMAGE_CACHE, -1, imageCacheBytes(context), estimated = false),
+            CleanItem(CleanTarget.IMAGE_CACHE, -1, (imageCacheBytes(context) - wishCacheBytes(context)).coerceAtLeast(0), estimated = false),
             CleanItem(CleanTarget.TEMP_FILES, temp.size, temp.sumOf { sizeOf(it) }, estimated = false)
         )
     }
@@ -102,12 +103,75 @@ object StorageCleaner {
     private fun imageCacheBytes(context: Context): Long =
         runCatching { context.imageLoader.diskCache?.size ?: 0L }.getOrDefault(0L)
 
+    /**
+     * 위시 굿즈 사진의 캐시 열쇠: 원본 주소와 목록용 썸네일 주소.
+     * 사진 캐시는 주소를 열쇠로 저장하므로, 이 열쇠들만 남기면 위시 사진은 다시 받지 않는다.
+     */
+    private suspend fun wishCacheKeys(): Set<String> {
+        val urls = App.database.goodsDao().getAll().filter { it.isWish }.map { it.imgPath } +
+            App.fanDatabase.fanGoodsDao().getAll().filter { it.isWish }.map { it.imgPath } +
+            App.betrayDatabase.betrayDao().allGoods().filter { it.isWish }.map { it.imgPath }
+        return urls.filter { it.startsWith("http") }
+            .flatMap { listOfNotNull(it, com.example.wowagoodsproject.component.goodsThumbnailUrl(it)) }
+            .toSet()
+    }
+
+    /** 캐시에 있는 위시 사진 크기(지워도 남기므로 확보할 크기에서 뺀다) */
     @OptIn(ExperimentalCoilApi::class)
-    private fun clearImageCache(context: Context) {
-        runCatching {
-            context.imageLoader.diskCache?.clear()
-            context.imageLoader.memoryCache?.clear()
+    private suspend fun wishCacheBytes(context: Context): Long {
+        val cache = context.imageLoader.diskCache ?: return 0L
+        val keys = runCatching { wishCacheKeys() }.getOrElse { return imageCacheBytes(context) }
+        return keys.sumOf { key ->
+            runCatching {
+                cache.openSnapshot(key)?.use { snap ->
+                    listOf(snap.metadata, snap.data).sumOf { cache.fileSystem.metadataOrNull(it)?.size ?: 0L }
+                } ?: 0L
+            }.getOrDefault(0L)
         }
+    }
+
+    /** 사진 캐시를 비우되 위시 굿즈 사진은 남긴다: 잠시 옮겨 두고 비운 뒤 다시 넣는다. */
+    @OptIn(ExperimentalCoilApi::class)
+    private suspend fun clearImageCache(context: Context) {
+        runCatching {
+            val cache = context.imageLoader.diskCache
+            if (cache != null) {
+                val fs = cache.fileSystem
+                val stash = File(context.cacheDir, "wish_image_stash").absolutePath.toPath()
+                val keys = wishCacheKeys()
+                fs.deleteRecursively(stash)
+                fs.createDirectories(stash)
+                try {
+                    // 한 장이라도 복사하지 못하면 원본 캐시를 비우지 않는다.
+                    val kept = keys.mapIndexedNotNull { i, key ->
+                        cache.openSnapshot(key)?.use { snap ->
+                            val meta = stash / "$i.meta"
+                            val data = stash / "$i.data"
+                            fs.copy(snap.metadata, meta)
+                            fs.copy(snap.data, data)
+                            Triple(key, meta, data)
+                        }
+                    }
+                    cache.clear()
+                    kept.forEach { (key, meta, data) ->
+                        runCatching {
+                            val editor = cache.openEditor(key) ?: return@forEach
+                            try {
+                                fs.atomicMove(meta, editor.metadata)
+                                fs.atomicMove(data, editor.data)
+                                editor.commit()
+                            } catch (e: Exception) {
+                                editor.abort()
+                                throw e
+                            }
+                        }.onFailure { android.util.Log.w("StorageCleaner", "위시 사진 복구 실패", it) }
+                    }
+                } finally {
+                    fs.deleteRecursively(stash)
+                }
+            }
+            context.imageLoader.memoryCache?.clear()
+        }.onFailure { android.util.Log.w("StorageCleaner", "사진 캐시 정리 중단", it) }
     }
 
     /** 사진 파일로 보는 확장자(2차창작 사진·백업에서 푼 사진) */

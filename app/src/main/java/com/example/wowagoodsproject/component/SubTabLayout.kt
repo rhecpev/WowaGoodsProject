@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -93,12 +94,19 @@ fun SubTabStrip(
             }
         }
     } else if (fitHorizontally) {
-        SecondaryTabRow(selectedTabIndex = selectedIndex) {
+        SecondaryTabRow(
+            selectedTabIndex = selectedIndex,
+            // 탭 줄은 화면 바탕(그라데이션)이 그대로 비치게 두고, 고른 탭만 강조색 글자로 알린다
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.primary
+        ) {
             tabs.forEachIndexed { index, label ->
                 Tab(
                     selected = selectedIndex == index,
                     onClick = { onSelect(index) },
                     enabled = enabled,
+                    selectedContentColor = MaterialTheme.colorScheme.primary,
+                    unselectedContentColor = subTabUnselectedColor(),
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     AlertLabel(alerts.getOrElse(index) { false }) {
@@ -129,15 +137,32 @@ fun SubTabStrip(
                         selected = selectedIndex == index,
                         onClick = { onSelect(index) },
                         enabled = enabled,
+                        selectedContentColor = MaterialTheme.colorScheme.primary,
+                        unselectedContentColor = subTabUnselectedColor(),
                         text = { AlertLabel(alerts.getOrElse(index) { false }) { Text(label, style = tabTextStyle, maxLines = 1) } }
                     )
                 }
             }
-            if (fits) SecondaryTabRow(selectedTabIndex = selectedIndex) { tabItems() }
-            else SecondaryScrollableTabRow(selectedTabIndex = selectedIndex, edgePadding = 0.dp) { tabItems() }
+            // 탭 줄 바탕은 투명(화면 바탕과 같게)
+            if (fits) SecondaryTabRow(
+                selectedTabIndex = selectedIndex,
+                containerColor = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.primary
+            ) { tabItems() }
+            else SecondaryScrollableTabRow(
+                selectedTabIndex = selectedIndex,
+                edgePadding = 0.dp,
+                containerColor = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.primary
+            ) { tabItems() }
         }
     }
 }
+
+/** 고르지 않은 세부 탭 글자색: 본문 글자를 흐리게(고른 탭만 또렷하게 보이도록) */
+@Composable
+private fun subTabUnselectedColor(): Color =
+    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
 
 /**
  * 탭·필터 같은 조작부([panel])와 목록([content])을 담는 틀.
@@ -213,7 +238,7 @@ private fun VerticalTab(
             style = textStyle,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = if (selected) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.onSurfaceVariant,
+            else subTabUnselectedColor(),
             // 폭이 88dp 라 영어 "Official (285)" 같은 이름은 한 줄에 안 들어간다 → 두 줄까지
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

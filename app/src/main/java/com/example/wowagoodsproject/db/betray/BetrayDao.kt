@@ -158,10 +158,14 @@ abstract class BetrayDao {
     open suspend fun restoreStatus(before: BetrayGoodsEntity, after: BetrayGoodsEntity) {
         val current = goodsRowById(before.goodsId) ?: return
         val original = before.toRow()
+        val restoreWish = before.status != GoodsStatus.GOTTEN &&
+            (if (before.isWish != after.isWish) before.isWish else current.goodsIsWish)
         updateGoodsRow(current.copy(
             goodsStatus = original.goodsStatus,
             goodsQuantity = original.goodsQuantity,
-            goodsIsExcluded = original.goodsStatus == GoodsStatus.NOT_GOTTEN.name && !current.goodsIsWish &&
+            // 상태를 바꾸며 꺼진 위시(보유가 되며 꺼짐)도 되돌린다
+            goodsIsWish = restoreWish,
+            goodsIsExcluded = original.goodsStatus == GoodsStatus.NOT_GOTTEN.name && !restoreWish &&
                 (if (before.isExcluded != after.isExcluded) original.goodsIsExcluded else current.goodsIsExcluded)
         ))
         val wanted = before.wantedPurchase()

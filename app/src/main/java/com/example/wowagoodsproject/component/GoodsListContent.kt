@@ -148,8 +148,6 @@ private fun <T : GoodsItem> GoodsListContentBody(
         // 발매일(배신은 시리즈 정보가 늦게 온다)이나 앱 언어(시리즈명 정렬)가 바뀌면 다시 묶는다
         groupBySeries(goods, dateOf)
     } else goods
-    /** 묶음 보기에서 굿즈 칸을 시리즈 머리말보다 들여 쓰는 폭 */
-    val indent = if (groupBySeries) SERIES_GROUP_INDENT else 0.dp
 
     // 한 줄 개수 슬라이더를 끄는 동안은 목록을 그대로 두고, 한 값에 [GRID_COLUMNS_SETTLE_MS] 동안 머물면 그 개수로 한 번만 전환한다.
     // (빠르게 여러 칸을 넘기면 전환 애니메이션이 겹쳐 버벅인다)
@@ -231,7 +229,8 @@ private fun <T : GoodsItem> GoodsListContentBody(
             // 나가는 화면은 자기 한 줄 개수로 그린다(개수를 바꾸는 중에도 원래 모양 그대로 사라지게)
             val shownRows = remember(goods, shown.columns) { if (shown.grid) chunkBySeries(goods, shown.columns) else emptyList() }
             val shownColumns = shown.columns.coerceAtLeast(1)
-            val compactCells = listWidth / shownColumns < GRID_COMPACT_WIDTH
+            val gridInset = gridSidePadding(shownColumns)
+            val compactCells = isCompactGridCell((listWidth - gridInset * 2) / shownColumns)
             /** 사진: 같은 굿즈의 다른 보기 자리에서 날아온다 */
             @Composable
             fun image(id: Any): Modifier = with(this@SharedTransitionLayout) {
@@ -257,7 +256,7 @@ private fun <T : GoodsItem> GoodsListContentBody(
                         if (groupBySeries && (rowIndex == 0 || isSeriesStartRow(shownRows, rowIndex))) {
                             SeriesGroupHeader(rowItems.first().series, dateOf(rowItems.first()), official(rowItems.first()), fan = isFanKind(rowItems.first()))
                         }
-                        Row(modifier = Modifier.fillMaxWidth().padding(start = indent)) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = gridInset)) {
                             rowItems.forEach { item ->
                                 Box(
                                     modifier = Modifier
@@ -294,10 +293,7 @@ private fun <T : GoodsItem> GoodsListContentBody(
                                 Box(modifier = Modifier.weight(1f))
                             }
                         }
-                        // 다음 줄이 다른 시리즈면 그 줄 위의 이중선이 구분을 맡는다.
-                        if (rowIndex < shownRows.lastIndex && !isSeriesStartRow(shownRows, rowIndex + 1)) {
-                            HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                        }
+                        // 다음 줄이 다른 시리즈면 그 줄 위의 구분선이 구분을 맡는다.
                     }
                 }
                 if (groupBySeries) PinnedSeriesHeader(gridState, dateOf, official) { i -> shownRows.getOrNull(i)?.firstOrNull() }
@@ -310,7 +306,7 @@ private fun <T : GoodsItem> GoodsListContentBody(
                         if (groupBySeries && (index == 0 || isSeriesStart(goods, index))) {
                             SeriesGroupHeader(item.series, dateOf(item), official(item), fan = isFanKind(item))
                         }
-                        Box(modifier = Modifier.padding(start = indent).then(if (focusKey != null) Modifier.highlightFlash(active = idOf(item) == focusKey, onFinished = onFocusShown) else Modifier)) {
+                        Box(modifier = Modifier.then(if (focusKey != null) Modifier.highlightFlash(active = idOf(item) == focusKey, onFinished = onFocusShown) else Modifier)) {
                             GoodsListItem(
                                 imgPath = item.imgPath,
                                 series = item.series,
@@ -338,7 +334,6 @@ private fun <T : GoodsItem> GoodsListContentBody(
 
                         if (index < goods.lastIndex) {
                             if (isSeriesStart(goods, index + 1)) SeriesBoundaryDivider()
-                            else HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(start = indent))
                         }
                     }
                 }

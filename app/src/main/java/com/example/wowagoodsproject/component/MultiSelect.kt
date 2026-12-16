@@ -4,6 +4,18 @@ import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 
 import androidx.compose.foundation.layout.*
+import androidx.room.withTransaction
+import com.example.wowagoodsproject.App
+import com.example.wowagoodsproject.db.betray.BetrayGoodsEntity
+import com.example.wowagoodsproject.db.betray.setExcluded
+import com.example.wowagoodsproject.db.betray.setWish
+import com.example.wowagoodsproject.db.fan.FanGoodsEntity
+import com.example.wowagoodsproject.db.fan.setExcluded
+import com.example.wowagoodsproject.db.fan.setWish
+import com.example.wowagoodsproject.db.official.GoodsEntity
+import com.example.wowagoodsproject.db.official.setExcluded
+import com.example.wowagoodsproject.db.official.setWish
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Checklist
@@ -23,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.wowagoodsproject.ui.theme.AppStyles
 
 /** 다중 선택 모드를 켜고 끄는 버튼. 켜져 있으면 강조 색으로 채운다. */
 @Composable
@@ -99,12 +112,34 @@ fun BulkStatusBar(
         )
     }
 
+    val scope = rememberCoroutineScope()
+    val eligible = selectedItems.filter { it.status == GoodsStatus.NOT_GOTTEN && !it.isExcluded }
+    val wishable = selectedItems.filter { it.status != GoodsStatus.GOTTEN }
     val statusButtons = listOf(
-        GoodsStatus.GOTTEN, GoodsStatus.NOT_GOTTEN, GoodsStatus.PENDING
-    ).map { it to statusLabel(it) }
-    val onStatusClick: (GoodsStatus) -> Unit = { status ->
-        if (status == GoodsStatus.PENDING) showPurchaseDialog = true else onApply(status, null)
-    }
+        BulkAction(statusLabel(GoodsStatus.GOTTEN), statusColor(GoodsStatus.GOTTEN), count > 0) {
+            onApply(GoodsStatus.GOTTEN, null)
+        },
+        BulkAction(statusLabel(GoodsStatus.NOT_GOTTEN), statusColor(GoodsStatus.NOT_GOTTEN), count > 0) {
+            onApply(GoodsStatus.NOT_GOTTEN, null)
+        },
+        BulkAction(statusLabel(GoodsStatus.PENDING), statusColor(GoodsStatus.PENDING), count > 0) {
+            showPurchaseDialog = true
+        },
+        // 위시: 고른 굿즈가 모두 위시면 끄고, 하나라도 아니면 모두 켠다(켜면 수집제외는 풀린다).
+        // 보유 굿즈는 위시를 켤 수 없어 보유가 아닌 것만 대상으로 한다.
+        BulkAction(tr(R.string.common_status_wish), AppStyles.colorWish, wishable.isNotEmpty()) {
+            scope.launch {
+                wishSelected(wishable, on = !wishable.all { it.isWish })
+                onClearSelection()
+            }
+        },
+        BulkAction(tr(R.string.common_status_excluded), GottenStatus.EXCLUDED.color(), eligible.isNotEmpty()) {
+            scope.launch {
+                excludeSelected(eligible)
+                onClearSelection()
+            }
+        }
+    )
 
     if (vertical) {
         val stacked: @Composable ColumnScope.() -> Unit = {
@@ -121,12 +156,12 @@ fun BulkStatusBar(
             }
             // 박스 없이 상태 색 글자만 두고 칸 사이를 가로선으로 나눈다.
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            statusButtons.forEach { (status, label) ->
+            statusButtons.forEach { action ->
                 LineActionButton(
-                    label = label,
-                    color = statusColor(status),
-                    enabled = count > 0,
-                    onClick = { onStatusClick(status) },
+                    label = action.label,
+                    color = action.color,
+                    enabled = action.enabled,
+                    onClick = action.onClick,
                     modifier = Modifier.fillMaxWidth()
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -161,18 +196,22 @@ fun BulkStatusBar(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
-        Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
+        Column(modifier = Modifier.padding(bottom = 8.dp)) {
             if (showSummary) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     BulkSelectionSummary(count, allSelected, onSelectAll, onClearSelection)
                 }
             }
-            // 박스 없이 상태 색 글자만 두고 칸 사이를 얇은 세로선으로 나눈다.
+            // 상태별 동작은 세로선으로 나눈다.
+            // 다섯 칸이 좁으므로 바깥 여백은 줄이고, 칸 안에 여백을 두어 글자가 세로선에 붙지 않게 한다.
             Row(
-                modifier = Modifier.height(IntrinsicSize.Min),
+                modifier = Modifier.padding(horizontal = 8.dp).softCard(CardRadius.item).height(IntrinsicSize.Min),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                statusButtons.forEachIndexed { index, (status, label) ->
+                statusButtons.forEachIndexed { index, action ->
                     if (index > 0) {
                         VerticalDivider(
                             modifier = Modifier.padding(vertical = 10.dp),
@@ -180,15 +219,55 @@ fun BulkStatusBar(
                         )
                     }
                     LineActionButton(
-                        label = label,
-                        color = statusColor(status),
-                        enabled = count > 0,
-                        onClick = { onStatusClick(status) },
+                        label = action.label,
+                        color = action.color,
+                        enabled = action.enabled,
+                        onClick = action.onClick,
                         modifier = Modifier.weight(1f)
                     )
                 }
             }
         }
+    }
+}
+
+private data class BulkAction(val label: String, val color: Color, val enabled: Boolean, val onClick: () -> Unit)
+
+private suspend fun wishSelected(items: List<GoodsItem>, on: Boolean) {
+    val official = items.filterIsInstance<GoodsEntity>()
+    val fan = items.filterIsInstance<FanGoodsEntity>()
+    val betray = items.filterIsInstance<BetrayGoodsEntity>()
+
+    if (official.isNotEmpty()) App.database.withTransaction {
+        val dao = App.database.goodsDao()
+        official.forEach { dao.setWish(it.goodsUid, on) }
+    }
+    if (fan.isNotEmpty()) App.fanDatabase.withTransaction {
+        val dao = App.fanDatabase.fanGoodsDao()
+        fan.forEach { dao.setWish(it.fanGoodsId, on) }
+    }
+    if (betray.isNotEmpty()) App.betrayDatabase.withTransaction {
+        val dao = App.betrayDatabase.betrayDao()
+        betray.forEach { dao.setWish(it.goodsId, on) }
+    }
+}
+
+private suspend fun excludeSelected(items: List<GoodsItem>) {
+    val official = items.filterIsInstance<GoodsEntity>()
+    val fan = items.filterIsInstance<FanGoodsEntity>()
+    val betray = items.filterIsInstance<BetrayGoodsEntity>()
+
+    if (official.isNotEmpty()) App.database.withTransaction {
+        val dao = App.database.goodsDao()
+        official.forEach { dao.setExcluded(it.goodsUid, true) }
+    }
+    if (fan.isNotEmpty()) App.fanDatabase.withTransaction {
+        val dao = App.fanDatabase.fanGoodsDao()
+        fan.forEach { dao.setExcluded(it.fanGoodsId, true) }
+    }
+    if (betray.isNotEmpty()) App.betrayDatabase.withTransaction {
+        val dao = App.betrayDatabase.betrayDao()
+        betray.forEach { dao.setExcluded(it.goodsId, true) }
     }
 }
 
@@ -205,7 +284,7 @@ internal fun LineActionButton(
         modifier = modifier
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .alpha(if (enabled) 1f else 0.38f)
-            .padding(vertical = 12.dp),
+            .padding(horizontal = 4.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(

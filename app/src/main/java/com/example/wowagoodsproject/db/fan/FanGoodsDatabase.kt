@@ -112,11 +112,11 @@ abstract class FanGoodsDatabase : RoomDatabase() {
                 if (lastId > 0) db.execSQL("UPDATE sqlite_sequence SET seq = MAX(seq, $lastId) WHERE name = 'tb_fan_goods'")
             }
         }
-        /** 12(3.6): 수집 안 함을 상태 값에서 떼어 따로 둔 표시 */
+        /** 12(3.6): 수집제외를 상태 값에서 떼어 따로 둔 표시 */
         val MIGRATION_11_12 = object : Migration(11, 12) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE tb_fan_goods ADD COLUMN fanGoodsIsExcluded INTEGER NOT NULL DEFAULT 0")
-                // 3.6 개발 중 상태 값으로 적었던 수집 안 함은 미보유 + 수집 안 함 표시로 옮긴다
+                // 3.6 개발 중 상태 값으로 적었던 수집제외는 미보유 + 수집제외 표시로 옮긴다
                 db.execSQL("UPDATE tb_fan_goods SET fanGoodsIsExcluded = 1, fanGoodsStatus = 'NOT_GOTTEN', fanGoodsIsGotten = 0 WHERE fanGoodsStatus = 'EXCLUDED'")
             }
         }

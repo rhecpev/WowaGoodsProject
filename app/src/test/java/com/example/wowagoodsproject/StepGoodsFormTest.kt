@@ -17,6 +17,8 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -111,7 +113,8 @@ class StepGoodsFormTest {
         }
         val node = compose.onAllNodesWithText(text).filter(hasClickAction()).onLast()
         runCatching { node.performScrollTo() }
-        node.performClick()
+        // 시트가 움직이는 동안에도 선택한 항목의 동작을 호출한다.
+        node.assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
     }
 
@@ -204,13 +207,13 @@ class StepGoodsFormTest {
 
         // 구매예정을 고르면 구매 정보 칸
         assertFalse(exists("구입처"))
-        tapLast("구매예정")
+        tapLast("보유예정")
         assertEquals(GoodsStatus.PENDING, status)
         assertTrue(exists("구입처") && exists("구매일") && exists("수령일"))
         compose.onAllNodesWithContentDescription("구입처").onFirst().performTextInput("트위터 통판"); compose.waitForIdle()
         assertEquals("트위터 통판", store)
         tapLast("다음")
-        assertTrue("요약에 구매예정", exists("구매예정 · 1개"))
+        assertTrue("요약에 보유예정", exists("보유예정 · 1개"))
         assertTrue("구매 정보는 아래 줄로", exists("구입처") && exists("트위터 통판"))
         assertTrue("시리즈를 비워 두면 미분류", exists("미분류"))
         assertEquals("", series + memo)
@@ -245,7 +248,7 @@ class StepGoodsFormTest {
         compose.waitForIdle()
         assertTrue("가격 줄에 필수 입력", exists("필수 입력"))
         assertTrue(exists("가격을 입력해야 저장할 수 있어요"))
-        tapLast("저장")
+        compose.onNodeWithText("저장").assertIsNotEnabled().performClick()
         assertEquals("비어 있으면 저장되지 않는다", 0, saved)
     }
 

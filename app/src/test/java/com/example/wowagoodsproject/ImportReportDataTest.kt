@@ -45,7 +45,7 @@ class ImportReportDataTest {
         val d = reportDataOf(report)!!
         assertEquals(ReportStat("보유 굿즈", 12, 19, "개"), d.summary[0])
         assertEquals(
-            listOf("명조 공식 보유", "명조 공식 구매예정", "명조 비공식 굿즈", "명조 비공식 보유", "명조 선호 캐릭터", "배신 굿즈", "배신 굿즈 보유"),
+            listOf("명조 공식 보유", "명조 공식 보유예정", "공식 굿즈 위시", "공식 굿즈 수집제외", "명조 비공식 굿즈", "명조 비공식 보유", "비공식 위시", "비공식 수집제외", "명조 선호 캐릭터", "배신 굿즈", "배신 굿즈 보유", "배신 굿즈 위시", "배신 굿즈 수집제외"),
             d.parts.map { it.label }
         )
         // 금희는 그대로라 빠진다. |증감| 큰 순, 같으면 After 큰 순, 그것도 같으면 이름순
@@ -61,9 +61,9 @@ class ImportReportDataTest {
     fun `배신 굿즈만 불러오면 명조 항목과 캐릭터는 없다`() {
         val report = RestoreReport(null, 0, null, null, betrayGoods = 8, betrayGenres = listOf("원신"), before = before, after = after)
         val d = reportDataOf(report)!!
-        assertEquals(listOf("배신 굿즈", "배신 굿즈 보유"), d.parts.map { it.label })
+        assertEquals(listOf("배신 굿즈", "배신 굿즈 보유", "배신 굿즈 위시", "배신 굿즈 수집제외"), d.parts.map { it.label })
         assertTrue(d.charas.isEmpty())
-        assertEquals(listOf("보유 굿즈", "구매예정"), d.summary.map { it.label })
+        assertEquals(listOf("보유 굿즈", "보유예정", "위시", "수집제외"), d.summary.map { it.label })
     }
 
     @Test

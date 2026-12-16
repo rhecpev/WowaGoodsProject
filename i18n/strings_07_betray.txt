@@ -19,6 +19,9 @@ chara_empty | 캐릭터가 없습니다 | No characters | キャラがいませ�
 betray_chara_empty_msg | 오른쪽 위 '캐릭터 추가'로 만들거나, 굿즈를 등록할 때 적은 캐릭터가 여기에 모입니다 | Create one with "Add character" at the top right, or characters from your goods appear here | 右上の「キャラを追加」で作るか、グッズ登録時に入れたキャラがここに集まります | 可通过右上角“添加角色”创建，登记周边时填写的角色也会汇集到这里
 chara_other | 다른 캐릭터 | Other characters | その他のキャラ | 其他角色
 chara_reorder_desc | %1$s 순서 %2$d번, 끌어서 바꾸기 | %1$s, position %2$d, drag to reorder | %1$s 順番%2$d番、ドラッグで並べ替え | %1$s 第%2$d位，拖动以调整顺序
+chara_reorder_open | 선호 캐릭터 순서 바꾸기 | Reorder favorites | お気に入りの並べ替え | 调整收藏角色顺序
+chara_reorder_title | 선호 캐릭터 순서 | Favorite order | お気に入りの順番 | 收藏角色顺序
+chara_reorder_hint | 캐릭터를 길게 눌러 원하는 자리로 끌어요. 1번부터 선으로 이어진 순서예요 | Long-press a character and drag it to a new spot. The line runs in order from 1 | キャラを長押しして好きな位置へドラッグします。1番から線でつながった順番です | 长按角色并拖到想要的位置。线条从1号开始按顺序相连
 chara_unfav | 선호 해제 | Remove from favorites | お気に入り解除 | 取消收藏
 chara_fav | 선호 캐릭터로 등록 | Add to favorites | お気に入りに登録 | 设为收藏角色
 genre_edit | 장르 편집 | Edit fandom | ジャンルを編集 | 编辑圈子

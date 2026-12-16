@@ -1,5 +1,10 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.component.ButtonShape
+
+import com.example.wowagoodsproject.component.AppDropdownMenu
+
+import com.example.wowagoodsproject.component.softCard
 import com.example.wowagoodsproject.component.limitTyped
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
@@ -36,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
@@ -51,13 +55,13 @@ import coil.compose.rememberAsyncImagePainter
 import java.io.File
 
 /*
- * 장르·캐릭터 편집 화면이 함께 쓰는 부품: 떠오르는 이름표가 있는 밑줄 이름 칸, 카메라/갤러리 버튼,
+ * 장르·캐릭터 편집 화면이 함께 쓰는 부품: 떠오르는 이름표가 있는 입력 칸, 카메라/갤러리 버튼,
  * 연필 표시가 붙은 아이콘(누르면 사진 변경 / 위치·크기 변경), 연필 표시가 붙은 배경 사진.
  */
 
 /**
- * 밑줄 하나로 된 이름 칸. 비어 있을 때는 칸 안에 [label] 이 보이고, 누르거나 입력하면 그 글자가 작은 이름표로 위로 올라간다.
- * 입력 중에는 밑줄이 진하고 굵어진다.
+ * 이름 입력 칸. 비어 있을 때는 칸 안에 [label] 이 보이고, 누르거나 입력하면 그 글자가 작은 이름표로 위로 올라간다.
+ * 입력 중에는 테두리가 진하고 굵어진다.
  */
 @Composable
 internal fun UnderlineNameField(
@@ -84,16 +88,19 @@ internal fun UnderlineNameField(
     val colors = MaterialTheme.colorScheme
     val floated = focused || value.isNotEmpty()
     val t by animateFloatAsState(if (floated) 1f else 0f, tween(180), label = "label")
-    val big = MaterialTheme.typography.titleLarge
+    val big = MaterialTheme.typography.titleMedium
     val small = MaterialTheme.typography.labelMedium
     val lineColor = when {
         isError -> colors.error
         focused -> colors.primary
-        else -> colors.outline
+        else -> colors.outlineVariant
     }
-    // 아이콘이 있으면 제목은 아이콘 아래(왼쪽 칸)에 두고, 칸에는 값과 밑줄만 둔다.
+    // 아이콘이 있으면 제목은 아이콘 아래(왼쪽 칸)에 두고, 칸에는 값만 둔다.
     val labelUnderIcon = leadingIcon != null
-    FieldWithIcon(leadingIcon, label = if (labelUnderIcon) label else null) { Column(modifier = Modifier.fillMaxWidth()) {
+    FieldWithIcon(leadingIcon, label = if (labelUnderIcon) label else null) { Column(modifier = Modifier.fillMaxWidth()
+        .softCard(12.dp)
+        .border(if (focused || isError) 2.dp else 1.dp, lineColor, ButtonShape)
+        .padding(horizontal = 12.dp, vertical = 4.dp)) {
         // 이미 적힌 값으로 열 때(요약에서 고치기 등) 커서를 글 끝에 둔다. 밖에서 값이 바뀌어도 끝으로.
         var field by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value, androidx.compose.ui.text.TextRange(value.length))) }
         if (field.text != value) field = androidx.compose.ui.text.input.TextFieldValue(value, androidx.compose.ui.text.TextRange(value.length))
@@ -124,10 +131,9 @@ internal fun UnderlineNameField(
                 style = androidx.compose.ui.text.lerp(big, small, t),
                 color = lerp(colors.onSurfaceVariant.copy(alpha = 0.7f), if (isError) colors.error else if (focused) colors.primary else colors.onSurfaceVariant, t),
                 maxLines = 1,
-                modifier = Modifier.offset(y = (8 - 28 * t).dp)
+                modifier = Modifier.offset(y = (8 - 26 * t).dp)
             )
         }
-        HorizontalDivider(thickness = if (focused || isError) 2.dp else 1.dp, color = lineColor)
         // 글자 수 제한에 닿으면 따로 적은 안내가 없을 때 "50자 제한입니다"
         val limitText = com.example.wowagoodsproject.component.limitNotice(value, maxLength)
         val shownSupporting = supporting.ifEmpty { limitText.orEmpty() }
@@ -195,17 +201,17 @@ internal fun rememberPhotoLaunch(onPicked: (Uri) -> Unit): PhotoLaunch {
 @Composable
 internal fun PhotoSourceButtons(onCamera: () -> Unit, onGallery: () -> Unit, onUrl: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedButton(onClick = onCamera, shape = RectangleShape, modifier = Modifier.weight(1f).height(56.dp)) {
+        OutlinedButton(onClick = onCamera, shape = com.example.wowagoodsproject.component.ButtonShape, modifier = Modifier.weight(1f).height(56.dp)) {
             Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Text(tr(R.string.camera), style = MaterialTheme.typography.titleSmall)
         }
-        OutlinedButton(onClick = onGallery, shape = RectangleShape, modifier = Modifier.weight(1f).height(56.dp)) {
+        OutlinedButton(onClick = onGallery, shape = com.example.wowagoodsproject.component.ButtonShape, modifier = Modifier.weight(1f).height(56.dp)) {
             Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Text(tr(R.string.gallery), style = MaterialTheme.typography.titleSmall)
         }
-        OutlinedButton(onClick = onUrl, shape = RectangleShape, modifier = Modifier.weight(1f).height(56.dp)) {
+        OutlinedButton(onClick = onUrl, shape = com.example.wowagoodsproject.component.ButtonShape, modifier = Modifier.weight(1f).height(56.dp)) {
             Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Text("URL", style = MaterialTheme.typography.titleSmall)
@@ -244,7 +250,7 @@ private fun PhotoEditMenu(
     onRemove: (() -> Unit)?
 ) {
     var pickSource by remember(expanded) { mutableStateOf(!hasPhoto) }
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+    AppDropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         if (pickSource) {
             DropdownMenuItem(
                 text = { Text(tr(R.string.camera)) },
@@ -347,7 +353,8 @@ internal fun EditableBanner(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+                // 홈 시리즈 카드와 같은 둥근 카드 바탕
+                .softCard(com.example.wowagoodsproject.component.CardRadius.item)
                 .clickable { menu = true }
                 .semantics { contentDescription = tr(R.string.bg_photo) },
             contentAlignment = Alignment.Center
@@ -398,7 +405,7 @@ internal fun SaveDeleteButtons(saveEnabled: Boolean, isSaving: Boolean, onSave: 
         if (onDelete != null) {
             OutlinedButton(
                 onClick = onDelete,
-                shape = RectangleShape,
+                shape = com.example.wowagoodsproject.component.ButtonShape,
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                 modifier = Modifier.weight(1f).height(56.dp)
@@ -407,7 +414,7 @@ internal fun SaveDeleteButtons(saveEnabled: Boolean, isSaving: Boolean, onSave: 
         Button(
             onClick = onSave,
             enabled = saveEnabled && !isSaving,
-            shape = RectangleShape,
+            shape = com.example.wowagoodsproject.component.ButtonShape,
             modifier = Modifier.weight(1f).height(56.dp)
         ) {
             if (isSaving) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)

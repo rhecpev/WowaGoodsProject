@@ -8,7 +8,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.Redeem
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,7 +31,7 @@ fun AddMenuButton(onGoods: () -> Unit, onSeries: (() -> Unit)?) {
             Icon(Icons.Default.Add, contentDescription = tr(R.string.common_add), tint = MaterialTheme.colorScheme.primary)
         }
         if (onSeries != null) {
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 DropdownMenuItem(
                     text = { Text(tr(R.string.common_goods)) },
                     leadingIcon = { Icon(Icons.Outlined.Redeem, contentDescription = null) },

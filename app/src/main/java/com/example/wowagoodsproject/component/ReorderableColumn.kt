@@ -84,12 +84,12 @@ fun <T> ReorderableColumn(
                         .onSizeChanged { state.heights[k] = it.height + state.spacingPx }
                         .zIndex(if (lifted) 1f else 0f)
                         .graphicsLayer { translationY = if (lifted) state.offset else 0f }
-                        .then(if (lifted) Modifier.shadow(10.dp, RoundedCornerShape(6.dp)) else Modifier)
-                        .background(MaterialTheme.colorScheme.background, RoundedCornerShape(6.dp))
+                        .then(if (lifted) Modifier.shadow(10.dp, ItemShape) else Modifier)
+                        .background(MaterialTheme.colorScheme.background, ItemShape)
                         .border(
                             if (lifted) 2.dp else 1.dp,
                             if (lifted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                            RoundedCornerShape(6.dp)
+                            ItemShape
                         )
                         .pointerInput(k) {
                             detectDragGesturesAfterLongPress(
@@ -163,26 +163,27 @@ fun ReorderBar(
     onSave: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // 하단 메뉴 자리에 두는 줄: 메뉴와 같은 옅은 바탕 + 위 얇은 선. 안내는 흐린 글자, 버튼은 강조색.
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .background(MaterialTheme.colorScheme.surface)
     ) {
+        androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(
             text = tr(R.string.order_edit_hint),
             style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onPrimaryContainer
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            // 노란 바탕 위에서도 또렷하게: 글자는 바탕 위 글자색
-            val colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer)
+            val colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary)
             if (onReset != null) TextButton(onClick = onReset, colors = colors) { Text(tr(R.string.common_reset_default)) }
             Spacer(modifier = Modifier.weight(1f))
             TextButton(onClick = onCancel, colors = colors) { Text(tr(R.string.common_cancel)) }
             Spacer(modifier = Modifier.width(4.dp))
             TextButton(onClick = onSave, colors = colors) { Text(tr(R.string.common_save), fontWeight = FontWeight.Bold) }
+        }
         }
     }
 }

@@ -89,6 +89,13 @@ class SearchViewModel : ViewModel() {
         _categoryFilter.value = category
     }
 
+    private val _wishOnly = MutableStateFlow(false)
+    val wishOnly: StateFlow<Boolean> = _wishOnly
+
+    fun setWishOnly(checked: Boolean) {
+        _wishOnly.value = checked
+    }
+
     fun setStatusFilter(type: FilterType) {
         _statusFilter.value = type
     }
@@ -98,6 +105,7 @@ class SearchViewModel : ViewModel() {
         _charaFilter.value = null
         _categoryFilter.value = null
         _statusFilter.value = FilterType.ALL
+        _wishOnly.value = false
     }
 
     /** 다중 선택한 굿즈를 한 번에 같은 상태로 바꾼다. [edit] 는 구매예정일 때 입력한 구매 정보. */

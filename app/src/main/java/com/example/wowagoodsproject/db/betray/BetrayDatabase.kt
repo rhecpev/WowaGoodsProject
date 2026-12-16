@@ -73,11 +73,11 @@ abstract class BetrayDatabase : RoomDatabase() {
             }
         }
 
-        /** 8(3.6): 수집 안 함을 상태 값에서 떼어 따로 둔 표시 */
+        /** 8(3.6): 수집제외를 상태 값에서 떼어 따로 둔 표시 */
         val MIGRATION_7_8 = object : Migration(7, 8) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE tb_betray_goods ADD COLUMN goodsIsExcluded INTEGER NOT NULL DEFAULT 0")
-                // 3.6 개발 중 상태 값으로 적었던 수집 안 함은 미보유 + 수집 안 함 표시로 옮긴다
+                // 3.6 개발 중 상태 값으로 적었던 수집제외는 미보유 + 수집제외 표시로 옮긴다
                 db.execSQL("UPDATE tb_betray_goods SET goodsIsExcluded = 1, goodsStatus = 'NOT_GOTTEN' WHERE goodsStatus = 'EXCLUDED'")
             }
         }

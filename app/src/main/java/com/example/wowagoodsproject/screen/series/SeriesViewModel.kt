@@ -133,7 +133,7 @@ class SeriesViewModel : ViewModel() {
     /** 캐릭터마다 (보유, 전체) 굿즈 수. 세트 굿즈는 뺀 목록을 받는다. */
     private fun countCharas(goods: List<GoodsEntity>): Map<String, Pair<Int, Int>> {
         val countMap = mutableMapOf<String, Pair<Int, Int>>()
-        // 수집 안 함은 수집률의 분모에서도 뺀다.
+        // 수집제외는 수집률의 분모에서도 뺀다.
         goods.filter { it.isCollected }.forEach { g ->
             g.goodsChara.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct().forEach { name ->
                 val current = countMap[name] ?: Pair(0, 0)

@@ -1,5 +1,7 @@
 package com.example.wowagoodsproject
 
+import com.example.wowagoodsproject.component.AppAlertDialog
+
 import com.example.wowagoodsproject.i18n.tr
 
 import android.annotation.SuppressLint
@@ -19,7 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -730,8 +731,7 @@ fun AppUpdateDialogs() {
         is AppUpdater.State.Available -> if (s.route != AppUpdater.Route.INSTALL) {
             // 플레이 빌드를 깃허브 APK 로 깐 경우: 앱이 받지 않고 스토어나 릴리즈 페이지로 보낸다.
             val toPlay = s.route == AppUpdater.Route.PLAY
-            AlertDialog(
-                shape = AppStyles.noticeDialogShape,
+            AppAlertDialog(
                 onDismissRequest = { AppUpdater.dismiss() },
                 title = { Text(tr(R.string.appupd_available)) },
                 text = {
@@ -770,8 +770,7 @@ fun AppUpdateDialogs() {
                 },
                 dismissButton = { TextButton(onClick = { AppUpdater.later() }) { Text(tr(R.string.appupd_later)) } }
             )
-        } else AlertDialog(
-            shape = AppStyles.noticeDialogShape,
+        } else AppAlertDialog(
             onDismissRequest = { AppUpdater.dismiss() },
             title = { Text(tr(R.string.appupd_available)) },
             text = {
@@ -799,8 +798,7 @@ fun AppUpdateDialogs() {
             // 새 앱을 깔고 돌아오면(화면 복귀) 다시 확인해 '데이터 옮기기'로 바꾼다.
             val tick by AppUpdater.resumeTick.collectAsState()
             val installed = androidx.compose.runtime.remember(tick, s) { AppUpdater.newAppInstalled(context) }
-            AlertDialog(
-                shape = AppStyles.noticeDialogShape,
+            AppAlertDialog(
                 onDismissRequest = { AppUpdater.dismiss() },
                 title = { Text(tr(R.string.migrate_title)) },
                 text = {
@@ -826,8 +824,7 @@ fun AppUpdateDialogs() {
                 dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { Text(tr(R.string.appupd_later)) } }
             )
         }
-        is AppUpdater.State.Exporting -> AlertDialog(
-            shape = AppStyles.noticeDialogShape,
+        is AppUpdater.State.Exporting -> AppAlertDialog(
             onDismissRequest = {},
             title = { Text(tr(R.string.migrate_exporting)) },
             text = {
@@ -839,8 +836,7 @@ fun AppUpdateDialogs() {
             },
             confirmButton = {}
         )
-        is AppUpdater.State.Downloading -> AlertDialog(
-            shape = AppStyles.noticeDialogShape,
+        is AppUpdater.State.Downloading -> AppAlertDialog(
             onDismissRequest = {},
             title = { Text(tr(R.string.appupd_downloading, s.release.display)) },
             text = {
@@ -853,24 +849,21 @@ fun AppUpdateDialogs() {
             confirmButton = {},
             dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { Text(tr(R.string.common_cancel)) } }
         )
-        is AppUpdater.State.NeedPermission -> AlertDialog(
-            shape = AppStyles.noticeDialogShape,
+        is AppUpdater.State.NeedPermission -> AppAlertDialog(
             onDismissRequest = { AppUpdater.dismiss() },
             title = { Text(tr(R.string.appupd_need_permission)) },
             text = { Text(tr(R.string.appupd_permission_text)) },
             confirmButton = { TextButton(onClick = { AppUpdater.retryInstall(context) }) { Text(tr(R.string.appupd_install)) } },
             dismissButton = { TextButton(onClick = { AppUpdater.openInstallPermissionSettings(context) }) { Text(tr(R.string.appupd_open_settings)) } }
         )
-        is AppUpdater.State.ReadyToInstall -> AlertDialog(
-            shape = AppStyles.noticeDialogShape,
+        is AppUpdater.State.ReadyToInstall -> AppAlertDialog(
             onDismissRequest = { AppUpdater.dismiss() },
             title = { Text(tr(R.string.appupd_downloaded, s.release.display)) },
             text = { Text(tr(R.string.appupd_tap_install)) },
             confirmButton = { TextButton(onClick = { AppUpdater.retryInstall(context) }) { Text(tr(R.string.appupd_install)) } },
             dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { Text(tr(R.string.appupd_later)) } }
         )
-        is AppUpdater.State.Failed -> AlertDialog(
-            shape = AppStyles.noticeDialogShape,
+        is AppUpdater.State.Failed -> AppAlertDialog(
             onDismissRequest = { AppUpdater.dismiss() },
             title = { Text(tr(R.string.appupd_failed)) },
             text = { Text(tr(R.string.appupd_failed_text, s.message)) },

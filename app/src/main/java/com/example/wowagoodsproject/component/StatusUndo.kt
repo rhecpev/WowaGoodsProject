@@ -15,7 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
 import androidx.room.withTransaction
 import com.example.wowagoodsproject.App
@@ -184,8 +183,7 @@ fun UndoSnackbarHost(modifier: Modifier = Modifier) {
     }
     Box(modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
         Snackbar(
-            // 앱 전체 기준: 둥근 박스 없이 각지게
-            shape = RectangleShape,
+            shape = ButtonShape,
             action = {
                 TextButton(onClick = { StatusUndo.undo(shown) }) {
                     Text(tr(R.string.undo_action), color = MaterialTheme.colorScheme.inversePrimary)

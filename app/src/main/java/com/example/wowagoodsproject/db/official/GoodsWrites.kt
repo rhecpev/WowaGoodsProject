@@ -29,7 +29,8 @@ suspend fun GoodsDao.modify(
     App.database.withTransaction {
         val fresh = (if (purchaseId == null) getByUid(id) else pendingOrder(purchaseId)?.takeIf { it.goodsUid == id })
             ?: return@withTransaction null
-        val updated = change(fresh)
+        // 보유가 되면 위시는 꺼진다(보유와 위시는 함께 켜질 수 없다)
+        val updated = change(fresh).let { if (it.status == GoodsStatus.GOTTEN && it.goodsIsWish) it.copy(goodsIsWish = false) else it }
         if (updated != fresh) {
             val receive = updated.status == GoodsStatus.GOTTEN && (fresh.status == GoodsStatus.PENDING || receiveExtra)
             update(updated, receive)
@@ -42,7 +43,7 @@ suspend fun GoodsDao.modify(
     }
 
 /**
- * 세트 굿즈의 보유 상태를 구성품에 맞춘다(수집 안 함을 뺀 구성품이 모두 보유면 보유, 아니면 미보유).
+ * 세트 굿즈의 보유 상태를 구성품에 맞춘다(수집제외를 뺀 구성품이 모두 보유면 보유, 아니면 미보유).
  */
 private suspend fun GoodsDao.syncSetStatus(series: String, memo: String) {
     if (memo.isEmpty()) return
@@ -204,20 +205,20 @@ suspend fun GoodsDao.cancelExtra(id: Int) {
     modify(id) { if (it.goodsExtraQuantity <= 0) it else it.copy(goodsExtraQuantity = 0, goodsShippingDate = "") }
 }
 
-/** 위시 표시를 켜거나 끈다(상태·수량·구매 정보는 그대로). 켜면 수집 안 함은 풀린다. */
+/** 위시 표시를 켜거나 끈다(상태·수량·구매 정보는 그대로). 켜면 수집제외는 풀린다. 보유 굿즈에는 켤 수 없다. */
 suspend fun GoodsDao.setWish(id: Int, on: Boolean) {
     App.database.withTransaction {
         val before = getByUid(id) ?: return@withTransaction
-        val updated = modify(id) { it.copy(goodsIsWish = on, goodsIsExcluded = it.goodsIsExcluded && !on) } ?: return@withTransaction
-        // 구성품의 수집 안 함이 풀렸을 때만 세트 보유 판단을 다시 한다(위시만 바뀐 것은 세트와 상관없다)
+        val updated = modify(id) { if (on && it.status == GoodsStatus.GOTTEN) it else it.copy(goodsIsWish = on, goodsIsExcluded = it.goodsIsExcluded && !on) } ?: return@withTransaction
+        // 구성품의 수집제외가 풀렸을 때만 세트 보유 판단을 다시 한다(위시만 바뀐 것은 세트와 상관없다)
         if (before.goodsIsExcluded != updated.goodsIsExcluded && updated.goodsCategory != CATEGORY_SET)
             syncSetStatus(updated.goodsSeries, updated.goodsMemo)
     }
 }
 
 /**
- * 수집 안 함 표시를 켜거나 끈다. 미보유 굿즈에만 켤 수 있고(아니면 그대로), 켜면 위시는 꺼진다.
- * 구성품이면 세트 보유 판단(수집 안 함 구성품은 빼고 모두 보유면 보유)도 다시 한다.
+ * 수집제외 표시를 켜거나 끈다. 미보유 굿즈에만 켤 수 있고(아니면 그대로), 켜면 위시는 꺼진다.
+ * 구성품이면 세트 보유 판단(수집제외 구성품은 빼고 모두 보유면 보유)도 다시 한다.
  */
 suspend fun GoodsDao.setExcluded(id: Int, on: Boolean) {
     App.database.withTransaction {

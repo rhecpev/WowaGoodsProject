@@ -1,6 +1,5 @@
 package com.example.wowagoodsproject.component
 
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -90,8 +89,8 @@ fun ProgressDialog(
         )
     ) {
         Surface(
-            shape = RectangleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = DialogShape, border = cardBorder(),
+            color = MaterialTheme.colorScheme.surface,
             shadowElevation = 8.dp
         ) {
             Column(

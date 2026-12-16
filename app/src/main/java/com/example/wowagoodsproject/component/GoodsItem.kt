@@ -51,7 +51,7 @@ interface GoodsItem {
     val isWish: Boolean get() = false
 
     /**
-     * 수집 안 함 표시(3.6). 미보유 굿즈에만 켤 수 있고, 상태가 미보유에서 바뀌면 풀린다([withStatus] 들).
+     * 수집제외 표시(3.6). 미보유 굿즈에만 켤 수 있고, 상태가 미보유에서 바뀌면 풀린다([withStatus] 들).
      * 켜져 있으면 수집률의 분모·분자에서 빠지고 목록에서 흐리게 보인다. 위시와 함께 켜지지 않는다.
      */
     val isExcluded: Boolean get() = false
@@ -81,11 +81,11 @@ const val CATEGORY_COMPONENT = "구성품"
 
 /**
  * 굿즈 상태: 미보유 · 구매예정 · 보유.
- * 위시·수집 안 함은 상태가 아니라 따로 둔 표시다([GoodsItem.isWish]·[GoodsItem.isExcluded]).
+ * 위시·수집제외는 상태가 아니라 따로 둔 표시다([GoodsItem.isWish]·[GoodsItem.isExcluded]).
  */
 enum class GoodsStatus { GOTTEN, NOT_GOTTEN, PENDING }
 
-/** 3.6 개발 중 잠깐 수집 안 함을 상태 값으로 적던 때의 문자열. DB 이전·백업 불러오기에서 '미보유 + 수집 안 함 표시'로 바꿔 읽는다. */
+/** 3.6 개발 중 잠깐 수집제외를 상태 값으로 적던 때의 문자열. DB 이전·백업 불러오기에서 '미보유 + 수집제외 표시'로 바꿔 읽는다. */
 const val LEGACY_EXCLUDED_STATUS = "EXCLUDED"
 
 /**
@@ -101,16 +101,16 @@ const val LEGACY_WISH_STATUS = "WISH"
 fun recordStatusOf(status: String, isWish: Boolean): String =
     if (isWish && goodsStatusOf(status) == GoodsStatus.NOT_GOTTEN) LEGACY_WISH_STATUS else status
 
-/** 수집 대상인지(수집 안 함이 아니면). 수집률은 이것만 센다. */
+/** 수집 대상인지(수집제외가 아니면). 수집률은 이것만 센다. */
 val GoodsItem.isCollected: Boolean get() = !isExcluded
 
-/** 목록·배지에 보일 상태: 수집 안 함이면 [GottenStatus.EXCLUDED](흐리게), 아니면 상태 그대로 */
+/** 목록·배지에 보일 상태: 수집제외면 [GottenStatus.EXCLUDED](흐리게), 아니면 상태 그대로 */
 fun GoodsItem.displayStatus(): GottenStatus = if (isExcluded) GottenStatus.EXCLUDED else status.asGottenStatus()
 
 /** DB·백업에 적힌 상태 문자열을 읽는다. 모르는 값이면 앱이 꺼지지 않게 미보유로 본다. */
 fun goodsStatusOf(name: String?): GoodsStatus =
     GoodsStatus.entries.firstOrNull { it.name == name } ?: GoodsStatus.NOT_GOTTEN
-/** 화면에 보일 상태(배지·색). PARTIAL(세트 일부 보유)·EXCLUDED(수집 안 함 표시)는 보이기 위한 값이다. */
+/** 화면에 보일 상태(배지·색). PARTIAL(세트 일부 보유)·EXCLUDED(수집제외 표시)는 보이기 위한 값이다. */
 enum class GottenStatus { GOTTEN, NOT_GOTTEN, PARTIAL, PENDING, EXCLUDED }
 
 /** 한글 등 비 ASCII 문자가 섞인 이미지 URL을 Coil이 읽을 수 있게 인코딩한다. */

@@ -66,7 +66,7 @@ data class BetrayGoodsEntity(
     val goodsExtraQuantity: Int = 0,
     /** 위시 표시(3.6, DB 7). 상태와 따로 둔다. [GoodsItem.isWish] */
     val goodsIsWish: Boolean = false,
-    /** 수집 안 함 표시(3.6, DB 8). 미보유일 때만. [GoodsItem.isExcluded] */
+    /** 수집제외 표시(3.6, DB 8). 미보유일 때만. [GoodsItem.isExcluded] */
     val goodsIsExcluded: Boolean = false,
     /** 지금 보이는 구매예정 줄의 번호. 0 이면 없다. 되돌리기에 쓴다. */
     val goodsPurchaseId: Int = 0
@@ -93,7 +93,8 @@ data class BetrayGoodsEntity(
 /** 상태를 바꾼다. 규칙은 2차창작(withStatus)과 같다: 미보유면 수량 1, 구매예정이 아니면 배송 시작일을 지운다. */
 fun BetrayGoodsEntity.withStatus(status: GoodsStatus) = copy(
     goodsStatus = status.name,
-    // 수집 안 함 표시는 미보유일 때만 남는다
+    // 수집제외 표시는 미보유일 때만 남는다
+    goodsIsWish = goodsIsWish && status != GoodsStatus.GOTTEN,
     goodsIsExcluded = goodsIsExcluded && status == GoodsStatus.NOT_GOTTEN,
     goodsQuantity = if (status == GoodsStatus.GOTTEN || status == GoodsStatus.PENDING) goodsQuantity else 1,
     goodsShippingDate = if (status == GoodsStatus.PENDING || (status == GoodsStatus.GOTTEN && goodsExtraQuantity > 0)) goodsShippingDate else "",

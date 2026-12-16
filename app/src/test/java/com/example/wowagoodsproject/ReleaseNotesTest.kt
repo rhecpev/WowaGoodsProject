@@ -32,7 +32,7 @@ class ReleaseNotesTest {
     @Test
     fun 변경점_화면은_최신_버전부터_보여_준다() {
         val versions = com.example.wowagoodsproject.component.ReleaseNotes.allVersions().map { it.first }
-        org.junit.Assert.assertEquals(BuildConfig.VERSION_NAME, versions.first())
+        org.junit.Assert.assertEquals(BuildConfig.VERSION_NAME.substringBefore("-"), versions.first())
         // 숫자로 견준다(2.10 이 2.9 보다 새 버전)
         org.junit.Assert.assertTrue(com.example.wowagoodsproject.component.ReleaseNotes.compareVersions("2.10", "2.9") > 0)
         org.junit.Assert.assertEquals(versions, versions.sortedWith { a, b -> com.example.wowagoodsproject.component.ReleaseNotes.compareVersions(b, a) })

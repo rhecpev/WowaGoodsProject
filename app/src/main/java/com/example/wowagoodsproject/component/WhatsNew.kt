@@ -15,7 +15,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import com.example.wowagoodsproject.R
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -52,6 +51,28 @@ object ReleaseNotes {
 
     // 문구는 strings.xml(i18n/strings_09_release.txt). 언어를 바꾸면 그 언어로 다시 읽도록 매번 만든다.
     private val notes: Map<String, List<ReleaseSection>> get() = mapOf(
+        "3.7" to listOf(
+            ReleaseSection(
+                tr(R.string.rn_3_7_01),
+                items = listOf(tr(R.string.rn_3_7_02), tr(R.string.rn_3_7_03), tr(R.string.rn_3_7_04))
+            ),
+            ReleaseSection(
+                tr(R.string.rn_3_7_05),
+                items = listOf(tr(R.string.rn_3_7_06), tr(R.string.rn_3_7_07), tr(R.string.rn_3_7_08))
+            ),
+            ReleaseSection(
+                tr(R.string.rn_3_7_09),
+                items = listOf(tr(R.string.rn_3_7_10), tr(R.string.rn_3_7_11), tr(R.string.rn_3_7_12))
+            ),
+            ReleaseSection(
+                tr(R.string.rn_3_7_13),
+                items = listOf(tr(R.string.rn_3_7_14), tr(R.string.rn_3_7_15), tr(R.string.rn_3_7_16), tr(R.string.rn_3_7_17), tr(R.string.rn_3_7_18))
+            ),
+            ReleaseSection(
+                tr(R.string.rn_3_7_19),
+                items = listOf(tr(R.string.rn_3_7_20), tr(R.string.rn_3_7_21))
+            )
+        ),
         "3.6" to listOf(
             ReleaseSection(
                 tr(R.string.rn_3_6_16),
@@ -444,7 +465,7 @@ object ReleaseNotes {
     private const val PREFS = "wowa_prefs"
     private const val KEY_SEEN_VERSION = "whats_new_seen_version"
 
-    val currentVersion: String get() = BuildConfig.VERSION_NAME
+    val currentVersion: String get() = BuildConfig.VERSION_NAME.removeSuffix("-test").removeSuffix("-qa")
 
     /** 적어 둔 모든 버전의 변경점. 최신 버전이 앞 */
     fun allVersions(): List<Pair<String, List<ReleaseSection>>> =
@@ -502,9 +523,8 @@ fun WhatsNewDialog(
     val page = pagerState.currentPage
     val isLast = page >= sections.lastIndex
 
-    AlertDialog(
-        // 안내 팝업(변경점·구매 정보 등)은 살짝 둥근 모서리
-        shape = AppStyles.noticeDialogShape,
+    AppAlertDialog(
+
         onDismissRequest = onDismiss,
         title = { Text(tr(R.string.whatsnew_title, version)) },
         text = {

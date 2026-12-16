@@ -29,7 +29,7 @@ class GoodsSortTest {
         CharaEntity(charaNm = "장리")
     )
 
-    @Test fun seriesDateFirstThenFavoriteSingleThenFavoriteMultiThenRest() {
+    @Test fun seriesDateFirstThenFavoriteRankThenSingleBeforeMulti() {
         val ranks = GoodsSort.favoriteRanks(charas)
         // 시리즈 날짜: 굿즈 발매일과 달라도 시리즈 날짜로 묶는다
         com.example.wowagoodsproject.component.WuwaSeriesDates.official = mapOf("2주년" to "2026-03-01", "1주년" to "2025-07-01")
@@ -46,9 +46,9 @@ class GoodsSortTest {
                 g(9, "금희", "2026-03-01", series = "2주년", category = "포카")
             )
             val sorted = GoodsSort.official(list, ranks, GoodsSort.collator(Locale.KOREAN)).map { it.goodsUid }
-            // 2주년(최신 시리즈): 선호 단일(금희 키링·포카 → 카멜리아) → 선호 여러 명 → 나머지 단일(가나다) → 나머지 여러 명
+            // 2주년(최신 시리즈): 금희 굿즈(단일 → 여러 명) → 카멜리아 → 나머지 단일(가나다) → 나머지 여러 명
             // 1주년: 선호 단일(금희) → 나머지 단일(장리)
-            assertEquals(listOf(5, 9, 2, 3, 7, 6, 8, 4, 1), sorted)
+            assertEquals(listOf(5, 9, 3, 2, 7, 6, 8, 4, 1), sorted)
         } finally {
             com.example.wowagoodsproject.component.WuwaSeriesDates.official = emptyMap()
         }

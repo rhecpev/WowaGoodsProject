@@ -4,11 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.RectangleShape
 import com.example.wowagoodsproject.R
 import com.example.wowagoodsproject.i18n.AppLocale
 import com.example.wowagoodsproject.i18n.tr
@@ -48,8 +46,7 @@ object UserGuide {
 /** 처음 설치한 뒤 한 번 띄우는 사용 가이드 안내 창. 변경점 팝업과 같은 모양(각진 AlertDialog). */
 @Composable
 fun GuidePromptDialog(onOpen: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        shape = RectangleShape,
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(tr(R.string.guide_prompt_title)) },
         text = { Text(tr(R.string.guide_prompt_body)) },

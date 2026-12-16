@@ -21,7 +21,7 @@ private val ICON_COLUMN_WIDTH = 60.dp
 
 /**
  * 입력 칸 왼쪽에 아이콘을 둔다. [leadingIcon] 이 없으면 칸만.
- * [label] 이 있으면 왼쪽 칸에 아이콘, 그 아래 제목을 두고(칸 안에는 값과 밑줄만), 아이콘은 값 글자 줄에 맞춘다.
+ * [label] 이 있으면 왼쪽 칸에 아이콘, 그 아래 제목을 두고(칸 안에는 값만), 아이콘은 값 글자 줄에 맞춘다.
  * [centerAligned] 면 왼쪽 칸을 오른쪽 내용의 가운데에 맞춘다(캐릭터 줄처럼 밑줄 없는 칸).
  * 굿즈 등록의 모든 칸(글자 칸·고르기 칸·캐릭터)이 같은 자리·크기를 쓴다.
  */
@@ -47,7 +47,7 @@ fun FieldWithIcon(
                     .padding(end = 8.dp, top = if (centerAligned) 0.dp else 10.dp),
                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
             ) {
-                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.primary) {
                     Box(modifier = Modifier.size(24.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { leadingIcon() }
                 }
                 Text(
@@ -70,7 +70,7 @@ fun FieldWithIcon(
             modifier = Modifier.padding(end = 14.dp, bottom = 12.dp).size(24.dp),
             contentAlignment = androidx.compose.ui.Alignment.Center
         ) {
-            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.primary) {
                 leadingIcon()
             }
         }

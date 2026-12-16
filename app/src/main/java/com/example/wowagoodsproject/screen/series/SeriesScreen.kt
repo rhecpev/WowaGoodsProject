@@ -37,7 +37,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import com.example.wowagoodsproject.component.pageBackground
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material3.*
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.*
@@ -83,16 +89,28 @@ fun SeriesScreen(
     filterViewModel: FilterViewModel = viewModel(),
     detailViewModel: GoodsDetailViewModel = viewModel(),
     listModeViewModel: ListModeViewModel = viewModel(),
-    /** 다른 화면(소식)에서 시리즈를 열고 들어왔을 때, 시리즈를 닫으면 그 화면으로 돌아간다. */
-    onSeriesClosed: (() -> Unit)? = null
+    /**
+     * 뒤로 가기(기기 뒤로·제목 줄 화살표)로 시리즈를 닫을 때. 받은 닫기 함수를 언제 부를지 정한다.
+     * 다른 화면에서 시리즈를 열고 들어왔으면 그 화면으로 옮긴 뒤에 닫아, 떠나는 동안 시리즈 목록이 비치지 않게 한다.
+     */
+    onSeriesBack: ((close: () -> Unit) -> Unit)? = null,
+    /** 시리즈 개수 바꾸기를 마쳤을 때(저장·취소): 마이페이지로 돌아간다 */
+    onColumnsEditDone: () -> Unit = {}
 ) {
     val filteredList by viewModel.filteredSeriesList.collectAsState()
+    // 한 줄에 놓는 시리즈 수(마이페이지 '시리즈 개수')
+    // 마이페이지 '시리즈 개수'로 들어와 바꾸는 중이면 막대로 고른 개수를 바로 보여 준다(저장 전)
+    val savedSeriesColumns by com.example.wowagoodsproject.component.SeriesColumns.count.collectAsState()
+    val columnsEditing by com.example.wowagoodsproject.component.SeriesColumns.editing.collectAsState()
+    val columnsDraft by com.example.wowagoodsproject.component.SeriesColumns.draft.collectAsState()
+    val seriesColumns = if (columnsEditing) columnsDraft else savedSeriesColumns
     val selectedTab by viewModel.selectedTab.collectAsState()
     val allCharaList by viewModel.allCharaList.collectAsState()
     val selectedCharaFilter by viewModel.selectedCharaFilter.collectAsState()
     val selectedSeries by viewModel.selectedSeries.collectAsState()
     val seriesGoods by viewModel.seriesGoods.collectAsState()
     val filterType by filterViewModel.filterType.collectAsState()
+    val wishOnly by filterViewModel.wishOnly.collectAsState()
     val selectedGoods by detailViewModel.selectedGoods.collectAsState()
     val isGridMode by listModeViewModel.isGridMode.collectAsState()
     val seriesCharaCountMap by viewModel.seriesCharaCountMap.collectAsState()
@@ -134,12 +152,12 @@ fun SeriesScreen(
         .sorted()
 
     val filteredGoods = filterGoodsList(
-        list = filterViewModel.applyFilter(seriesGoods, filterType).second,
+        list = filterViewModel.applyFilter(seriesGoods, filterType, wishOnly).second,
         charaFilter = selectedGoodsCharaFilter,
         categoryFilter = selectedGoodsCategoryFilter
     )
     val AllSeriesGoods = filterGoodsList(
-        list = filterViewModel.applyFilter(seriesGoods, filterType).first,
+        list = filterViewModel.applyFilter(seriesGoods, filterType, wishOnly).first,
         charaFilter = selectedGoodsCharaFilter,
         categoryFilter = selectedGoodsCategoryFilter
     )
@@ -165,8 +183,7 @@ fun SeriesScreen(
         filterViewModel.clearGoodsFilter()
     }
     val backFromSeries: () -> Unit = {
-        closeSeries()
-        onSeriesClosed?.invoke()
+        onSeriesBack?.invoke(closeSeries) ?: closeSeries()
     }
 
     // 하단 메뉴를 다시 눌러 시리즈 목록으로 돌아온 경우에도 다중 선택을 끝낸다.
@@ -312,6 +329,7 @@ fun SeriesScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxWidth().weight(1f)) {
         val series = selectedSeries
         if (series != null) {
             TopBar(
@@ -357,6 +375,8 @@ fun SeriesScreen(
                 FilterBar(
                     filterType = filterType,
                     onFilterChange = { filterViewModel.setFilter(it) },
+                    wishOnly = wishOnly,
+                    onWishOnlyChange = filterViewModel::setWishOnly,
                     goodsList = AllSeriesGoods,
                     selectionMode = selection.mode,
                     onToggleSelection = { selection.toggleMode() },
@@ -372,7 +392,7 @@ fun SeriesScreen(
                     if (selection.mode && !isLandscape) BulkStatusButtons(bulk)
                     GoodsListContent(
                         goods = filteredGoods,
-                        scrollResetKey = filterType,
+                        scrollResetKey = filterType to wishOnly,
                         isGridMode = isGridMode,
                         gridColumns = gridColumns,
                         onGoodsClick = {
@@ -387,8 +407,9 @@ fun SeriesScreen(
             }
             // 가로 화면에서는 상태 필터를 왼쪽에 세로로 세워 목록이 쓸 높이를 넓힌다.
             SidePanelLayout(sidePanel = isLandscape, panel = statusFilter, content = goodsArea)
-        } else {
-            TopBar(
+        } else Column(modifier = Modifier.fillMaxSize().pageBackground()) {
+            // 홈과 같은 구분선 없는 머리 줄. 바탕이 본문과 이어진다.
+            com.example.wowagoodsproject.component.PageHeader(
                 title = tr(R.string.common_official),
                 actions = {
                     TopBarAction(
@@ -441,16 +462,11 @@ fun SeriesScreen(
                 fitHorizontally = true
             ) {
                 if (filteredList.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.background),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = if (titleQuery.isNotBlank()) tr(R.string.search_no_results_query, titleQuery.trim()) else tr(R.string.series_none),
-                            color = MaterialTheme.colorScheme.onBackground)
-                    }
+                    // 바탕을 칠하지 않아 화면 그라데이션과 이어지고, 빈 화면은 공통 안내 모양을 쓴다
+                    com.example.wowagoodsproject.component.EmptyState(
+                        icon = if (titleQuery.isNotBlank()) Icons.Default.SearchOff else Icons.Outlined.CollectionsBookmark,
+                        title = if (titleQuery.isNotBlank()) tr(R.string.search_no_results_query, titleQuery.trim()) else tr(R.string.series_none)
+                    )
                 } else {
                     val tabScrollPositions by viewModel.tabScrollPositions.collectAsState()
 
@@ -473,21 +489,43 @@ fun SeriesScreen(
 
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            state = listState
+                            state = listState,
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(com.example.wowagoodsproject.component.seriesGridGap(seriesColumns))
                         ) {
-                            itemsIndexed(filteredList) { index, series ->
+                            // 두 개 이상이면 사진 위주의 작은 카드를 한 줄에 여럿
+                            if (seriesColumns > 1) items(filteredList.chunked(seriesColumns)) { row ->
+                                com.example.wowagoodsproject.component.SeriesGridRow(row, seriesColumns) { series ->
+                                    com.example.wowagoodsproject.component.SeriesCompactCard(
+                                        title = DataTr.series(series.seriesNm),
+                                        info = listOf(series.seriesDate, DataTr.country(series.seriesCountry)).filter { it.isNotBlank() }.joinToString(" · "),
+                                        image = series.seriesUrl.ifEmpty { null },
+                                        columns = seriesColumns,
+                                        onClick = {
+                                            if (!columnsEditing) {
+                                                viewModel.saveScrollPosition(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
+                                                viewModel.selectSeries(series)
+                                            }
+                                        }
+                                    )
+                                }
+                            } else itemsIndexed(filteredList) { index, series ->
                                 val charas = viewModel.getCharasForSeries(series)
                                 Card(
                                     modifier = Modifier.fillMaxWidth(),
                                     onClick = {
-                                        viewModel.saveScrollPosition(
-                                            listState.firstVisibleItemIndex,
-                                            listState.firstVisibleItemScrollOffset
-                                        )
-                                        viewModel.selectSeries(series)
+                                        if (!columnsEditing) {
+                                            viewModel.saveScrollPosition(
+                                                listState.firstVisibleItemIndex,
+                                                listState.firstVisibleItemScrollOffset
+                                            )
+                                            viewModel.selectSeries(series)
+                                        }
                                     },
-                                    shape = RoundedCornerShape(0.dp),
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                                    // 둥근 카드: 옅은 반투명 면 + 가는 테두리(홈 카드와 같다)
+                                    shape = RoundedCornerShape(16.dp),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f)),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                                 ) {
                                     if (isLandscape) {
                                         Row(
@@ -586,23 +624,38 @@ fun SeriesScreen(
                                                     painter = rememberAsyncImagePainter(model = series.seriesUrl.ifEmpty { null }),
                                                     contentDescription = null,
                                                     modifier = Modifier.fillMaxSize(),
-                                                    contentScale = ContentScale.Fit
+                                                    contentScale = ContentScale.Crop
                                                 )
                                             }
                                             Column(modifier = Modifier.padding(AppStyles.paddingMedium)) {
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                                    verticalAlignment = Alignment.CenterVertically
-                                                ) {
-                                                    Text(
-                                                        text = DataTr.series(series.seriesNm),
-                                                        style = AppStyles.textCardTitle
-                                                    )
-                                                    Text(
-                                                        text = listOf(series.seriesDate, DataTr.country(series.seriesCountry)).filter { it.isNotBlank() }.joinToString(" · "),
-                                                        style = AppStyles.textCardSmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                // 이름 · (달력) 날짜 · 나라, 오른쪽에 들어가는 화살표
+                                                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(
+                                                            text = DataTr.series(series.seriesNm),
+                                                            style = AppStyles.textCardTitle,
+                                                            fontWeight = FontWeight.Bold
+                                                        )
+                                                        Spacer(modifier = Modifier.height(4.dp))
+                                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                                            Icon(
+                                                                Icons.Default.CalendarToday,
+                                                                contentDescription = null,
+                                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                modifier = Modifier.size(14.dp)
+                                                            )
+                                                            Spacer(modifier = Modifier.width(4.dp))
+                                                            Text(
+                                                                text = listOf(series.seriesDate, DataTr.country(series.seriesCountry)).filter { it.isNotBlank() }.joinToString(" · "),
+                                                                style = AppStyles.textCardSmall,
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                            )
+                                                        }
+                                                    }
+                                                    Icon(
+                                                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                                                     )
                                                 }
                                                 Spacer(modifier = Modifier.height(AppStyles.paddingSmall))
@@ -635,19 +688,15 @@ fun SeriesScreen(
                                         }
                                     }
                                 }
-                                if (index < filteredList.lastIndex) {
-                                    HorizontalDivider(
-                                        thickness = 1.dp,
-                                        color = MaterialTheme.colorScheme.outline
-                                    )
-                                    Spacer(modifier = Modifier.height(AppStyles.paddingMedium))
-                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+    // 하단 메뉴 자리(MainScreen 이 숨긴다)에 개수 막대와 저장·취소 줄
+    if (columnsEditing) com.example.wowagoodsproject.component.SeriesColumnsBar(onDone = onColumnsEditDone)
     }
 }
 

@@ -1,9 +1,15 @@
 package com.example.wowagoodsproject.i18n
 
+import com.example.wowagoodsproject.component.ItemShape
+import com.example.wowagoodsproject.component.cardBorder
+
 import android.app.Activity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.ui.draw.drawWithContent
@@ -86,9 +92,9 @@ fun LanguageBlock() {
         ) {
             Text(
                 text = tr(R.string.language_title),
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
             // 평소: 지금 언어 한 칸만. 누르면 휠이 떠오른다.
@@ -124,6 +130,73 @@ fun LanguageBlock() {
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+/** 지금 고른 언어 이름(늘 그 언어로 적는다) */
+@Composable
+fun currentLanguageName(): String {
+    val context = LocalContext.current
+    return remember { AppLocale.selected(context) }.nativeName
+}
+
+/** 언어 고르기 창: 국기와 언어 이름 칸을 2x2 로 놓고, 누르면 그 언어로 바꾸고 닫는다. 마이페이지 설정의 '언어' 동그라미가 쓴다. */
+@Composable
+fun LanguagePickerDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val selected = remember { AppLocale.selected(context) }
+    com.example.wowagoodsproject.component.AppAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr(R.string.language_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                AppLanguage.entries.chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { lang ->
+                            LanguageCell(
+                                lang = lang,
+                                isSelected = lang == selected,
+                                onClick = {
+                                    onDismiss()
+                                    // 굿즈 번역 칸을 비우고 새 언어로 다시 채운다(진행 창은 MainActivity 가 띄운다)
+                                    if (lang != selected) context.findActivity()?.let { GoodsTr.switchLanguage(it, lang) }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        if (row.size < 2) Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(tr(R.string.common_close)) } }
+    )
+}
+
+/** 국기 + 언어 이름 칸. 지금 언어는 강조색 바탕·테두리 */
+@Composable
+private fun LanguageCell(lang: AppLanguage, isSelected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(14.dp)
+    val primary = MaterialTheme.colorScheme.primary
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(if (isSelected) primary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .border(if (isSelected) 2.dp else 1.dp, if (isSelected) primary else MaterialTheme.colorScheme.outlineVariant, shape)
+            .semantics { this.selected = isSelected }
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .padding(vertical = 14.dp, horizontal = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(text = lang.flag, fontSize = 30.sp)
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = lang.nativeName,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+            color = if (isSelected) primary else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1
+        )
     }
 }
 
@@ -176,8 +249,8 @@ private fun WheelOverlay(anchor: Rect, onDismiss: () -> Unit, content: @Composab
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
             ) {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shape = ItemShape, border = cardBorder(),
+                    color = MaterialTheme.colorScheme.surface,
                     tonalElevation = 3.dp,
                     shadowElevation = 8.dp,
                     modifier = Modifier.fillMaxWidth()

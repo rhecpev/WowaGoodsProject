@@ -5,6 +5,10 @@ import com.example.wowagoodsproject.R
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -17,11 +21,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 
 /**
  * 보유 상태별 필터. "전체 12 · 보유 3 ..." 처럼 박스 없는 선 탭([LineTab])을 가로 스크롤로 늘어놓는다.
- * [onToggleSelection] 을 넘기면 맨 왼쪽에 다중 선택 버튼을 둔다.
+ * 위시와 다중 선택은 상태 탭 위의 도구 줄에 둔다.
  * 다중 선택 중([selectionMode])에는 필터를 바꾸면 고른 굿즈가 목록에서 사라질 수 있어 칩을 잠근다.
  * [selectionContent] 를 넘기면 다중 선택 중에는 잠긴 칩 대신 그 내용을 칩 자리에 보여준다.
  * 가로로 놓을 때는 한 줄짜리, [vertical] 일 때는 위아래로 쌓이는 내용을 넘겨야 한다.
@@ -32,6 +37,8 @@ fun FilterBar(
     filterType: FilterType,
     onFilterChange: (FilterType) -> Unit,
     goodsList: List<GoodsItem>,
+    wishOnly: Boolean,
+    onWishOnlyChange: (Boolean) -> Unit,
     selectionMode: Boolean = false,
     onToggleSelection: (() -> Unit)? = null,
     vertical: Boolean = false,
@@ -39,24 +46,40 @@ fun FilterBar(
 ) {
     val excludedCount = goodsList.count { it.isExcluded }
     val wishCount = goodsList.count { it.isWish }
-    val options = listOfNotNull(
+    val options = listOf(
         Triple(FilterType.ALL, tr(R.string.common_all), goodsList.size),
         Triple(FilterType.GOTTEN, tr(R.string.common_status_gotten), goodsList.count { it.isGotten }),
         Triple(FilterType.NOT_GOTTEN, tr(R.string.common_status_none), goodsList.count { it.status == GoodsStatus.NOT_GOTTEN && !it.isExcluded }),
         Triple(FilterType.PENDING, tr(R.string.common_status_pending), goodsList.count { it.status == GoodsStatus.PENDING }),
-        // 위시는 상태가 아니라 하트 표시라 보유·구매예정과 겹칠 수 있다. 하나라도 있을 때만(또는 보고 있는 중)
-        if (wishCount > 0 || filterType == FilterType.WISH)
-            Triple(FilterType.WISH, tr(R.string.common_status_wish), wishCount) else null,
-        // 수집 안 함은 하나라도 있을 때만(또는 그 필터를 보고 있는 중)
-        if (excludedCount > 0 || filterType == FilterType.EXCLUDED)
-            Triple(FilterType.EXCLUDED, tr(R.string.common_status_excluded), excludedCount) else null
+        Triple(FilterType.EXCLUDED, tr(R.string.common_status_excluded), excludedCount)
     )
 
     FilterRow(
         selectionMode = selectionMode,
         onToggleSelection = onToggleSelection,
         vertical = vertical,
-        selectionContent = selectionContent
+        selectionContent = selectionContent,
+        onWishToggle = { onWishOnlyChange(!wishOnly) },
+        wishControl = {
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = if (wishOnly) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    contentDescription = null,
+                    tint = if (wishOnly) com.example.wowagoodsproject.ui.theme.AppStyles.colorWish
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = "${tr(R.string.common_status_wish)} $wishCount",
+                    modifier = Modifier.padding(start = 8.dp),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1
+                )
+            }
+        }
     ) {
         options.forEach { (type, label, count) ->
             CountFilterChip(
@@ -154,9 +177,8 @@ fun ProcessFilterBar(
 }
 
 /**
- * 필터 줄의 틀. 다중 선택 버튼은 왼쪽에 고정하고, 칩들만 그 오른쪽에서 가로로 스크롤한다.
- * 칩이 많아 옆으로 밀어도 다중 선택 버튼은 항상 보인다.
- * [vertical] 이면 다중 선택 버튼을 맨 위에 두고 칩을 그 아래로 쌓는다. 폭과 스크롤은 감싸는 쪽([SidePanelLayout])이 정한다.
+ * 상태 탭 아래에 위시·다중 선택 도구 줄을 둔다. 상태 탭만 가로로 스크롤한다.
+ * [vertical] 이면 상태 탭과 도구를 위아래로 쌓는다. 폭과 스크롤은 감싸는 쪽([SidePanelLayout])이 정한다.
  * [selectionContent] 가 있으면 다중 선택 중에는 칩 대신 그것을 보여준다.
  */
 @Composable
@@ -165,6 +187,8 @@ private fun FilterRow(
     onToggleSelection: (() -> Unit)?,
     vertical: Boolean = false,
     selectionContent: (@Composable () -> Unit)? = null,
+    wishControl: (@Composable () -> Unit)? = null,
+    onWishToggle: (() -> Unit)? = null,
     chips: @Composable () -> Unit
 ) {
     if (vertical) {
@@ -174,11 +198,26 @@ private fun FilterRow(
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (onToggleSelection != null) {
-                MultiSelectToggle(selectionMode = selectionMode, onToggle = onToggleSelection)
-                Spacer(modifier = Modifier.height(4.dp))
-            }
             if (selectionMode && selectionContent != null) selectionContent() else chips()
+            if (onToggleSelection != null) {
+                if (wishControl == null) {
+                    MultiSelectToggle(selectionMode = selectionMode, onToggle = onToggleSelection)
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onToggleSelection)
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.Checklist, contentDescription = null, tint = if (selectionMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                        Text(tr(if (selectionMode) R.string.multi_end else R.string.multi_start), modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge, maxLines = 2)
+                    }
+                }
+            }
+            if (wishControl != null) {
+                Box(modifier = Modifier.fillMaxWidth().clickable(role = Role.Checkbox) { onWishToggle?.invoke() }) {
+                    wishControl()
+                }
+            }
         }
         return
     }
@@ -186,34 +225,73 @@ private fun FilterRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 4.dp),
+            .padding(top = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (onToggleSelection != null) {
+        if (onToggleSelection != null && wishControl == null) {
             Box(modifier = Modifier.padding(start = 16.dp, end = 8.dp)) {
                 MultiSelectToggle(selectionMode = selectionMode, onToggle = onToggleSelection)
             }
         }
-        if (selectionMode && selectionContent != null) {
-            Box(
+        // 다중 선택 중에는 안내 줄을 칩 위에 겹쳐 그린다. 칩은 안 보이게 남겨 두어 줄 높이가 바뀌지 않는다
+        // (안내 줄이 더 높으면 아래 도구 줄·목록이 밀렸다).
+        val replaced = selectionMode && selectionContent != null
+        BoxWithConstraints(modifier = Modifier.weight(1f)) {
+            val startPad = if (onToggleSelection != null && wishControl == null) 0.dp else 8.dp
+            val endPad = 8.dp
+            // 다 들어가면 줄 폭에 고르게 펼치고, 넘치면 옆으로 민다
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(start = if (onToggleSelection != null) 4.dp else 16.dp, end = 8.dp, bottom = 4.dp)
-            ) { selectionContent() }
-            return@Row
-        }
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .horizontalScroll(rememberScrollState())
-                .padding(start = if (onToggleSelection != null) 0.dp else 8.dp, end = 8.dp),
-            verticalAlignment = Alignment.Bottom
-        ) {
-            chips()
+                    .fillMaxWidth()
+                    .then(if (replaced) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier)
+                    .horizontalScroll(rememberScrollState(), enabled = !replaced)
+                    .padding(start = startPad, end = endPad)
+                    .widthIn(min = maxWidth - startPad - endPad),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                chips()
+            }
+            if (replaced) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .padding(start = 16.dp, end = 8.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) { selectionContent?.invoke() }
+            }
         }
     }
     // 탭 아래 얇은 기준선. 고른 탭의 강조색 밑줄이 이 선 바로 위에 놓인다.
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    if (wishControl != null) {
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 6.dp)
+                .softCard(CardRadius.item)
+                .height(IntrinsicSize.Min),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (onToggleSelection != null) {
+                Row(
+                    modifier = Modifier.weight(1f).fillMaxHeight()
+                        .clickable(role = Role.Button, onClick = onToggleSelection)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.Checklist, contentDescription = null, tint = if (selectionMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                    Text(tr(if (selectionMode) R.string.multi_end else R.string.multi_start), modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                }
+            }
+            VerticalDivider()
+            Box(
+                modifier = Modifier.weight(1f).fillMaxHeight()
+                    .clickable(role = Role.Checkbox) { onWishToggle?.invoke() },
+                contentAlignment = Alignment.Center
+            ) { wishControl() }
+        }
+    }
     }
 }
 
@@ -272,7 +350,7 @@ fun LineTab(
             modifier = if (vertical) Modifier.weight(1f) else Modifier
         )
         if (count != null) {
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = "$count",
                 style = MaterialTheme.typography.labelLarge,
@@ -310,7 +388,7 @@ fun LineTab(
     } else {
         Column(modifier = base.width(IntrinsicSize.Max)) {
             Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 content = content
             )

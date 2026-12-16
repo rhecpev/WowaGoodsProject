@@ -1,8 +1,10 @@
 package com.example.wowagoodsproject
 
+import com.example.wowagoodsproject.component.ButtonShape
+import com.example.wowagoodsproject.component.pageBackground
+
 import com.example.wowagoodsproject.i18n.tr
 
-import androidx.compose.ui.graphics.RectangleShape
 import com.example.wowagoodsproject.component.WhatsNewDialog
 import com.example.wowagoodsproject.component.GuidePromptDialog
 import com.example.wowagoodsproject.component.UserGuide
@@ -35,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.wowagoodsproject.component.ProgressDialog
 import com.example.wowagoodsproject.component.ProgressPanel
 import com.example.wowagoodsproject.navigation.MainScreen
@@ -274,7 +277,7 @@ private fun StartupScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .pageBackground()
             .safeDrawingPadding(),
         contentAlignment = Alignment.Center
     ) {
@@ -327,11 +330,11 @@ private fun StartupScreen(
  * 고르면 저장하고 액티비티를 다시 만들어 그 언어로 데이터를 받는다. 나중에 마이페이지 '언어'에서 바꿀 수 있다.
  */
 @Composable
-private fun LanguagePickScreen(onPick: (com.example.wowagoodsproject.i18n.AppLanguage) -> Unit) {
+internal fun LanguagePickScreen(onPick: (com.example.wowagoodsproject.i18n.AppLanguage) -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .pageBackground()
             .safeDrawingPadding(),
         contentAlignment = Alignment.Center
     ) {
@@ -365,11 +368,13 @@ private fun LanguagePickScreen(onPick: (com.example.wowagoodsproject.i18n.AppLan
             com.example.wowagoodsproject.i18n.AppLanguage.entries.forEach { lang ->
                 androidx.compose.material3.OutlinedButton(
                     onClick = { onPick(lang) },
-                    shape = androidx.compose.ui.graphics.RectangleShape,
+                    shape = ButtonShape,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 4.dp)
                 ) {
+                    Text(lang.flag, fontSize = 20.sp)
+                    Spacer(modifier = Modifier.width(10.dp))
                     Text(lang.nativeName, style = MaterialTheme.typography.titleSmall)
                 }
             }

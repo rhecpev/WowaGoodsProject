@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.fan
 
+import com.example.wowagoodsproject.component.ButtonShape
+import com.example.wowagoodsproject.component.pageBackground
+
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 import com.example.wowagoodsproject.i18n.DataTr
@@ -43,7 +46,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -157,7 +159,7 @@ fun FanAddScreen(
             onDismissRequest = { seriesVm.close(); addSeriesPrefill = null },
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
         ) {
-            Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Surface(modifier = Modifier.fillMaxSize().pageBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground) {
                 com.example.wowagoodsproject.screen.betray.SeriesEditScreen(
                     key = "fanSeriesFromGoods:$prefill",
                     target = null,
@@ -252,9 +254,10 @@ internal fun PhotoPicker(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        // 홈·마이페이지 카드와 같은 바탕(옅은 반투명 면 + 가는 테두리)
+        shape = RoundedCornerShape(com.example.wowagoodsproject.component.CardRadius.group),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
     ) {
         if (imageUri != null) {
             Box {
@@ -309,17 +312,17 @@ internal fun PhotoPicker(
                 )
                 Spacer(modifier = Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(onClick = onCamera, contentPadding = PHOTO_BUTTON_PADDING) {
+                    FilledTonalButton(shape = ButtonShape, onClick = onCamera, contentPadding = PHOTO_BUTTON_PADDING) {
                         Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(tr(R.string.camera), maxLines = 1, softWrap = false)
                     }
-                    FilledTonalButton(onClick = onGallery, contentPadding = PHOTO_BUTTON_PADDING) {
+                    FilledTonalButton(shape = ButtonShape, onClick = onGallery, contentPadding = PHOTO_BUTTON_PADDING) {
                         Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(tr(R.string.gallery), maxLines = 1, softWrap = false)
                     }
-                    FilledTonalButton(onClick = onUrl, contentPadding = PHOTO_BUTTON_PADDING) {
+                    FilledTonalButton(shape = ButtonShape, onClick = onUrl, contentPadding = PHOTO_BUTTON_PADDING) {
                         Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("URL", maxLines = 1, softWrap = false)
@@ -393,7 +396,7 @@ internal fun PickerField(
             }
         }
     }
-    com.example.wowagoodsproject.component.UnderlineTextField(
+    com.example.wowagoodsproject.component.AppTextField(
         value = value,
         onValueChange = {},
         readOnly = true,
@@ -572,7 +575,7 @@ private fun CharaPickerDialog(
             modifier = m
         )
       }, bottom = {
-        Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text(tr(R.string.common_done)) }
+        Button(shape = ButtonShape, onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text(tr(R.string.common_done)) }
       })
     }
 }

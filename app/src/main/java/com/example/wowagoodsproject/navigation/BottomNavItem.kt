@@ -33,7 +33,6 @@ sealed class BottomNavItem(
     object Series : BottomNavItem("series", R.string.nav_official, Icons.Filled.CollectionsBookmark, Icons.Outlined.CollectionsBookmark)
     object Character : BottomNavItem("character", R.string.nav_chara, Icons.Filled.Groups, Icons.Outlined.Groups, iconRes = CHARA_ICON_RES)
     object FanArt : BottomNavItem("fanart", R.string.nav_unofficial, Icons.Filled.Palette, Icons.Outlined.Palette)
-    // 굿즈 검색(Search)·캐릭터별(Character)은 3.6부터 하단 탭이 아니다(홈의 돋보기·선호 캐릭터 화살표로 간다). 경로만 남는다.
     object Search : BottomNavItem("search", R.string.nav_search, Icons.Filled.Search, Icons.Outlined.Search)
     object MyPage : BottomNavItem("mypage", R.string.nav_mypage, Icons.Filled.AccountCircle, Icons.Outlined.AccountCircle)
 }

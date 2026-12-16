@@ -1,5 +1,7 @@
 package com.example.wowagoodsproject.component
 
+import androidx.compose.ui.draw.clip
+
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 
@@ -17,7 +19,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -117,8 +118,7 @@ fun PhotoUrlDialog(onPicked: (Uri) -> Unit, onDismiss: () -> Unit) {
             }
         }
     }
-    AlertDialog(
-        shape = RectangleShape,
+    AppAlertDialog(
         onDismissRequest = { if (!loading) onDismiss() },
         title = { Text(tr(R.string.photo_url_title)) },
         text = {
@@ -128,7 +128,7 @@ fun PhotoUrlDialog(onPicked: (Uri) -> Unit, onDismiss: () -> Unit) {
                 modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                com.example.wowagoodsproject.component.UnderlineTextField(
+                com.example.wowagoodsproject.component.AppTextField(
                     value = url,
                     onValueChange = { url = it; error = null; previewUrl = null },
                     label = { Text(tr(R.string.photo_url_label)) },
@@ -151,13 +151,13 @@ fun PhotoUrlDialog(onPicked: (Uri) -> Unit, onDismiss: () -> Unit) {
                     OutlinedButton(
                         onClick = { previewUrl = url.trim() },
                         enabled = !loading,
-                        shape = RectangleShape,
+                        shape = ButtonShape,
                         modifier = Modifier.fillMaxWidth()
                     ) { Text(tr(R.string.photo_preview)) }
                 }
                 if (valid && previewUrl != null) {
                     Box(
-                        modifier = Modifier.fillMaxWidth().height(previewHeight).background(MaterialTheme.colorScheme.surfaceVariant),
+                        modifier = Modifier.fillMaxWidth().height(previewHeight).clip(ButtonShape).background(MaterialTheme.colorScheme.surfaceVariant),
                         contentAlignment = Alignment.Center
                     ) {
                         Image(

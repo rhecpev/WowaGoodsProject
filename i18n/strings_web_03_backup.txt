@@ -21,8 +21,8 @@ web_import_done | 불러오기 완료 | Import complete | 読み込み完了 | �
 web_items_changed_n | %1$d개 항목이 바뀌었어요 | %1$d items changed | %1$d項目が変わりました | %1$d个项目有变化
 web_no_counts_changed | 바뀐 개수가 없어요 | No counts changed | 変わった数はありません | 数量没有变化
 web_report_compare | 불러오기 전후 비교 | Before/after import comparison | 読み込み前後の比較 | 导入前后对比
-web_official_pending_goods | 구매예정 공식 굿즈 | Official goods planned | 購入予定の公式グッズ | 待购官方周边
-web_betray_owned_pending | 배신 굿즈 보유·구매예정 | Other fandoms owned/planned | ほかのジャンルのグッズ 所持・購入予定 | 其他圈子的周边 已拥有/待购
+web_official_pending_goods | 보유예정 공식 굿즈 | Official goods planned | 購入予定の公式グッズ | 待购官方周边
+web_betray_owned_pending | 배신 굿즈 보유·보유예정 | Other fandoms owned/planned | ほかのジャンルのグッズ 所持・購入予定 | 其他圈子的周边 已拥有/待购
 web_missing_skipped | 이 브라우저 공식 굿즈 목록에 없는 굿즈 %1$d개는 건너뜀(데이터를 업데이트한 뒤 다시 불러오면 들어가요) | %1$d items not in this browser's official list are skipped (update data and import again to include them) | このブラウザの公式グッズ一覧にない%1$d個はスキップ（データを更新してから再度読み込むと入ります） | 此浏览器官方周边列表中没有的%1$d个将跳过（更新数据后重新导入即可加入）
 web_fan_replaced | 지금 비공식 굿즈는 모두 파일 것으로 바뀝니다 | All current unofficial goods will be replaced by the file | 現在の非公式グッズはすべてファイルの内容に置き換わります | 当前非官方周边将全部替换为文件中的内容
 web_detail_changed_opt | %1$s: 굿즈 %2$d개 → %3$d개 | %1$s: %2$d → %3$d goods | %1$s: グッズ%2$d個 → %3$d個 | %1$s：周边%2$d个 → %3$d个

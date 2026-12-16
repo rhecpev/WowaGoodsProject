@@ -77,7 +77,7 @@ fun toggleGoodsWish(goods: GoodsItem) {
     }
 }
 
-/** 수집 안 함 버튼(굿즈 상세·세트 창): [goods] 의 수집 안 함 표시를 뒤집는다(미보유일 때만 켜진다). 판단은 DB 의 최신 값으로. */
+/** 수집제외 버튼(굿즈 상세·세트 창): [goods] 의 수집제외 표시를 뒤집는다(미보유일 때만 켜진다). 판단은 DB 의 최신 값으로. */
 fun toggleGoodsExcluded(goods: GoodsItem) {
     statusScope.launch {
         when (goods) {

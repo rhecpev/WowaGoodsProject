@@ -54,7 +54,7 @@ import java.util.Locale
 
 /*
  * 배신 굿즈 굿즈 검색. 명조 굿즈 검색(SearchScreen)과 같은 모양:
- * 검색창 → 캐릭터·카테고리 고르기(밑줄형) → 보유 상태 필터·다중 선택 → 공식 / 2차창작 구역으로 나눈 결과.
+ * 검색창 → 캐릭터·카테고리 고르기 → 보유 상태 필터·다중 선택 → 공식 / 2차창작 구역으로 나눈 결과.
  * 데이터는 이 장르 배신 굿즈만 쓴다.
  */
 
@@ -87,6 +87,7 @@ internal fun BetraySearch(
     var charaFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var categoryFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var statusFilter by rememberSaveable { mutableStateOf(FilterType.ALL) }
+    var wishOnly by rememberSaveable { mutableStateOf(false) }
     var showCharaDialog by remember { mutableStateOf(false) }
     var showCategoryDialog by remember { mutableStateOf(false) }
     var selectedId by remember { mutableStateOf<Int?>(null) }
@@ -98,7 +99,6 @@ internal fun BetraySearch(
         FilterType.GOTTEN -> status == GoodsStatus.GOTTEN
         FilterType.NOT_GOTTEN -> status == GoodsStatus.NOT_GOTTEN && !isExcluded
         FilterType.PENDING -> status == GoodsStatus.PENDING
-        FilterType.WISH -> isWish
         FilterType.EXCLUDED -> isExcluded
     }
 
@@ -108,7 +108,7 @@ internal fun BetraySearch(
     val results = remember(textMatched, charaFilter, categoryFilter, hasFilter) {
         if (!hasFilter) emptyList() else textMatched.filter { it.hasChara(charaFilter) && it.hasCategory(categoryFilter) }
     }
-    val shown = remember(results, statusFilter) { sortForList(results.filter { it.hasStatus(statusFilter) }) }
+    val shown = remember(results, statusFilter, wishOnly) { sortForList(results.filter { it.hasStatus(statusFilter) && (!wishOnly || it.isWish) }) }
     val shownOfficial = shown.filter { it.kind == BetrayKind.OFFICIAL }
     val shownFan = shown.filter { it.kind == BetrayKind.FAN }
 
@@ -259,6 +259,8 @@ internal fun BetraySearch(
                 FilterBar(
                     filterType = statusFilter,
                     onFilterChange = { statusFilter = it },
+                    wishOnly = wishOnly,
+                    onWishOnlyChange = { wishOnly = it },
                     goodsList = results,
                     selectionMode = selection.mode,
                     onToggleSelection = { selection.toggleMode() },
@@ -286,7 +288,7 @@ internal fun BetraySearch(
                     val groupedOfficial = remember(shownOfficial, seriesDates) { com.example.wowagoodsproject.component.groupBySeries(shownOfficial) { seriesDates[it.goodsSeries.trim()].orEmpty() } }
                     val groupedFan = remember(shownFan, seriesDates) { com.example.wowagoodsproject.component.groupBySeries(shownFan) { seriesDates[it.goodsSeries.trim()].orEmpty() } }
                     // 그리드/리스트를 바꿔도 보던 굿즈 자리를 이어 가고, 보유 상태 필터를 바꾸면 맨 위에서 새로 시작한다
-                    val stateOf = com.example.wowagoodsproject.component.rememberGroupedSwitchStates(listOf(groupedOfficial, groupedFan), isGridMode, gridColumns, titled = true, resetKey = statusFilter)
+                    val stateOf = com.example.wowagoodsproject.component.rememberGroupedSwitchStates(listOf(groupedOfficial, groupedFan), isGridMode, gridColumns, titled = true, resetKey = statusFilter to wishOnly)
                     com.example.wowagoodsproject.component.GridListSwitch(isGridMode) { grid ->
                         LazyColumn(modifier = Modifier.fillMaxSize(), state = stateOf(grid)) {
                             val onClick: (BetrayGoodsEntity) -> Unit = { g ->

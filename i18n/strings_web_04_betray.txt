@@ -13,8 +13,8 @@ web_down | 아래로 | Move down | 下へ | 下移
 web_unnamed_genre | 이름 없는 장르 | Unnamed fandom | 名前のないジャンル | 未命名圈子
 web_owned_ratio | %1$d/%2$d 보유 | %1$d/%2$d owned | %1$d/%2$d 所持 | 已拥有 %1$d/%2$d
 web_edit_name | %1$s 편집 | Edit %1$s | %1$sを編集 | 编辑%1$s
-web_genre_pending_suffix | · 구매예정 %1$d | · %1$d planned | · 購入予定 %1$d | · 待购 %1$d
-web_genre_header_summary | 굿즈 <b>%1$d</b>개 · 보유 <b>%2$d</b>개 · 구매예정 <b>%3$d</b>개 | <b>%1$d</b> goods · <b>%2$d</b> owned · <b>%3$d</b> planned | グッズ<b>%1$d</b>個 · 所持<b>%2$d</b>個 · 購入予定<b>%3$d</b>個 | 周边<b>%1$d</b>个 · 已拥有<b>%2$d</b>个 · 待购<b>%3$d</b>个
+web_genre_pending_suffix | · 보유예정 %1$d | · %1$d planned | · 購入予定 %1$d | · 待购 %1$d
+web_genre_header_summary | 굿즈 <b>%1$d</b>개 · 보유 <b>%2$d</b>개 · 보유예정 <b>%3$d</b>개 | <b>%1$d</b> goods · <b>%2$d</b> owned · <b>%3$d</b> planned | グッズ<b>%1$d</b>個 · 所持<b>%2$d</b>個 · 購入予定<b>%3$d</b>個 | 周边<b>%1$d</b>个 · 已拥有<b>%2$d</b>个 · 待购<b>%3$d</b>个
 web_genre_manage | 장르 관리 | Manage fandom | ジャンル管理 | 圈子管理
 web_series_manage | 시리즈 관리 | Manage series | シリーズ管理 | 系列管理
 web_export_genre_only | 이 장르만 추출 | Export this fandom only | このジャンルだけ書き出す | 仅导出此圈子
@@ -38,7 +38,7 @@ web_chara_fav_name | %1$s 선호로 | Add %1$s to favorites | %1$sをお気に�
 web_fav_order_note | 위에 있을수록 먼저 보이고, 대표 사진도 앞 캐릭터 굿즈로 고릅니다. | Characters higher up show first, and cover photos are picked from their goods first. | 上にあるほど先に表示され、代表写真も前のキャラのグッズから選びます。 | 越靠前越先显示，封面图也优先选取靠前角色的周边。
 web_fav_order_saved | 선호 순서를 저장했습니다 | Favorite order saved | お気に入りの順番を保存しました | 已保存收藏顺序
 web_owned_chara_facet | 보유 굿즈 캐릭터 | Characters in owned goods | 所持グッズのキャラ | 已拥有周边的角色
-web_no_pending_goods | 구매예정 굿즈가 없습니다 | No planned goods | 購入予定グッズはありません | 没有待购周边
+web_no_pending_goods | 보유예정 굿즈가 없습니다 | No planned goods | 購入予定グッズはありません | 没有待购周边
 web_no_owned_goods | 보유한 굿즈가 없습니다 | No owned goods | 所持しているグッズはありません | 没有已拥有的周边
 web_photo_open_failed | 사진을 열 수 없습니다 | Can't open the photo | 写真を開けません | 无法打开图片
 web_icon_make_failed | 아이콘을 만들지 못했습니다 | Couldn't create the icon | アイコンを作成できませんでした | 无法生成图标

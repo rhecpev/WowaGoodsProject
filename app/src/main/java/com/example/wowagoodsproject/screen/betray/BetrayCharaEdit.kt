@@ -1,5 +1,8 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.component.AppAlertDialog
+import com.example.wowagoodsproject.component.ButtonShape
+
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 
@@ -26,7 +29,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -256,8 +258,7 @@ fun BetrayCharaEditScreen(
 
     var confirmDelete by remember { mutableStateOf(false) }
     if (confirmDelete) {
-        AlertDialog(
-            shape = RectangleShape,
+        AppAlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text(tr(R.string.chara_delete_q, target.name)) },
             text = { Text(tr(R.string.chara_delete_text)) },
@@ -318,7 +319,7 @@ fun BetrayCharaEditScreen(
             SegmentedButton(
                 selected = favorite == true,
                 onClick = { viewModel.favorite.value = true },
-                shape = SegmentedButtonDefaults.itemShape(0, 2, RoundedCornerShape(0.dp)),
+                shape = SegmentedButtonDefaults.itemShape(0, 2, ButtonShape),
                 icon = {
                     Icon(
                         if (favorite == true) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
@@ -331,7 +332,7 @@ fun BetrayCharaEditScreen(
             SegmentedButton(
                 selected = favorite == false,
                 onClick = { viewModel.favorite.value = false },
-                shape = SegmentedButtonDefaults.itemShape(1, 2, RoundedCornerShape(0.dp))
+                shape = SegmentedButtonDefaults.itemShape(1, 2, ButtonShape)
             ) { Text(tr(R.string.chara_fav_no)) }
         }
     }

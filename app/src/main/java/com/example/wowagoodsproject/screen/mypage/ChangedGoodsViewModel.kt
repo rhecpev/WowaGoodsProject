@@ -87,7 +87,7 @@ class ChangedGoodsViewModel : ViewModel() {
     fun toggleGotten(goods: GoodsEntity) =
         editGoods(setOf(goods.goodsUid)) { goodsDao.toggleGotten(goods.goodsUid) }
 
-    /** 상세의 상태 줄에서 고른 상태(위시·수집 안 함 포함)를 바로 적는다. */
+    /** 상세의 상태 줄에서 고른 상태(위시·수집제외 포함)를 바로 적는다. */
     fun setStatus(goods: GoodsEntity, status: GoodsStatus) =
         editGoods(setOf(goods.goodsUid)) { com.example.wowagoodsproject.db.writeGoodsStatus(goods, status) }
 

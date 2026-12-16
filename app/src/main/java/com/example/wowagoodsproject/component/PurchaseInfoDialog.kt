@@ -4,13 +4,11 @@ import com.example.wowagoodsproject.ui.theme.AppStyles
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Clear
@@ -100,7 +98,7 @@ fun PurchaseInfoDialog(
             onPick = { store = it; storeTouched = true; suggestOpen = false },
             onDismiss = { suggestOpen = false }
         ) {
-            com.example.wowagoodsproject.component.UnderlineTextField(
+            com.example.wowagoodsproject.component.AppTextField(
                 value = store,
                 onValueChange = { store = limitTyped(it, store, InputLimits.STORE); storeTouched = true; suggestOpen = true },
                 label = { Text(tr(R.string.detail_store)) },
@@ -155,8 +153,8 @@ fun PurchaseInfoDialog(
                 modifier = Modifier
                     .widthIn(max = 680.dp)
                     .fillMaxWidth(0.9f),
-                shape = AppStyles.noticeDialogShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh
+                shape = DialogShape, border = cardBorder(),
+                color = MaterialTheme.colorScheme.surface
             ) {
                 Row(
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 12.dp),
@@ -168,7 +166,7 @@ fun PurchaseInfoDialog(
                     ) {
                         Text(
                             text = title,
-                            style = MaterialTheme.typography.headlineSmall,
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         countNote()
@@ -197,8 +195,7 @@ fun PurchaseInfoDialog(
         return
     }
 
-    AlertDialog(
-        shape = AppStyles.noticeDialogShape,
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -222,7 +219,7 @@ internal fun DatePickField(
     icon: ImageVector,
     date: String,
     onDateChange: (String) -> Unit,
-    /** true 면 다른 입력 칸처럼 왼쪽에 아이콘 + 그 아래 제목, 오른쪽에 날짜와 밑줄(굿즈 등록·시리즈 편집) */
+    /** true 면 다른 입력 칸처럼 왼쪽에 아이콘 + 그 아래 제목, 오른쪽에 날짜 선택 칸(굿즈 등록·시리즈 편집) */
     labelUnderIcon: Boolean = false
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
@@ -239,7 +236,7 @@ internal fun DatePickField(
     if (labelUnderIcon) {
         Box(modifier = Modifier.fillMaxWidth().clickable { showDatePicker = true }) {
             FieldWithIcon({ Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp)) }, label = label) {
-                Column(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.fillMaxWidth().softCard(12.dp).padding(horizontal = 12.dp, vertical = 4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = date.ifEmpty { tr(R.string.purchase_pick_date) },
@@ -254,14 +251,12 @@ internal fun DatePickField(
                             }
                         }
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 }
             }
         }
         return
     }
-    // 다른 입력 칸과 같은 모양: 상자 없이 밑줄 하나. 누르면 달력.
-    Column(modifier = Modifier.fillMaxWidth().clickable { showDatePicker = true }) {
+    Column(modifier = Modifier.fillMaxWidth().softCard(12.dp).clickable { showDatePicker = true }) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -292,6 +287,5 @@ internal fun DatePickField(
                 }
             }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
     }
 }

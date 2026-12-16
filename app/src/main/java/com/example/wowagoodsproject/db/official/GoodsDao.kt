@@ -8,14 +8,18 @@ import androidx.room.Update
 import com.example.wowagoodsproject.component.GoodsStatus
 import com.example.wowagoodsproject.component.todayDateString
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 
 /**
  * 공식 굿즈 읽기·쓰기. 읽을 때는 굿즈 줄에 첫 구매예정 줄을 조인해 [GoodsEntity] 로 돌려주고,
  * 쓸 때는 [GoodsEntity] 를 굿즈 줄과 구매예정 줄로 나눠 적는다([save]).
  */
 @Dao
-abstract class GoodsDao {
+abstract class GoodsDao(private val database: GoodsDatabase) {
     @Query("$GOODS_PENDING_ORDERS ORDER BY p.purchaseId")
     protected abstract fun joinedPendingOrders(): Flow<List<GoodsWithPurchase>>
 
@@ -53,7 +57,19 @@ abstract class GoodsDao {
 
     open suspend fun getAll(): List<GoodsEntity> = joinedAll().map { it.toEntity() }
 
-    open fun getAllFlow(): Flow<List<GoodsEntity>> = joinedAllFlow().map { list -> list.map { it.toEntity() } }
+    /**
+     * 전체 굿즈 흐름은 한 번만 읽어 나눠 쓴다. 앱을 켜면 홈·공식·캐릭터·마이페이지·검색·번역이 한꺼번에 구독하는데,
+     * 따로 읽으면 굿즈 수천 개 조인 쿼리가 여러 번 겹쳐 돌아 첫 화면이 몇 초 늦게 채워졌다.
+     * 마지막 구독이 끝나고 5초 뒤에 쿼리를 멈추고 들고 있던 값도 버린다(다시 구독하면 옛 값 없이 새로 읽는다).
+     */
+    private val sharedAll: Flow<List<GoodsEntity>> by lazy {
+        joinedAllFlow()
+            .map { list -> list.map { it.toEntity() } }
+            .flowOn(Dispatchers.Default)
+            .shareIn(database.sharingScope, SharingStarted.WhileSubscribed(5_000, replayExpirationMillis = 0), replay = 1)
+    }
+
+    open fun getAllFlow(): Flow<List<GoodsEntity>> = sharedAll
 
     /** 여러 시리즈의 굿즈를 한 번에(시리즈마다 따로 읽지 않게). 인자는 999개까지라 부르는 쪽이 나눠 부른다 */
     open suspend fun getBySeriesIn(series: List<String>): List<GoodsEntity> = joinedBySeriesIn(series).map { it.toEntity() }
@@ -196,11 +212,15 @@ abstract class GoodsDao {
     open suspend fun restoreStatus(before: GoodsEntity, after: GoodsEntity) {
         val current = rowByUid(before.goodsUid) ?: return
         val original = before.toRow()
+        val restoreWish = before.status != GoodsStatus.GOTTEN &&
+            (if (before.isWish != after.isWish) before.isWish else current.goodsIsWish)
         updateRow(current.copy(
             goodsStatus = original.goodsStatus,
             goodsIsGotten = original.goodsIsGotten,
             goodsQuantity = original.goodsQuantity,
-            goodsIsExcluded = original.goodsStatus == GoodsStatus.NOT_GOTTEN.name && !current.goodsIsWish &&
+            // 상태를 바꾸며 꺼진 위시(보유가 되며 꺼짐)도 되돌린다
+            goodsIsWish = restoreWish,
+            goodsIsExcluded = original.goodsStatus == GoodsStatus.NOT_GOTTEN.name && !restoreWish &&
                 (if (before.isExcluded != after.isExcluded) original.goodsIsExcluded else current.goodsIsExcluded)
         ))
         val wanted = before.wantedPurchase()
@@ -240,7 +260,7 @@ abstract class GoodsDao {
     protected abstract suspend fun purchaseExists(purchaseId: Int): Boolean
 
     /**
-     * 백업 불러오기 전에 사용자 기록을 비운다: 상태·수량·위시·수집 안 함, 구매예정 줄 모두.
+     * 백업 불러오기 전에 사용자 기록을 비운다: 상태·수량·위시·수집제외, 구매예정 줄 모두.
      * 받은 기록은 백업에 담긴 것이 있을 때만 불러오는 쪽이 따로 비운다.
      */
     @Transaction
