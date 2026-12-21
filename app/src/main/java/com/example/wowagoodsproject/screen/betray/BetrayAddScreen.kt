@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.component.ButtonLabel
 import com.example.wowagoodsproject.component.ButtonShape
 import com.example.wowagoodsproject.component.pageBackground
 
@@ -395,7 +396,7 @@ private fun SuggestionChips(items: List<String>, selected: String, onPick: (Stri
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         items.forEach { s ->
-            FilterChip(selected = s == selected, onClick = { onPick(s) }, label = { Text(s) })
+            FilterChip(selected = s == selected, onClick = { onPick(s) }, label = { ButtonLabel(s) })
         }
     }
 }
@@ -409,13 +410,13 @@ private fun SelectedNames(names: List<String>, onRemove: (String) -> Unit, onAdd
             InputChip(
                 selected = true,
                 onClick = { onRemove(n) },
-                label = { Text(n) },
+                label = { ButtonLabel(n) },
                 trailingIcon = { Icon(Icons.Default.Close, contentDescription = tr(R.string.strip_remove, n), modifier = Modifier.size(InputChipDefaults.IconSize)) }
             )
         }
         AssistChip(
             onClick = onAdd,
-            label = { Text(if (names.isEmpty()) tr(R.string.chara_pick) else tr(R.string.common_add)) },
+            label = { ButtonLabel(if (names.isEmpty()) tr(R.string.chara_pick) else tr(R.string.common_add)) },
             leadingIcon = { Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) }
         )
     }
@@ -496,7 +497,7 @@ private fun BetrayCharaPicker(
             )
         }
       }, bottom = {
-        Button(onClick = onDismiss, shape = ButtonShape, modifier = Modifier.fillMaxWidth()) { Text(tr(R.string.common_done)) }
+        Button(onClick = onDismiss, shape = ButtonShape, modifier = Modifier.fillMaxWidth()) { ButtonLabel(tr(R.string.common_done)) }
       })
     }
 }

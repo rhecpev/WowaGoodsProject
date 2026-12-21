@@ -5,6 +5,19 @@ whatsnew_after | 이번 버전 | This version | 今回のバージョン | 本�
 whatsnew_after_desc | 이번 버전 화면 | This version's screen | 今回のバージョンの画面 | 本版本界面
 whatsnew_before_desc | 이전 버전 화면 | Previous version's screen | 以前のバージョンの画面 | 之前版本界面
 
+rn_3_9_01 | 📦 세트 창 | 📦 Set window | 📦 セット画面 | 📦 套装窗口
+rn_3_9_02 | 세로 화면의 세트 창을 새로 꾸몄어요. 위쪽 사진 줄에서 구성품을 고르면 아래에 크게 보여요 | The portrait set window has a new layout: pick an item from the photo row and see it large below | 縦画面のセット画面を一新しました。上の写真の列から選ぶと、下に大きく表示されます | 竖屏套装窗口换了新布局：在上方图片栏选择单品，下方会放大显示
+rn_3_9_03 | 보유 상태는 꾹 누르거나 끌어서 휠로 바꿔요 | Change an item's status with a wheel: press and hold, or drag | 所持状態は長押しかドラッグで、ホイールから変えられます | 长按或拖动即可用滚轮更改拥有状态
+rn_3_9_04 | 큰 사진의 단추로 그 굿즈의 상세를 열 수 있고, 뒤의 목록도 그 굿즈 자리로 옮겨 가요 | A button on the large photo opens that item's details and moves the list to it | 大きな写真のボタンでそのグッズの詳細を開けて、後ろの一覧もその位置に移動します | 点按大图上的按钮可打开该周边的详情，后面的列表也会移动到对应位置
+rn_3_9_05 | 상태를 바꾸면 되돌리기 알림이 세트 창 위에 떠요 | The undo message now appears on top of the set window | 状態を変えると、元に戻す通知がセット画面の上に表示されます | 更改状态后，撤销提示会显示在套装窗口上方
+rn_3_9_06 | 🔍 검색 · 목록 | 🔍 Search · Lists | 🔍 検索・一覧 | 🔍 搜索 · 列表
+rn_3_9_07 | 검색 탭에서 목록을 내리면 검색창·캐릭터·카테고리가 한 줄로 접혀 목록을 넓게 볼 수 있어요 | In the Search tab, the search box, character and category fold into one row as you scroll | 検索タブで一覧をスクロールすると、検索欄・キャラ・カテゴリが1行に折りたたまれます | 在搜索标签中向下滚动时，搜索框、角色和分类会收成一行
+rn_3_9_08 | 같은 세트의 공식 굿즈가 목록에서 나란히 붙어 보여요 | Official goods from the same set now sit next to each other in lists | 同じセットの公式グッズが一覧で並んで表示されます | 同一套装的官方周边会在列表中排在一起
+rn_3_9_09 | 🛠 고친 점 | 🛠 Fixes | 🛠 修正 | 🛠 修复
+rn_3_9_10 | 보유 상태를 바꾸자마자 되돌리면 저장되지 않던 문제를 고쳤어요 | Fixed a status change not being saved when you switched it back right away | 所持状態を変えてすぐ戻すと保存されない問題を直しました | 修复了更改拥有状态后立即改回时未保存的问题
+rn_3_9_11 | 사진 주소만 바뀐 굿즈는 변경 소식으로 알리지 않아요 | Goods whose photo link alone changed no longer show up as changes | 写真のアドレスだけが変わったグッズは、変更のお知らせに出なくなりました | 仅图片地址变化的周边不再作为变更通知
+rn_3_9_12 | 버튼 글자가 잘리지 않게 자리에 맞춰 크기를 줄여요 | Button text now shrinks to fit instead of being cut off | ボタンの文字が切れないよう、幅に合わせて小さくなります | 按钮文字会按空间自动缩小，不再被截断
+rn_3_9_13 | 마이페이지 탭의 소식 숫자를 빨간 점으로 바꿨어요 | The news count on the My Page tab is now a red dot | マイページタブのお知らせの数字を赤い点に変えました | 我的页面标签上的消息数字改为红点
 rn_3_8_01 | 👋 처음 설정 | 👋 First-time setup | 👋 初期設定 | 👋 初始设置
 rn_3_8_02 | 처음 설치하면 언어 → 선호 캐릭터 → 홈 화면 순서 → 굿즈 상세 순서를 차례로 정하고 시작해요 | New installs now start by choosing the language, favorite characters, home screen order and goods details order | 初めてインストールすると、言語 → お気に入りキャラ → ホーム画面の並び順 → グッズ詳細の並び順を順番に決めて始められます | 首次安装时，会依次设置语言、喜爱角色、首页顺序和周边详情顺序
 rn_3_8_03 | 선호 캐릭터가 없어도 홈 화면 순서를 바꿀 때 예시로 모습을 볼 수 있어요 | When reordering Home without favorite characters, an example is shown | お気に入りキャラがいなくても、ホーム画面の並び替えで表示例を確認できます | 即使没有喜爱角色，调整首页顺序时也会显示示例

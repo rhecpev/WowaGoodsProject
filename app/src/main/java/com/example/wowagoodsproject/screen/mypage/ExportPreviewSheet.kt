@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.component.ButtonLabel
 import com.example.wowagoodsproject.component.softCard
 import com.example.wowagoodsproject.component.SectionHeader
 import com.example.wowagoodsproject.component.CardRadius
@@ -274,13 +275,13 @@ private fun GenreSelection(
                 selected = picked == null,
                 onClick = { onSelectionChange(ExportSelection.ALL) },
                 shape = SegmentedButtonDefaults.itemShape(0, 2, ButtonShape)
-            ) { Text(tr(R.string.export_all)) }
+            ) { ButtonLabel(tr(R.string.export_all)) }
             SegmentedButton(
                 selected = picked != null,
                 // 처음 고를 때는 명조만 체크된 채로 시작한다.
                 onClick = { if (picked == null) onSelectionChange(ExportSelection(includeWuwa = true, genreIds = emptySet())) },
                 shape = SegmentedButtonDefaults.itemShape(1, 2, ButtonShape)
-            ) { Text(tr(R.string.export_pick_genres)) }
+            ) { ButtonLabel(tr(R.string.export_pick_genres)) }
         }
         Text(
             text = if (picked == null) tr(R.string.export_all_desc)

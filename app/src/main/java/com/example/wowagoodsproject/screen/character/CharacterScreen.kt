@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.character
 
+import com.example.wowagoodsproject.component.ButtonLabel
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 import com.example.wowagoodsproject.i18n.DataTr
@@ -17,7 +18,6 @@ import com.example.wowagoodsproject.component.rememberGoodsSelection
 import com.example.wowagoodsproject.component.swipeToChangeTab
 import com.example.wowagoodsproject.component.purchaseInfo
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewList
@@ -64,6 +64,10 @@ import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import com.example.wowagoodsproject.component.pageBase
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.example.wowagoodsproject.component.LocalGoodsListBackground
 import com.example.wowagoodsproject.screen.home.HomeChara
@@ -111,6 +115,8 @@ fun CharacterScreen(
     var showCategoryFilterDialog by remember { mutableStateOf(false) }
     var selectedSetGoods by remember { mutableStateOf<GoodsEntity?>(null) }
     var setDialogComponent by remember { mutableStateOf<GoodsEntity?>(null) }
+    // 세트 창에서 상세로 넘어온 구성품: 목록을 그 굿즈 자리로 옮기고 반짝인다
+    var jumpGoodsId by remember { mutableStateOf<Int?>(null) }
 
     val filteredCharaList = charaList
         .filter { DataTr.matches(it.charaNm, DataTr.chara(it.charaNm), searchQuery) }
@@ -297,6 +303,14 @@ fun CharacterScreen(
                 setDialogComponent = null
             },
             onQuantityChange = { component, q -> viewModel.setOfficialQuantity(component, q) },
+            // 큰 사진의 상세 단추: 세트를 닫고 아래 굿즈 상세를 그 구성품으로 바꾼다.
+            onOpenDetail = { component ->
+                selectedSetGoods = null
+                setDialogComponent = null
+                detailViewModel.selectGoods(component)
+                // 지금 목록에 있는 굿즈일 때만 옮긴다(필터로 빠져 있으면 그대로 둔다)
+                jumpGoodsId = component.goodsUid.takeIf { id -> filteredOfficialGoods.any { it.goodsUid == id } }
+            },
             // 태블릿 칸 보기에서 구성품 시리즈명: 세트를 닫고 그 구성품 상세를 띄운 채 시리즈로 옮겨 간다.
             onSeriesClick = { component ->
                 selectedSetGoods = null
@@ -309,19 +323,20 @@ fun CharacterScreen(
 
     // 검색으로 목록이 잠깐 비어도 스크롤 자리를 남겨 둔다
     val listHolder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-    // 배경·다른 캐릭터와 뚜렷이 구분되게 강조색을 섞어 진하게 한다(고른 칸과 목록 카드가 함께 쓴다).
-    val cardColor = androidx.compose.ui.graphics.lerp(
-        MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.primary, 0.18f
-    )
-    // 고른 캐릭터의 굿즈 목록 카드. 아이콘 줄의 고른 칸과 같은 색으로 이어 붙인다.
+    // 고른 칸을 감싸 목록 위로 이어지는 선 색
+    val lineColor = MaterialTheme.colorScheme.onSurfaceVariant
+    // 목록은 화면 바탕이 그대로 비친다. 고정 시리즈 머리말만 굿즈가 비치지 않게, 그 높이쯤의 바탕 그라데이션 색으로 칠한다.
+    val pageBase = MaterialTheme.colorScheme.pageBase
+    val headerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.04f).compositeOver(pageBase)
+    // 고른 캐릭터의 굿즈 목록
     val goodsCard: @Composable (Modifier) -> Unit = { modifier ->
         val chara = selectedChara
         // 다른 목록 화면처럼 둥근 모서리·바깥 여백 없이 화면 끝까지 잇는다.
-        Column(modifier = modifier.background(cardColor)) {
+        Column(modifier = modifier) {
             if (chara == null) {
                 if (charaList.isEmpty()) EmptyState(icon = Icons.Default.SearchOff, title = tr(R.string.chara_empty))
                 else EmptyState(icon = Icons.Default.TouchApp, title = tr(R.string.chara_touch_hint))
-            } else CompositionLocalProvider(LocalGoodsListBackground provides cardColor) {
+            } else CompositionLocalProvider(LocalGoodsListBackground provides headerColor) {
                 val count = charaGoodsCountMap[chara.charaNm] ?: Pair(0, 0)
                 CharaGauge(
                     allCharaCollection[chara.charaNm]
@@ -415,6 +430,8 @@ fun CharacterScreen(
                                                 if (selection.mode) selection.toggle(it.goodsUid) else detailViewModel.toggleGoods(it)
                                             },
                                             selectedIds = if (selection.mode) selection.ids else null,
+                                            focusId = jumpGoodsId,
+                                            onFocusShown = { jumpGoodsId = null },
                                             onToggleWish = { g -> com.example.wowagoodsproject.db.toggleGoodsWish(g) }
                                         )
                                     }
@@ -484,7 +501,7 @@ fun CharacterScreen(
                 selectedName = selectedChara?.charaNm,
                 vertical = isLandscape,
                 state = stripState,
-                tabColor = cardColor,
+                lineColor = lineColor,
                 onPick = { picked ->
                     if (picked.charaNm != lastChara?.charaNm) {
                         // 다른 캐릭터에서 걸어 둔 필터·탭이 남지 않게 처음 상태로 연다
@@ -494,13 +511,21 @@ fun CharacterScreen(
                     }
                 },
                 modifier = m,
-                header = header.takeIf { !isLandscape }
+                header = header.takeIf { !isLandscape },
+                lineOverflow = if (isLandscape) 0.dp else STRIP_SIDE_PADDING
             )
         }
         if (isLandscape) {
             Row(modifier = Modifier.fillMaxSize().padding(start = 8.dp)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    swapButton(Modifier)
+                    // 아이콘 줄 오른쪽 선을 단추 옆까지 이어 준다
+                    Box(
+                        modifier = Modifier.width(CHARA_STRIP_WIDTH).drawBehind {
+                            val x = size.width - TAB_LINE.toPx() / 2
+                            drawLine(lineColor, Offset(x, 0f), Offset(x, size.height), TAB_LINE.toPx())
+                        },
+                        contentAlignment = Alignment.Center
+                    ) { swapButton(Modifier) }
                     strip(Modifier.weight(1f))
                 }
                 goodsCard(Modifier.weight(1f).fillMaxHeight())
@@ -514,7 +539,7 @@ fun CharacterScreen(
                             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
                             afterCount = { swapButton(Modifier.padding(start = 2.dp)) }
                         )
-                        strip(Modifier.padding(horizontal = 12.dp))
+                        strip(Modifier.padding(horizontal = STRIP_SIDE_PADDING))
                     }
                     goodsCard(Modifier.weight(1f).fillMaxWidth().nestedScroll(header.connection))
                 }
@@ -523,6 +548,9 @@ fun CharacterScreen(
         }
     }
 }
+
+/** 세로 화면에서 아이콘 줄의 좌우 바깥 여백 */
+private val STRIP_SIDE_PADDING = 12.dp
 
 /** 상단 제목 자리의 캐릭터 이름 검색칸. 열리면 바로 입력할 수 있다. */
 @Composable
@@ -539,7 +567,7 @@ private fun CharaSearchBar(query: String, onQueryChange: (String) -> Unit, onClo
             placeholder = tr(R.string.filter_chara_search),
             modifier = Modifier.weight(1f).focusRequester(focus)
         )
-        TextButton(onClick = onClose) { Text(tr(R.string.common_close)) }
+        TextButton(onClick = onClose) { ButtonLabel(tr(R.string.common_close)) }
     }
 }
 

@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.CalendarToday
+import com.example.wowagoodsproject.component.horizontalEdgeFade
 import com.example.wowagoodsproject.component.pageBackground
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -50,6 +51,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.rememberAsyncImagePainter
 import com.example.wowagoodsproject.R
@@ -159,8 +161,10 @@ fun HomeScreen(
                         val cardWidth = ((maxWidth - 16.dp * 2 - 12.dp) / 2.3f).coerceIn(SERIES_CARD_MIN_WIDTH, 280.dp)
                         // 오른쪽 끝에서 더 당기면 화살표가 나타나고, 충분히 당겼다 놓으면 공식 탭으로 간다
                         PullToOpenRow(onOpen = onPullSeries) { pullModifier ->
+                        val rowState = androidx.compose.foundation.lazy.rememberLazyListState()
                         LazyRow(
-                            modifier = pullModifier,
+                            state = rowState,
+                            modifier = pullModifier.horizontalEdgeFade(rowState),
                             contentPadding = PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
@@ -704,7 +708,7 @@ private fun HomeSeriesCard(item: HomeSeries, onClick: () -> Unit, modifier: Modi
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
             Text(
                 text = DataTr.series(item.series.seriesNm),
-                style = AppStyles.textCardSmall.copy(fontWeight = FontWeight.Bold),
+                style = AppStyles.textCardTitle.copy(fontSize = 15.sp, lineHeight = 20.sp),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

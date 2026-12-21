@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.navigation
 
+import com.example.wowagoodsproject.component.ButtonLabel
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,11 +45,8 @@ fun TabIcon(selected: Boolean, selectedIcon: ImageVector, unselectedIcon: ImageV
  */
 @Composable
 fun TabLabel(text: String) {
-    Text(
+    ButtonLabel(
         text,
-        maxLines = 1,
-        softWrap = false,
-        overflow = TextOverflow.Ellipsis,
         textAlign = TextAlign.Center,
         style = MaterialTheme.typography.labelMedium
     )

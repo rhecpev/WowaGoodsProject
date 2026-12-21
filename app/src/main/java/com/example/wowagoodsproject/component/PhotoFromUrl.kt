@@ -153,7 +153,7 @@ fun PhotoUrlDialog(onPicked: (Uri) -> Unit, onDismiss: () -> Unit) {
                         enabled = !loading,
                         shape = ButtonShape,
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text(tr(R.string.photo_preview)) }
+                    ) { ButtonLabel(tr(R.string.photo_preview)) }
                 }
                 if (valid && previewUrl != null) {
                     Box(
@@ -171,7 +171,7 @@ fun PhotoUrlDialog(onPicked: (Uri) -> Unit, onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { load() }, enabled = valid && !loading) { Text(tr(R.string.photo_load)) } },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !loading) { Text(tr(R.string.common_cancel)) } }
+        confirmButton = { TextButton(onClick = { load() }, enabled = valid && !loading) { ButtonLabel(tr(R.string.photo_load)) } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !loading) { ButtonLabel(tr(R.string.common_cancel)) } }
     )
 }

@@ -136,10 +136,10 @@ fun PurchaseInfoDialog(
                 )
             },
             enabled = !requireChange || anyTouched
-        ) { Text(confirmText) }
+        ) { ButtonLabel(confirmText) }
     }
     val dismissButton: @Composable () -> Unit = {
-        TextButton(onClick = onDismiss) { Text(tr(R.string.common_cancel)) }
+        TextButton(onClick = onDismiss) { ButtonLabel(tr(R.string.common_cancel)) }
     }
 
     // 가로 화면처럼 낮은 화면에서는 제목·입력칸·버튼을 위아래로 쌓으면 화면을 넘친다.

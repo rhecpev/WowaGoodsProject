@@ -132,22 +132,11 @@ class GoodsSyncIntegrationTest {
     }
 
     @Test
-    fun 사진이_진짜_다른_파일로_바뀌면_지금처럼_알린다() = runBlocking {
+    fun 사진_주소만_바뀌면_저장만_하고_알리지_않는다() = runBlocking {
         sync(remote(1))
         own(1)
-        sync(remote(1).copy(goodsUrl = "https://x/1_new.webp"))
-        assertTrue(allChanged().single().detailLines.any { it.contains("이미지가 변경되었습니다") })
-    }
-
-    @Test
-    fun 확장자만_바뀐_주소를_가린다() {
-        assertTrue(isImageFormatOnlyChange("https://raw.githubusercontent.com/a/b/main/img/12.png", "https://raw.githubusercontent.com/a/b/main/img/12.webp"))
-        assertTrue(isImageFormatOnlyChange("https://x/12.JPG?v=1", "https://x/12.webp"))
-        assertFalse(isImageFormatOnlyChange("https://x/12.png", "https://x/13.webp"))   // 다른 파일
-        assertFalse(isImageFormatOnlyChange("https://x/a/12.png", "https://x/b/12.webp")) // 다른 폴더
-        assertFalse(isImageFormatOnlyChange("https://x/12.png", "https://x/12.png"))    // 안 바뀜
-        assertFalse(isImageFormatOnlyChange("", "https://x/12.webp"))                    // 원래 사진 없음
-        assertFalse(isImageFormatOnlyChange("https://x/12.png", "https://x/12.txt"))    // 사진 형식 아님
+        sync(remote(1).copy(goodsUrl = "https://x/moved/1_new.webp"))
+        assertTrue(allChanged().isEmpty())
     }
 
     @Test

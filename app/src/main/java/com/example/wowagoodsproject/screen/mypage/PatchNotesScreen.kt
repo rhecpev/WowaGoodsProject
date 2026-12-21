@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.component.ButtonLabel
 import com.example.wowagoodsproject.component.AppAlertDialog
 import com.example.wowagoodsproject.component.ButtonShape
 
@@ -52,10 +53,10 @@ fun PatchNotesScreen(
                 TextButton(
                     onClick = { viewModel.clearAll(); showClearDialog = false },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text(tr(R.string.common_delete)) }
+                ) { ButtonLabel(tr(R.string.common_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { showClearDialog = false }) { Text(tr(R.string.common_cancel)) }
+                TextButton(onClick = { showClearDialog = false }) { ButtonLabel(tr(R.string.common_cancel)) }
             }
         )
     }
@@ -71,7 +72,7 @@ fun PatchNotesScreen(
                         onClick = { showClearDialog = true },
                         shape = ButtonShape,
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                    ) { Text(tr(R.string.common_delete_all), fontWeight = FontWeight.Bold) }
+                    ) { ButtonLabel(tr(R.string.common_delete_all), fontWeight = FontWeight.Bold) }
                 }
             }
         )

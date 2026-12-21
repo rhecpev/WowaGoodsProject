@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject
 
+import com.example.wowagoodsproject.component.ButtonLabel
 import com.example.wowagoodsproject.component.AppAlertDialog
 
 import com.example.wowagoodsproject.i18n.tr
@@ -701,10 +702,10 @@ fun AppUpdateDialogs() {
                         }
                         AppUpdater.dismiss()
                     }) {
-                        Text(tr(R.string.appupd_go_update))
+                        ButtonLabel(tr(R.string.appupd_go_update))
                     }
                 },
-                dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { Text(tr(R.string.appupd_later)) } }
+                dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { ButtonLabel(tr(R.string.appupd_later)) } }
             )
         } else AppAlertDialog(
             onDismissRequest = { AppUpdater.dismiss() },
@@ -725,10 +726,10 @@ fun AppUpdateDialogs() {
             },
             confirmButton = {
                 TextButton(onClick = { AppUpdater.downloadAndInstall(context, s.release) }) {
-                    Text(if (s.release.apkUrl != null) tr(R.string.common_update) else tr(R.string.appupd_release_page))
+                    ButtonLabel(if (s.release.apkUrl != null) tr(R.string.common_update) else tr(R.string.appupd_release_page))
                 }
             },
-            dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { Text(tr(R.string.appupd_later)) } }
+            dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { ButtonLabel(tr(R.string.appupd_later)) } }
         )
         is AppUpdater.State.Migrate -> {
             // 새 앱을 깔고 돌아오면(화면 복귀) 다시 확인해 '데이터 옮기기'로 바꾼다.
@@ -755,9 +756,9 @@ fun AppUpdateDialogs() {
                             s.playListed -> AppUpdater.openStorePage(context, AppUpdater.NEW_PACKAGE)
                             else -> AppUpdater.downloadAndInstall(context, s.release)
                         }
-                    }) { Text(if (installed) tr(R.string.migrate_transfer) else tr(R.string.migrate_get_app)) }
+                    }) { ButtonLabel(if (installed) tr(R.string.migrate_transfer) else tr(R.string.migrate_get_app)) }
                 },
-                dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { Text(tr(R.string.appupd_later)) } }
+                dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { ButtonLabel(tr(R.string.appupd_later)) } }
             )
         }
         is AppUpdater.State.Exporting -> AppAlertDialog(
@@ -783,21 +784,21 @@ fun AppUpdateDialogs() {
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { Text(tr(R.string.common_cancel)) } }
+            dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { ButtonLabel(tr(R.string.common_cancel)) } }
         )
         is AppUpdater.State.NeedPermission -> AppAlertDialog(
             onDismissRequest = { AppUpdater.dismiss() },
             title = { Text(tr(R.string.appupd_need_permission)) },
             text = { Text(tr(R.string.appupd_permission_text)) },
-            confirmButton = { TextButton(onClick = { AppUpdater.retryInstall(context) }) { Text(tr(R.string.appupd_install)) } },
-            dismissButton = { TextButton(onClick = { AppUpdater.openInstallPermissionSettings(context) }) { Text(tr(R.string.appupd_open_settings)) } }
+            confirmButton = { TextButton(onClick = { AppUpdater.retryInstall(context) }) { ButtonLabel(tr(R.string.appupd_install)) } },
+            dismissButton = { TextButton(onClick = { AppUpdater.openInstallPermissionSettings(context) }) { ButtonLabel(tr(R.string.appupd_open_settings)) } }
         )
         is AppUpdater.State.ReadyToInstall -> AppAlertDialog(
             onDismissRequest = { AppUpdater.dismiss() },
             title = { Text(tr(R.string.appupd_downloaded, s.release.display)) },
             text = { Text(tr(R.string.appupd_tap_install)) },
-            confirmButton = { TextButton(onClick = { AppUpdater.retryInstall(context) }) { Text(tr(R.string.appupd_install)) } },
-            dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { Text(tr(R.string.appupd_later)) } }
+            confirmButton = { TextButton(onClick = { AppUpdater.retryInstall(context) }) { ButtonLabel(tr(R.string.appupd_install)) } },
+            dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { ButtonLabel(tr(R.string.appupd_later)) } }
         )
         is AppUpdater.State.Failed -> AppAlertDialog(
             onDismissRequest = { AppUpdater.dismiss() },
@@ -812,9 +813,9 @@ fun AppUpdateDialogs() {
                         r != null -> AppUpdater.downloadAndInstall(context, r)
                         else -> AppUpdater.dismiss()
                     }
-                }) { Text(tr(R.string.appupd_retry)) }
+                }) { ButtonLabel(tr(R.string.appupd_retry)) }
             },
-            dismissButton = { TextButton(onClick = { AppUpdater.openReleasePage(context); AppUpdater.dismiss() }) { Text(tr(R.string.appupd_release_page)) } }
+            dismissButton = { TextButton(onClick = { AppUpdater.openReleasePage(context); AppUpdater.dismiss() }) { ButtonLabel(tr(R.string.appupd_release_page)) } }
         )
         else -> Unit
     }

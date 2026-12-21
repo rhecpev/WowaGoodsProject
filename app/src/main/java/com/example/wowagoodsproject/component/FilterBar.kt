@@ -209,7 +209,7 @@ private fun FilterRow(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(Icons.Default.Checklist, contentDescription = null, tint = if (selectionMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-                        Text(tr(if (selectionMode) R.string.multi_end else R.string.multi_start), modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge, maxLines = 2)
+                        ButtonLabel(tr(if (selectionMode) R.string.multi_end else R.string.multi_start), modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge, maxLines = 2)
                     }
                 }
             }
@@ -239,12 +239,14 @@ private fun FilterRow(
         BoxWithConstraints(modifier = Modifier.weight(1f)) {
             val startPad = if (onToggleSelection != null && wishControl == null) 0.dp else 8.dp
             val endPad = 8.dp
+            val scroll = rememberScrollState()
             // 다 들어가면 줄 폭에 고르게 펼치고, 넘치면 옆으로 민다
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(if (replaced) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier)
-                    .horizontalScroll(rememberScrollState(), enabled = !replaced)
+                    .horizontalEdgeFade(scroll)
+                    .horizontalScroll(scroll, enabled = !replaced)
                     .padding(start = startPad, end = endPad)
                     .widthIn(min = maxWidth - startPad - endPad),
                 horizontalArrangement = Arrangement.SpaceEvenly,

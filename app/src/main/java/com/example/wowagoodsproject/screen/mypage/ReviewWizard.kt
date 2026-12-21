@@ -1,5 +1,7 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.component.ButtonLabel
+import com.example.wowagoodsproject.component.horizontalEdgeFade
 import com.example.wowagoodsproject.component.softCard
 import com.example.wowagoodsproject.component.softCardPart
 import com.example.wowagoodsproject.component.PageTitle
@@ -219,7 +221,7 @@ internal fun ColumnScope.WizardFrame(
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 if (step > 0) {
-                    OutlinedButton(onClick = { onStep(step - 1) }, shape = com.example.wowagoodsproject.component.ButtonShape, modifier = Modifier.fillMaxWidth().height(44.dp)) { Text(tr(R.string.common_prev)) }
+                    OutlinedButton(onClick = { onStep(step - 1) }, shape = com.example.wowagoodsproject.component.ButtonShape, modifier = Modifier.fillMaxWidth().height(44.dp)) { ButtonLabel(tr(R.string.common_prev)) }
                     Spacer(modifier = Modifier.height(8.dp))
                 }
                 Button(
@@ -229,7 +231,7 @@ internal fun ColumnScope.WizardFrame(
                     colors = if (last) finishColors else ButtonDefaults.buttonColors(),
                     contentPadding = PaddingValues(horizontal = 8.dp),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                ) { Text(if (last) finishLabel else tr(R.string.common_next), fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                ) { ButtonLabel(if (last) finishLabel else tr(R.string.common_next), fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
             }
             VerticalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
             Column(modifier = Modifier.weight(1f).fillMaxHeight()) { content() }
@@ -254,7 +256,7 @@ internal fun ColumnScope.WizardFrame(
     Spacer(modifier = Modifier.height(12.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (step > 0) {
-            OutlinedButton(onClick = { onStep(step - 1) }, shape = com.example.wowagoodsproject.component.ButtonShape, modifier = Modifier.weight(1f).height(52.dp)) { Text(tr(R.string.common_prev)) }
+            OutlinedButton(onClick = { onStep(step - 1) }, shape = com.example.wowagoodsproject.component.ButtonShape, modifier = Modifier.weight(1f).height(52.dp)) { ButtonLabel(tr(R.string.common_prev)) }
         }
         Button(
             onClick = { if (last) onFinish() else onStep(step + 1) },
@@ -262,7 +264,7 @@ internal fun ColumnScope.WizardFrame(
             shape = com.example.wowagoodsproject.component.ButtonShape,
             colors = if (last) finishColors else ButtonDefaults.buttonColors(),
             modifier = Modifier.weight(2f).height(52.dp)
-        ) { Text(if (last) finishLabel else tr(R.string.common_next), fontWeight = FontWeight.Bold) }
+        ) { ButtonLabel(if (last) finishLabel else tr(R.string.common_next), fontWeight = FontWeight.Bold) }
     }
 }
 
@@ -426,7 +428,7 @@ internal fun ColumnScope.GoodsReviewStep(
         Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
             Column(modifier = Modifier.width(96.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                 progress()
-                TextButton(onClick = onCheckAll, shape = ButtonShape, contentPadding = PaddingValues(horizontal = 4.dp)) { Text(tr(R.string.review_check_all)) }
+                TextButton(onClick = onCheckAll, shape = ButtonShape, contentPadding = PaddingValues(horizontal = 4.dp)) { ButtonLabel(tr(R.string.review_check_all)) }
                 LazyColumn(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -447,9 +449,10 @@ internal fun ColumnScope.GoodsReviewStep(
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(modifier = Modifier.weight(1f)) { progress() }
-        TextButton(onClick = onCheckAll, shape = ButtonShape) { Text(tr(R.string.review_check_all)) }
+        TextButton(onClick = onCheckAll, shape = ButtonShape) { ButtonLabel(tr(R.string.review_check_all)) }
     }
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
+    val charaRow = androidx.compose.foundation.lazy.rememberLazyListState()
+    LazyRow(state = charaRow, modifier = Modifier.horizontalEdgeFade(charaRow), horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
         items(charas, key = { it.first }) { (name, count) -> charaCell(name, count) }
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 6.dp))
@@ -511,14 +514,14 @@ private fun ColumnScope.GoodsReviewList(
     }
     val kindChips: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
         items(KindFilter.entries, key = { "k" + it.name }) { k ->
-            FilterChip(selected = kind == k, onClick = { onKind(k) }, label = { Text(k.label) }, shape = ButtonShape)
+            FilterChip(selected = kind == k, onClick = { onKind(k) }, label = { ButtonLabel(k.label) }, shape = ButtonShape)
         }
     }
     // '바뀌는 굿즈'는 불러오기 확인에만 있다(추출은 바뀌는 것이 없다)
     val stateEntries = if (showChanged) StateFilter.entries else StateFilter.entries - StateFilter.CHANGED
     val stateChips: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
         items(stateEntries, key = { "s" + it.name }) { st ->
-            FilterChip(selected = state == st, onClick = { onState(st) }, label = { Text(if (st == StateFilter.ALL) tr(R.string.review_all_status) else st.label) }, shape = ButtonShape)
+            FilterChip(selected = state == st, onClick = { onState(st) }, label = { ButtonLabel(if (st == StateFilter.ALL) tr(R.string.review_all_status) else st.label) }, shape = ButtonShape)
         }
     }
     // 굿즈를 누르면 크게 본다(보기만). 사진이 작거나 글자가 잘려도 확인할 수 있게.
@@ -555,8 +558,10 @@ private fun ColumnScope.GoodsReviewList(
             SearchField(query = query, onQueryChange = onQuery, placeholder = tr(R.string.review_search_goods, reviewCharaLabel(name)))
             if (wide) {
                 // 가로: 종류와 상태를 한 줄에(사이에 세로 선)
+                val kindRow = androidx.compose.foundation.lazy.rememberLazyListState()
                 LazyRow(
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    state = kindRow,
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp).horizontalEdgeFade(kindRow),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -566,13 +571,17 @@ private fun ColumnScope.GoodsReviewList(
                 }
             } else {
                 // 1줄: 검색, 2줄: 종류(전체·공식·2차창작), 3줄: 상태(모든 상태·보유·구매예정·미보유)
+                val kindRow = androidx.compose.foundation.lazy.rememberLazyListState()
                 LazyRow(
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    state = kindRow,
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp).horizontalEdgeFade(kindRow),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) { kindChips() }
+                val stateRow = androidx.compose.foundation.lazy.rememberLazyListState()
                 LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
+                    state = stateRow,
+                    modifier = Modifier.fillMaxWidth().horizontalEdgeFade(stateRow),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) { stateChips() }

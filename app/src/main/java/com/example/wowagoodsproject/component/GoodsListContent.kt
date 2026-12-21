@@ -110,11 +110,14 @@ fun <T : GoodsItem> GroupedGoodsList(
     gridFooter: (@Composable ColumnScope.(T) -> Unit)? = null,
     /** 목록 안쪽 여백(맨 아래 굿즈가 화면 끝에 붙지 않게 등) */
     contentPadding: PaddingValues = PaddingValues(0.dp),
-    onToggleWish: ((T) -> Unit)? = null
+    onToggleWish: ((T) -> Unit)? = null,
+    /** 스크롤해서 반짝이며 보여 줄 굿즈의 [idOf] 값 */
+    focusKey: Any? = null,
+    onFocusShown: () -> Unit = {}
 ) = key(scrollResetKey) {
     GoodsListContentBody(
         goods, groupBySeries, isGridMode, gridColumns, onGoodsClick, isSelected,
-        focusKey = null, onFocusShown = {}, idOf = idOf, dateOf = dateOf, official = official, empty = empty,
+        focusKey = focusKey, onFocusShown = onFocusShown, idOf = idOf, dateOf = dateOf, official = official, empty = empty,
         listTrailing = listTrailing, gridFooter = gridFooter, contentPadding = contentPadding, onToggleWish = onToggleWish
     )
 }

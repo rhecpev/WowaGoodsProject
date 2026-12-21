@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.component.ButtonLabel
 import com.example.wowagoodsproject.component.ButtonShape
 
 import com.example.wowagoodsproject.component.AppDropdownMenu
@@ -201,20 +202,20 @@ internal fun rememberPhotoLaunch(onPicked: (Uri) -> Unit): PhotoLaunch {
 @Composable
 internal fun PhotoSourceButtons(onCamera: () -> Unit, onGallery: () -> Unit, onUrl: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedButton(onClick = onCamera, shape = com.example.wowagoodsproject.component.ButtonShape, modifier = Modifier.weight(1f).height(56.dp)) {
+        OutlinedButton(onClick = onCamera, shape = com.example.wowagoodsproject.component.ButtonShape, contentPadding = PaddingValues(horizontal = 8.dp), modifier = Modifier.weight(1f).height(56.dp)) {
             Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text(tr(R.string.camera), style = MaterialTheme.typography.titleSmall)
+            ButtonLabel(tr(R.string.camera), style = MaterialTheme.typography.titleSmall)
         }
-        OutlinedButton(onClick = onGallery, shape = com.example.wowagoodsproject.component.ButtonShape, modifier = Modifier.weight(1f).height(56.dp)) {
+        OutlinedButton(onClick = onGallery, shape = com.example.wowagoodsproject.component.ButtonShape, contentPadding = PaddingValues(horizontal = 8.dp), modifier = Modifier.weight(1f).height(56.dp)) {
             Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text(tr(R.string.gallery), style = MaterialTheme.typography.titleSmall)
+            ButtonLabel(tr(R.string.gallery), style = MaterialTheme.typography.titleSmall)
         }
-        OutlinedButton(onClick = onUrl, shape = com.example.wowagoodsproject.component.ButtonShape, modifier = Modifier.weight(1f).height(56.dp)) {
+        OutlinedButton(onClick = onUrl, shape = com.example.wowagoodsproject.component.ButtonShape, contentPadding = PaddingValues(horizontal = 8.dp), modifier = Modifier.weight(1f).height(56.dp)) {
             Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text("URL", style = MaterialTheme.typography.titleSmall)
+            ButtonLabel("URL", style = MaterialTheme.typography.titleSmall)
         }
     }
 }
@@ -409,7 +410,7 @@ internal fun SaveDeleteButtons(saveEnabled: Boolean, isSaving: Boolean, onSave: 
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                 modifier = Modifier.weight(1f).height(56.dp)
-            ) { Text(tr(R.string.common_delete), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+            ) { ButtonLabel(tr(R.string.common_delete), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
         }
         Button(
             onClick = onSave,
@@ -418,7 +419,7 @@ internal fun SaveDeleteButtons(saveEnabled: Boolean, isSaving: Boolean, onSave: 
             modifier = Modifier.weight(1f).height(56.dp)
         ) {
             if (isSaving) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-            else Text(tr(R.string.common_save), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            else ButtonLabel(tr(R.string.common_save), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
     }
 }

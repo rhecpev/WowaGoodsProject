@@ -146,7 +146,7 @@ fun GoodsFilterDialog(
                     Tab(
                         selected = tabIndex == index,
                         onClick = { changeTab(index) },
-                        text = { Text(if (isActive(tab)) "${tab.label} ·" else tab.label) }
+                        text = { ButtonLabel(if (isActive(tab)) "${tab.label} ·" else tab.label) }
                     )
                 }
             }
@@ -264,7 +264,7 @@ fun FilterDialogFrame(
                 OutlinedButton(
                     onClick = onClear, shape = ButtonShape,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(tr(R.string.filter_clear)) }
+                ) { ButtonLabel(tr(R.string.filter_clear)) }
             }
         }
       }

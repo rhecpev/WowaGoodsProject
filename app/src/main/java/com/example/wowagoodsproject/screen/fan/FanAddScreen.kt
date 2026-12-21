@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.fan
 
+import com.example.wowagoodsproject.component.ButtonLabel
 import com.example.wowagoodsproject.component.ButtonShape
 import com.example.wowagoodsproject.component.pageBackground
 
@@ -315,17 +316,17 @@ internal fun PhotoPicker(
                     FilledTonalButton(shape = ButtonShape, onClick = onCamera, contentPadding = PHOTO_BUTTON_PADDING) {
                         Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(tr(R.string.camera), maxLines = 1, softWrap = false)
+                        ButtonLabel(tr(R.string.camera))
                     }
                     FilledTonalButton(shape = ButtonShape, onClick = onGallery, contentPadding = PHOTO_BUTTON_PADDING) {
                         Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(tr(R.string.gallery), maxLines = 1, softWrap = false)
+                        ButtonLabel(tr(R.string.gallery))
                     }
                     FilledTonalButton(shape = ButtonShape, onClick = onUrl, contentPadding = PHOTO_BUTTON_PADDING) {
                         Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("URL", maxLines = 1, softWrap = false)
+                        ButtonLabel("URL")
                     }
                 }
             }
@@ -428,7 +429,7 @@ private fun SelectedCharaChips(
             InputChip(
                 selected = true,
                 onClick = { onRemove(name) },
-                label = { Text(DataTr.chara(name)) },
+                label = { ButtonLabel(DataTr.chara(name)) },
                 avatar = {
                     Image(
                         painter = rememberAsyncImagePainter(model = url.ifEmpty { null }),
@@ -451,7 +452,7 @@ private fun SelectedCharaChips(
         }
         AssistChip(
             onClick = onAdd,
-            label = { Text(if (selected.isEmpty()) tr(R.string.chara_pick) else tr(R.string.common_add)) },
+            label = { ButtonLabel(if (selected.isEmpty()) tr(R.string.chara_pick) else tr(R.string.common_add)) },
             leadingIcon = {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize))
             }
@@ -575,7 +576,7 @@ private fun CharaPickerDialog(
             modifier = m
         )
       }, bottom = {
-        Button(shape = ButtonShape, onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text(tr(R.string.common_done)) }
+        Button(shape = ButtonShape, onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { ButtonLabel(tr(R.string.common_done)) }
       })
     }
 }

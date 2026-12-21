@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject
 
+import com.example.wowagoodsproject.component.ButtonLabel
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
@@ -75,7 +76,7 @@ internal fun SetupScreen(step: SetupFlow.Step, onStep: (SetupFlow.Step) -> Unit,
                             onClick = { onStep(SetupFlow.Step.HOME_ORDER) },
                             shape = ButtonShape,
                             modifier = Modifier.align(Alignment.End).padding(horizontal = 16.dp, vertical = 8.dp)
-                        ) { Text(tr(R.string.common_next)) }
+                        ) { ButtonLabel(tr(R.string.common_next)) }
                     }
                     SetupFlow.Step.HOME_ORDER -> {
                         // 홈을 그리기 전에 순서 바꾸기 모드로 켠다(끄는 것은 홈이 사라질 때 스스로 한다)
@@ -130,6 +131,6 @@ internal fun SetupDoneDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(tr(R.string.setup_done_title)) },
         text = { Text(tr(R.string.setup_done_body)) },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(tr(R.string.common_ok)) } }
+        confirmButton = { TextButton(onClick = onDismiss) { ButtonLabel(tr(R.string.common_ok)) } }
     )
 }

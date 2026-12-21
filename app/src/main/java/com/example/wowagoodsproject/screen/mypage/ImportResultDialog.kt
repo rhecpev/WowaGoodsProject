@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.component.ButtonLabel
 import com.example.wowagoodsproject.component.pageBackground
 import com.example.wowagoodsproject.component.softCard
 import com.example.wowagoodsproject.component.CardRadius
@@ -286,7 +287,7 @@ fun ImportResultDialog(title: String, report: RestoreReport, onDismiss: () -> Un
                         Button(
                             onClick = onDismiss,
                             shape = ButtonShape
-                        ) { Text(tr(R.string.common_ok), fontWeight = FontWeight.Bold) }
+                        ) { ButtonLabel(tr(R.string.common_ok), fontWeight = FontWeight.Bold) }
                     }
                     if (data == null) {
                         Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp)) {
@@ -340,7 +341,7 @@ fun ImportResultDialog(title: String, report: RestoreReport, onDismiss: () -> Un
                     onClick = onDismiss,
                     shape = ButtonShape,
                     modifier = Modifier.fillMaxWidth().padding(16.dp).height(48.dp)
-                ) { Text(tr(R.string.common_ok), fontWeight = FontWeight.Bold) }
+                ) { ButtonLabel(tr(R.string.common_ok), fontWeight = FontWeight.Bold) }
             }
         }
     }

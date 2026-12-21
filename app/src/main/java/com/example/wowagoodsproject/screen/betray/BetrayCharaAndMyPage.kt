@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.component.ButtonLabel
 import com.example.wowagoodsproject.component.ButtonShape
 
 import com.example.wowagoodsproject.component.softCard
@@ -173,7 +174,7 @@ internal fun BetrayCharaList(
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(tr(R.string.chara_add), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                ButtonLabel(tr(R.string.chara_add), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             }
         })
         SidePanelLayout(

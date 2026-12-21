@@ -42,12 +42,6 @@ object ChangeText {
     /** "예전 → 새" (이력의 들여쓴 줄. 항목 이름 없이) */
     fun arrow(field: Field, old: String, new: String) = enc("arrow", field.name, old, new)
 
-    /** 이미지가 변경되었습니다 */
-    val image: String get() = enc("img")
-
-    /** (상태) 굿즈의 이미지가 변경되었습니다 */
-    fun imageLabel(status: String) = enc("imgLabel", status)
-
     /** (상태) 상태는 그대로 유지됩니다 */
     fun kept(status: String) = enc("kept", status)
 
@@ -84,6 +78,7 @@ object ChangeText {
                     val f = Field.valueOf(a[0])
                     "${value(f, a[1])} → ${value(f, a[2])}"
                 }
+                // img·imgLabel 은 이제 남기지 않지만, 이미 저장된 기록을 보여 주려고 둔다.
                 "img" -> tr(R.string.update_image_changed)
                 "imgLabel" -> tr(R.string.update_label_image_changed, status(a[0]))
                 "kept" -> tr(R.string.update_label_status_kept, status(a[0]))

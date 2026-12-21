@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.news
 
+import com.example.wowagoodsproject.component.ButtonLabel
 import com.example.wowagoodsproject.component.AppAlertDialog
 import com.example.wowagoodsproject.component.ButtonShape
 
@@ -126,10 +127,10 @@ fun NewsScreen(
                 TextButton(onClick = {
                     viewModel.deleteAll()
                     showClearDialog = false
-                }) { Text(tr(R.string.common_delete)) }
+                }) { ButtonLabel(tr(R.string.common_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { showClearDialog = false }) { Text(tr(R.string.common_cancel)) }
+                TextButton(onClick = { showClearDialog = false }) { ButtonLabel(tr(R.string.common_cancel)) }
             }
         )
     }
@@ -146,7 +147,7 @@ fun NewsScreen(
                         onClick = { showFilterDialog = true },
                         active = charaFilter != null || categoryFilter != null
                     )
-                    TextButton(onClick = { showClearDialog = true }) { Text(tr(R.string.common_delete_all)) }
+                    TextButton(onClick = { showClearDialog = true }) { ButtonLabel(tr(R.string.common_delete_all)) }
                 }
             }
         )
@@ -304,7 +305,7 @@ private fun NewsCard(
                     }
                 }
 
-                TextButton(onClick = onGoClick) { Text(tr(R.string.changed_go)) }
+                TextButton(onClick = onGoClick) { ButtonLabel(tr(R.string.changed_go)) }
             }
 
             // 변경 소식은 같은 카드 아랫줄에 무엇이 바뀌었는지 적는다.
@@ -327,7 +328,7 @@ private fun NewsCard(
                         onClick = onRestore,
                         shape = ButtonShape,
                         modifier = Modifier.align(Alignment.End)
-                    ) { Text(tr(R.string.changed_restore), fontWeight = FontWeight.Bold) }
+                    ) { ButtonLabel(tr(R.string.changed_restore), fontWeight = FontWeight.Bold) }
                 }
             }
         }

@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.component
 
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Column
@@ -222,6 +223,24 @@ internal class GroupedLayout(sections: List<List<GoodsItem>>, titled: Boolean, g
             base += section.size
         }
     }
+}
+
+/** [seriesGroupedItems] 로 그린 목록을 구역들을 이어 붙인 순번 [goodsIndex] 굿즈가 화면 가운데쯤 오게 옮긴다. */
+internal suspend fun scrollToGroupedGoods(
+    state: androidx.compose.foundation.lazy.LazyListState,
+    sections: List<List<GoodsItem>>,
+    goodsIndex: Int,
+    isGrid: Boolean,
+    columns: Int,
+    titled: Boolean
+) {
+    val (item, isHeader) = GroupedLayout(sections, titled, isGrid, columns).goodsToItem.getOrNull(goodsIndex) ?: return
+    // 묶음 첫 줄은 머리말 순번을 돌려주므로 굿즈가 있는 다음 항목으로 옮긴다
+    val row = if (isHeader) item + 1 else item
+    state.scrollToItem(row)
+    val info = state.layoutInfo
+    val shown = info.visibleItemsInfo.firstOrNull { it.index == row } ?: return
+    state.animateScrollBy((shown.offset - (info.viewportSize.height - shown.size) / 2).toFloat())
 }
 
 /**

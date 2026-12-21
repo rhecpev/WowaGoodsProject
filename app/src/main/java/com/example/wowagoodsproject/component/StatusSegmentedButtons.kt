@@ -101,8 +101,9 @@ fun applyStatusChange(
     onSetPending: () -> Unit,
     onSetStatus: ((GoodsStatus) -> Unit)? = null
 ) {
-    if (target == current) return
+    // [current] 는 DB 값이 돌아오기 전이면 옛 값일 수 있다. 목표를 그대로 적는 쪽은 견주지 않아야 바로 되돌린 변경이 빠지지 않는다.
     if (onSetStatus != null) { onSetStatus(target); return }
+    if (target == current) return
     when (target) {
         GoodsStatus.GOTTEN -> onToggleGotten()
         GoodsStatus.PENDING -> onSetPending()

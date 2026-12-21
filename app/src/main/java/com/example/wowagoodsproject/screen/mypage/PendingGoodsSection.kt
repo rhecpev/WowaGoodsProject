@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.component.ButtonLabel
 import com.example.wowagoodsproject.component.ButtonShape
 
 import com.example.wowagoodsproject.component.asGottenStatus
@@ -189,7 +190,7 @@ fun PendingBulkSlot(bulk: PendingBulk, vertical: Boolean) {
             else MaterialTheme.colorScheme.onSurfaceVariant
         )
         TextButton(onClick = if (bulk.allSelected) bulk.onClearSelection else bulk.onSelectAll) {
-            Text(if (bulk.allSelected) tr(R.string.multi_deselect_all) else tr(R.string.multi_select_all))
+            ButtonLabel(if (bulk.allSelected) tr(R.string.multi_deselect_all) else tr(R.string.multi_select_all))
         }
         PendingBulkStatusButtons(bulk, vertical = true)
         PendingBulkActionButtons(bulk, buttonModifier = Modifier.fillMaxWidth())
@@ -265,7 +266,7 @@ private fun PendingBulkActionButtons(bulk: PendingBulk, buttonModifier: Modifier
             modifier = Modifier.size(18.dp)
         )
         Spacer(modifier = Modifier.width(6.dp))
-        Text(tr(R.string.pending_start_shipping), maxLines = 1)
+        ButtonLabel(tr(R.string.pending_start_shipping))
     }
     TextButton(
         onClick = bulk.onEditPurchase,
@@ -280,7 +281,7 @@ private fun PendingBulkActionButtons(bulk: PendingBulk, buttonModifier: Modifier
             modifier = Modifier.size(18.dp)
         )
         Spacer(modifier = Modifier.width(6.dp))
-        Text(tr(R.string.detail_purchase_info), maxLines = 1)
+        ButtonLabel(tr(R.string.detail_purchase_info))
     }
 }
 
@@ -311,7 +312,10 @@ fun PendingGoodsSection(
     onToggleShipping: (GoodsItem) -> Unit = {},
     /** 줄을 눌렀을 때. 굿즈 상세 팝업을 연다. */
     onOpenGoods: (GoodsItem) -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** 스크롤해서 반짝이며 보여 줄 공식 굿즈 id */
+    focusId: Int? = null,
+    onFocusShown: () -> Unit = {}
 ) {
     PendingGoodsList(
         // 공식 다음에 2차창작. 각각 명조 굿즈 순서(선호 단일 → 선호 여러 명 → 나머지)로
@@ -337,7 +341,9 @@ fun PendingGoodsSection(
         isFiltered = isFiltered,
         onToggleShipping = onToggleShipping,
         onOpenGoods = onOpenGoods,
-        modifier = modifier
+        modifier = modifier,
+        focusId = focusId,
+        onFocusShown = onFocusShown
     )
 }
 
@@ -360,7 +366,9 @@ fun PendingGoodsList(
     onOpenGoods: (GoodsItem) -> Unit = {},
     modifier: Modifier = Modifier,
     /** 굿즈의 발매일(시리즈 머리말·묶음 순서). 배신 굿즈는 시리즈 정보에서 찾아 넘긴다 */
-    dateOf: (GoodsItem) -> String = ::defaultPendingDate
+    dateOf: (GoodsItem) -> String = ::defaultPendingDate,
+    focusId: Int? = null,
+    onFocusShown: () -> Unit = {}
 ) {
     if (items.isEmpty()) {
         Box(
@@ -404,6 +412,8 @@ fun PendingGoodsList(
                 onGoodsClick = { goods -> if (selectionMode) onToggle(goods) else onOpenGoods(goods) },
                 idOf = { pendingKey(it) }, dateOf = dateOf, official = { !isFanItem(it) },
                 empty = {},
+                focusKey = focusId?.let { id -> items.firstOrNull { (it as? GoodsEntity)?.goodsUid == id } }?.let { pendingKey(it) },
+                onFocusShown = onFocusShown,
                 isSelected = if (selectionMode) isSelected else null,
                 listTrailing = { goods -> PendingPurchaseInfo(goods, onToggleShipping = { onToggleShipping(goods) }) },
                 gridFooter = { goods -> PendingPurchaseInfo(goods, onToggleShipping = { onToggleShipping(goods) }) }
@@ -470,7 +480,7 @@ private fun PendingPurchaseInfo(goods: GoodsItem, onToggleShipping: () -> Unit) 
         ) {
             Icon(imageVector = Icons.Default.LocalShipping, contentDescription = null, modifier = Modifier.size(12.dp))
             Spacer(modifier = Modifier.width(4.dp))
-            Text(
+            ButtonLabel(
                 if (shipping) tr(R.string.pending_filter_shipping) else tr(R.string.pending_start_shipping),
                 style = AppStyles.textCardSmall.copy(fontWeight = FontWeight.SemiBold)
             )

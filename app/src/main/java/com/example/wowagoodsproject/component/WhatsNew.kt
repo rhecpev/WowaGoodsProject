@@ -51,6 +51,20 @@ object ReleaseNotes {
 
     // 문구는 strings.xml(i18n/strings_09_release.txt). 언어를 바꾸면 그 언어로 다시 읽도록 매번 만든다.
     private val notes: Map<String, List<ReleaseSection>> get() = mapOf(
+        "3.9" to listOf(
+            ReleaseSection(
+                tr(R.string.rn_3_9_01),
+                items = listOf(tr(R.string.rn_3_9_02), tr(R.string.rn_3_9_03), tr(R.string.rn_3_9_04), tr(R.string.rn_3_9_05))
+            ),
+            ReleaseSection(
+                tr(R.string.rn_3_9_06),
+                items = listOf(tr(R.string.rn_3_9_07), tr(R.string.rn_3_9_08))
+            ),
+            ReleaseSection(
+                tr(R.string.rn_3_9_09),
+                items = listOf(tr(R.string.rn_3_9_10), tr(R.string.rn_3_9_11), tr(R.string.rn_3_9_12), tr(R.string.rn_3_9_13))
+            )
+        ),
         "3.8" to listOf(
             ReleaseSection(
                 tr(R.string.rn_3_8_01),
@@ -627,14 +641,14 @@ fun WhatsNewDialog(
         dismissButton = if (page > 0) {
             {
                 TextButton(onClick = { scope.launch { pagerState.animateScrollToPage(page - 1) } }) {
-                    Text(tr(R.string.common_prev))
+                    ButtonLabel(tr(R.string.common_prev))
                 }
             }
         } else null,
         confirmButton = {
             TextButton(onClick = {
                 if (isLast) onDismiss() else scope.launch { pagerState.animateScrollToPage(page + 1) }
-            }) { Text(if (isLast) tr(R.string.common_ok) else tr(R.string.common_next)) }
+            }) { ButtonLabel(if (isLast) tr(R.string.common_ok) else tr(R.string.common_next)) }
         }
     )
 }

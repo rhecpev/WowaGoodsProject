@@ -31,6 +31,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -109,6 +111,8 @@ fun SearchScreen(
 
     var selectedSetGoods by remember { mutableStateOf<GoodsEntity?>(null) }
     var setDialogComponent by remember { mutableStateOf<GoodsEntity?>(null) }
+    // 세트 창에서 상세로 넘어온 구성품: 목록을 그 굿즈 자리로 옮긴다
+    var jumpGoodsId by remember { mutableStateOf<Int?>(null) }
     var showCharaDialog by remember { mutableStateOf(false) }
     var showCategoryDialog by remember { mutableStateOf(false) }
 
@@ -303,6 +307,14 @@ fun SearchScreen(
                 setDialogComponent = null
             },
             onQuantityChange = { component, q -> viewModel.setOfficialQuantity(component, q) },
+            // 큰 사진의 상세 단추: 세트를 닫고 아래 굿즈 상세를 그 구성품으로 바꾼다.
+            onOpenDetail = { component ->
+                selectedSetGoods = null
+                setDialogComponent = null
+                detailViewModel.selectGoods(component)
+                // 지금 목록에 있는 굿즈일 때만 옮긴다(필터로 빠져 있으면 그대로 둔다)
+                jumpGoodsId = component.goodsUid.takeIf { id -> shownOfficial.any { it.goodsUid == id } }
+            },
             // 태블릿 칸 보기에서 구성품 시리즈명: 세트를 닫고 그 구성품 상세를 띄운 채 시리즈로 옮겨 간다.
             onSeriesClick = { component ->
                 selectedSetGoods = null
@@ -313,7 +325,12 @@ fun SearchScreen(
         )
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    val header = rememberSearchHeaderState()
+    // 찾는 조건이 바뀌거나 결과가 없어지면(스크롤할 목록이 없다) 다시 펼친다
+    val noResults = shownOfficial.isEmpty() && shownFan.isEmpty()
+    LaunchedEffect(query, charaFilter, categoryFilter, statusFilter, wishOnly, noResults) { header.expand() }
+
+    Column(modifier = Modifier.fillMaxSize().then(if (isLandscape) Modifier else Modifier.nestedScroll(header.connection))) {
         TopBar(
             title = tr(R.string.goods_search),
             onBack = onBack,
@@ -344,59 +361,71 @@ fun SearchScreen(
             }
         )
 
-        SearchField(
-            query = query,
-            onQueryChange = { viewModel.setQuery(it) },
-            placeholder = tr(R.string.goods_search_placeholder),
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)
-        )
+        val charaPicker: @Composable (Modifier) -> Unit = { modifier ->
+            FilterPicker(
+                label = tr(R.string.common_character),
+                value = charaFilter,
+                onClick = { showCharaDialog = true },
+                onClear = { viewModel.setCharaFilter(null) },
+                modifier = modifier,
+                compact = !isLandscape && header.moving
+            )
+        }
+        val categoryPicker: @Composable (Modifier) -> Unit = { modifier ->
+            FilterPicker(
+                label = tr(R.string.common_category),
+                value = categoryFilter,
+                onClick = { showCategoryDialog = true },
+                onClear = { viewModel.setCategoryFilter(null) },
+                modifier = modifier,
+                compact = !isLandscape && header.moving
+            )
+        }
+        if (isLandscape) {
+            SearchField(
+                query = query,
+                onQueryChange = { viewModel.setQuery(it) },
+                placeholder = tr(R.string.goods_search_placeholder),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)
+            )
+        } else {
+            // 목록을 내리면 검색창·캐릭터·카테고리가 한 줄로 접힌다
+            CollapsingSearchHeader(
+                state = header,
+                search = {
+                    SearchField(
+                        query = query,
+                        onQueryChange = { viewModel.setQuery(it) },
+                        placeholder = tr(if (header.docked) R.string.goods_search else R.string.goods_search_placeholder),
+                        // 접힌 검색창을 누르면 넓게 펼쳐 입력한다
+                        modifier = Modifier.onFocusChanged { if (it.isFocused) header.expand() },
+                        compact = header.docked,
+                        placeholderMaxLines = 1,
+                        // 포커스가 남은 채 접혔으면 포커스 이벤트가 오지 않으므로 누름으로도 펼친다
+                        onPress = { header.expand() }
+                    )
+                },
+                chara = { charaPicker(Modifier) },
+                category = { categoryPicker(Modifier) }
+            )
+        }
 
         // 가로 화면에서는 캐릭터·카테고리 고르기와 상태 필터를 왼쪽 세로 줄들로 옮겨 목록이 쓸 높이를 넓힌다.
         // 상태 필터 줄이 맨 왼쪽, 캐릭터·카테고리 줄이 그 오른쪽에 선다.
         SidePanelLayout(
             sidePanel = isLandscape,
             tabsWidth = PICKER_COLUMN_WIDTH,
-            tabs = {
-                val charaPicker: @Composable (Modifier) -> Unit = { modifier ->
-                    FilterPicker(
-                        label = tr(R.string.common_character),
-                        value = charaFilter,
-                        onClick = { showCharaDialog = true },
-                        onClear = { viewModel.setCharaFilter(null) },
-                        modifier = modifier
-                    )
+            tabs = if (isLandscape) ({
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    charaPicker(Modifier.fillMaxWidth())
+                    categoryPicker(Modifier.fillMaxWidth())
                 }
-                val categoryPicker: @Composable (Modifier) -> Unit = { modifier ->
-                    FilterPicker(
-                        label = tr(R.string.common_category),
-                        value = categoryFilter,
-                        onClick = { showCategoryDialog = true },
-                        onClear = { viewModel.setCategoryFilter(null) },
-                        modifier = modifier
-                    )
-                }
-                if (isLandscape) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        charaPicker(Modifier.fillMaxWidth())
-                        categoryPicker(Modifier.fillMaxWidth())
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        charaPicker(Modifier.weight(1f))
-                        categoryPicker(Modifier.weight(1f))
-                    }
-                }
-            },
+            }) else null,
             panel = {
                 FilterBar(
                     filterType = statusFilter,
@@ -435,6 +464,16 @@ fun SearchScreen(
                     val groupedFan = remember(shownFan, seriesDates) { com.example.wowagoodsproject.component.groupBySeries(shownFan) { com.example.wowagoodsproject.component.WuwaSeriesDates.of(it) } }
                     // 그리드/리스트를 바꿔도 보던 굿즈 자리를 이어 가고, 보유 상태 필터를 바꾸면 맨 위에서 새로 시작한다
                     val stateOf = com.example.wowagoodsproject.component.rememberGroupedSwitchStates(listOf(groupedOfficial, groupedFan), isGridMode, gridColumns, titled = true, resetKey = statusFilter to wishOnly)
+                    SideEffect { header.canScroll = { stateOf(isGridMode).canScrollForward } }
+                    LaunchedEffect(jumpGoodsId) {
+                        val index = groupedOfficial.indexOfFirst { it.goodsUid == jumpGoodsId }
+                        if (index < 0) return@LaunchedEffect
+                        try {
+                            com.example.wowagoodsproject.component.scrollToGroupedGoods(stateOf(isGridMode), listOf(groupedOfficial, groupedFan), index, isGridMode, gridColumns, titled = true)
+                        } finally {
+                            jumpGoodsId = null
+                        }
+                    }
                     com.example.wowagoodsproject.component.GridListSwitch(isGridMode) { grid ->
                         LazyColumn(modifier = Modifier.fillMaxSize(), state = stateOf(grid)) {
                             val onClick: (GoodsItem) -> Unit = { item ->
@@ -535,13 +574,15 @@ internal fun FilterPicker(
     value: String?,
     onClick: () -> Unit,
     onClear: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** 검색창 옆에 한 줄로 접혔을 때: 고른 값(없으면 이름)만 보이고 지우기는 뺀다 */
+    compact: Boolean = false
 ) {
     val selected = value != null
     // 가로 화면의 왼쪽 열(140dp)처럼 좁으면 이름표를 위에 작게 두고 값은 아래 한 줄을 다 쓴다
     // (한 줄에 두면 "カテゴリー"·"Category" 와 지우기 버튼이 자리를 차지해 고른 값이 "P…" 로 잘렸다).
     BoxWithConstraints(modifier = modifier) {
-    val narrow = maxWidth < 150.dp // 가로 화면 열은 140dp, 세로 화면 휴대폰(360dp~)의 버튼은 156dp 이상
+    val narrow = !compact && maxWidth < 150.dp // 가로 화면 열은 140dp, 세로 화면 휴대폰(360dp~)의 버튼은 156dp 이상
     Column(modifier = Modifier.fillMaxWidth().softCard(12.dp, selected).clickable(onClick = onClick).padding(start = 6.dp)) {
         if (narrow) {
             Text(
@@ -560,7 +601,7 @@ internal fun FilterPicker(
                 .padding(start = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (!narrow) {
+            if (!narrow && !compact) {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelLarge,
@@ -570,15 +611,23 @@ internal fun FilterPicker(
                 Spacer(modifier = Modifier.width(8.dp))
             }
             Text(
-                text = value?.let { DataTr.any(it) } ?: tr(R.string.common_all),
-                style = MaterialTheme.typography.bodyLarge,
+                text = value?.let { DataTr.any(it) } ?: if (compact) label else tr(R.string.common_all),
+                style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                 color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            if (selected) {
+            if (compact) {
+                if (selected) Spacer(modifier = Modifier.width(8.dp))
+                else Icon(
+                    imageVector = Icons.Default.ArrowDropDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(end = 4.dp).size(18.dp)
+                )
+            } else if (selected) {
                 IconButton(onClick = onClear, modifier = Modifier.size(40.dp)) {
                     Icon(
                         imageVector = Icons.Default.Close,

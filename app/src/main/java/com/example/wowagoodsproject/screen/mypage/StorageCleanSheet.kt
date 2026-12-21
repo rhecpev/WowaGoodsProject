@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.component.ButtonLabel
 import com.example.wowagoodsproject.component.softCard
 import com.example.wowagoodsproject.component.CardRadius
 
@@ -61,9 +62,9 @@ fun StorageCleanSheet(
                 TextButton(
                     onClick = { confirm = false; onClean(chosen) },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text(tr(R.string.common_clear)) }
+                ) { ButtonLabel(tr(R.string.common_clear)) }
             },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text(tr(R.string.common_cancel)) } }
+            dismissButton = { TextButton(onClick = { confirm = false }) { ButtonLabel(tr(R.string.common_cancel)) } }
         )
     }
 
@@ -141,7 +142,7 @@ fun StorageCleanSheet(
                 if (cleaning) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 } else {
-                    Text(
+                    ButtonLabel(
                         if (chosen.isEmpty()) tr(R.string.clean_pick)
                         else tr(R.string.clean_delete_n, chosen.size, StorageCleaner.formatBytes(chosenBytes).let { if (anyEstimated) tr(R.string.clean_about, it) else it })
                     )

@@ -36,6 +36,7 @@ object GoodsSort {
         val date: String,
         val series: CollationKey,
         val chara: CollationKey,
+        val memo: CollationKey,
         val category: CollationKey
     )
 
@@ -44,6 +45,7 @@ object GoodsSort {
         .thenBy { it.favorite }
         .thenBy { it.multi }
         .thenBy { it.chara }
+        .thenBy { it.memo }
         .thenBy { it.category }
 
     /** 앱 언어의 정렬 규칙(한국어 가나다, 일본어 오십음, 중국어 병음 등) */
@@ -60,7 +62,9 @@ object GoodsSort {
         chara: (T) -> String,
         date: (T) -> String,
         series: (T) -> String,
-        category: (T) -> String
+        category: (T) -> String,
+        /** 공식 굿즈의 세트 이름(메모). 2차창작 메모는 자유 입력이라 넘기지 않는다. 같은 세트의 구성품이 붙어 정렬되게만 쓰고, 묶어서 그리지는 않는다 */
+        memo: (T) -> String = { "" }
     ): List<T> {
         val keys = list.map { g ->
             val names = charaNames(chara(g))
@@ -71,6 +75,7 @@ object GoodsSort {
                 date = date(g),
                 series = collator.getCollationKey(series(g)),
                 chara = collator.getCollationKey(names.joinToString(" ") { DataTr.chara(it) }),
+                memo = collator.getCollationKey(memo(g)),
                 category = collator.getCollationKey(category(g))
             )
         }
@@ -79,7 +84,8 @@ object GoodsSort {
 
     fun official(list: List<GoodsEntity>, ranks: Map<String, Int>, collator: Collator = collator()): List<GoodsEntity> =
         sort(list, ranks, collator, { it.goodsChara }, { WuwaSeriesDates.of(it) },
-            { DataTr.series(it.goodsSeries, true) }, { DataTr.category(it.goodsCategory, true) })
+            { DataTr.series(it.goodsSeries, true) }, { DataTr.category(it.goodsCategory, true) },
+            { DataTr.memo(it.goodsMemo, true) })
 
     /** 캐릭터 DB 를 따라 채워 둔 [WuwaCharaIcons] 의 선호 순서 */
     fun ranksOf(icons: Map<String, CharaIconInfo>): Map<String, Int> =
@@ -88,7 +94,8 @@ object GoodsSort {
     /** 공식·비공식이 섞인 명조 굿즈(구매예정 등) */
     fun <T : GoodsItem> items(list: List<T>, ranks: Map<String, Int>, collator: Collator = collator()): List<T> =
         sort(list, ranks, collator, { it.chara }, { WuwaSeriesDates.of(it) },
-            { DataTr.series(it.series, it is GoodsEntity) }, { DataTr.category(it.category, it is GoodsEntity) })
+            { DataTr.series(it.series, it is GoodsEntity) }, { DataTr.category(it.category, it is GoodsEntity) },
+            { if (it is GoodsEntity) DataTr.memo(it.goodsMemo, true) else "" })
 
     fun fan(list: List<FanGoodsEntity>, ranks: Map<String, Int>, collator: Collator = collator()): List<FanGoodsEntity> =
         sort(list, ranks, collator, { it.fanGoodsChara }, { WuwaSeriesDates.of(it) },

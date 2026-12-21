@@ -74,8 +74,8 @@ fun DuplicateGoodsDialog(
                 duplicates.forEach { DuplicateGoodsCard(it) }
             }
         },
-        confirmButton = { TextButton(onClick = onAddAnyway) { Text(confirmText) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr(R.string.common_cancel)) } }
+        confirmButton = { TextButton(onClick = onAddAnyway) { ButtonLabel(confirmText) } },
+        dismissButton = { TextButton(onClick = onDismiss) { ButtonLabel(tr(R.string.common_cancel)) } }
     )
 }
 

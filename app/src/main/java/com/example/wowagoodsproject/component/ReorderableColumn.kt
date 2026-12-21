@@ -180,11 +180,11 @@ fun ReorderBar(
         )
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary)
-            if (onReset != null) TextButton(onClick = onReset, colors = colors) { Text(tr(R.string.common_reset_default)) }
+            if (onReset != null) TextButton(onClick = onReset, colors = colors) { ButtonLabel(tr(R.string.common_reset_default)) }
             Spacer(modifier = Modifier.weight(1f))
-            TextButton(onClick = onCancel, colors = colors) { Text(tr(if (inSetup) R.string.common_prev else R.string.common_cancel)) }
+            TextButton(onClick = onCancel, colors = colors) { ButtonLabel(tr(if (inSetup) R.string.common_prev else R.string.common_cancel)) }
             Spacer(modifier = Modifier.width(4.dp))
-            TextButton(onClick = onSave, colors = colors) { Text(tr(if (inSetup) R.string.common_next else R.string.common_save), fontWeight = FontWeight.Bold) }
+            TextButton(onClick = onSave, colors = colors) { ButtonLabel(tr(if (inSetup) R.string.common_next else R.string.common_save), fontWeight = FontWeight.Bold) }
         }
         }
     }

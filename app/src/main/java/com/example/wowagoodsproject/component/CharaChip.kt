@@ -137,8 +137,9 @@ fun GoodsCharaChips(
         FittedCharaChips(names, info, modifier, avatarSize, horizontal)
         return
     }
+    val scroll = androidx.compose.foundation.rememberScrollState()
     Row(
-        modifier = modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+        modifier = modifier.fillMaxWidth().horizontalEdgeFade(scroll).horizontalScroll(scroll),
         horizontalArrangement = Arrangement.spacedBy(AppStyles.paddingMedium)
     ) {
         names.forEach { name ->

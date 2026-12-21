@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.component.ButtonLabel
 import com.example.wowagoodsproject.component.AppAlertDialog
 import com.example.wowagoodsproject.component.ButtonShape
 
@@ -266,9 +267,9 @@ fun BetrayCharaEditScreen(
                 TextButton(
                     onClick = { confirmDelete = false; viewModel.delete(genreId, target.name, onDeleted) },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text(tr(R.string.common_clear)) }
+                ) { ButtonLabel(tr(R.string.common_clear)) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(tr(R.string.common_cancel)) } }
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { ButtonLabel(tr(R.string.common_cancel)) } }
         )
     }
 
@@ -328,12 +329,12 @@ fun BetrayCharaEditScreen(
                         modifier = Modifier.size(18.dp)
                     )
                 }
-            ) { Text(tr(R.string.chara_fav_yes)) }
+            ) { ButtonLabel(tr(R.string.chara_fav_yes)) }
             SegmentedButton(
                 selected = favorite == false,
                 onClick = { viewModel.favorite.value = false },
                 shape = SegmentedButtonDefaults.itemShape(1, 2, ButtonShape)
-            ) { Text(tr(R.string.chara_fav_no)) }
+            ) { ButtonLabel(tr(R.string.chara_fav_no)) }
         }
     }
     val saveButtons: @Composable () -> Unit = {

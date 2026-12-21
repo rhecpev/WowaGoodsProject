@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.component.ButtonLabel
 import com.example.wowagoodsproject.component.AppAlertDialog
 import com.example.wowagoodsproject.component.ButtonShape
 
@@ -51,6 +52,7 @@ import com.example.wowagoodsproject.component.purchaseInfo
 import com.example.wowagoodsproject.db.official.GoodsEntity
 import com.example.wowagoodsproject.navigation.TopBar
 import com.example.wowagoodsproject.ui.theme.AppStyles
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -95,7 +97,17 @@ fun ChangedGoodsScreen(
         }
     }
 
-    ChangedGoodsDialogs(viewModel = viewModel, onSeriesClick = onNavigateToGoods, onOpenDetail = onOpenGoodsDetail)
+    val scope = rememberCoroutineScope()
+    ChangedGoodsDialogs(
+        viewModel = viewModel,
+        onSeriesClick = onNavigateToGoods,
+        onOpenDetail = onOpenGoodsDetail,
+        // 그 굿즈의 기록이 목록에 있으면 그 자리로 옮긴다
+        onShowInList = { goods ->
+            val index = filteredItems.indexOfFirst { it.current?.goodsUid == goods.goodsUid }
+            if (index >= 0) scope.launch { listState.animateScrollToItem(index) }
+        }
+    )
 
     if (showClearCheckedDialog) {
         AppAlertDialog(
@@ -107,10 +119,10 @@ fun ChangedGoodsScreen(
                 TextButton(onClick = {
                     viewModel.deleteChecked()
                     showClearCheckedDialog = false
-                }) { Text(tr(R.string.common_delete)) }
+                }) { ButtonLabel(tr(R.string.common_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { showClearCheckedDialog = false }) { Text(tr(R.string.common_cancel)) }
+                TextButton(onClick = { showClearCheckedDialog = false }) { ButtonLabel(tr(R.string.common_cancel)) }
             }
         )
     }
@@ -128,10 +140,10 @@ fun ChangedGoodsScreen(
                 TextButton(onClick = {
                     viewModel.deleteAll()
                     showClearDialog = false
-                }) { Text(tr(R.string.common_delete)) }
+                }) { ButtonLabel(tr(R.string.common_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { showClearDialog = false }) { Text(tr(R.string.common_cancel)) }
+                TextButton(onClick = { showClearDialog = false }) { ButtonLabel(tr(R.string.common_cancel)) }
             }
         )
     }
@@ -145,10 +157,10 @@ fun ChangedGoodsScreen(
                 TextButton(onClick = {
                     viewModel.delete(target.record)
                     deleteTarget = null
-                }) { Text(tr(R.string.common_delete)) }
+                }) { ButtonLabel(tr(R.string.common_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { deleteTarget = null }) { Text(tr(R.string.common_cancel)) }
+                TextButton(onClick = { deleteTarget = null }) { ButtonLabel(tr(R.string.common_cancel)) }
             }
         )
     }
@@ -168,10 +180,10 @@ fun ChangedGoodsScreen(
             onBack = onNavigateBack,
             actions = {
                 if (clearableDoneCount > 0) {
-                    TextButton(onClick = { showClearCheckedDialog = true }) { Text(tr(R.string.changed_clear_checked)) }
+                    TextButton(onClick = { showClearCheckedDialog = true }) { ButtonLabel(tr(R.string.changed_clear_checked)) }
                 }
                 if (items.isNotEmpty()) {
-                    TextButton(onClick = { showClearDialog = true }) { Text(tr(R.string.common_delete_all)) }
+                    TextButton(onClick = { showClearDialog = true }) { ButtonLabel(tr(R.string.common_delete_all)) }
                 }
             }
         )
@@ -357,7 +369,7 @@ private fun ChangedGoodsCard(
                 }
 
                 if (current != null) {
-                    TextButton(onClick = onGoClick) { Text(tr(R.string.changed_go)) }
+                    TextButton(onClick = onGoClick) { ButtonLabel(tr(R.string.changed_go)) }
                 }
             }
 
@@ -394,10 +406,10 @@ private fun ChangedGoodsCard(
             if (record.canConnect) {
                 Spacer(modifier = Modifier.height(AppStyles.paddingSmall))
                 Row(modifier = Modifier.align(Alignment.End)) {
-                    TextButton(onClick = onConnect, shape = ButtonShape) { Text(tr(R.string.changed_connect_other)) }
+                    TextButton(onClick = onConnect, shape = ButtonShape) { ButtonLabel(tr(R.string.changed_connect_other)) }
                     if (record.canRestore) {
                         TextButton(onClick = onRestore, shape = ButtonShape) {
-                            Text(tr(R.string.changed_restore), fontWeight = FontWeight.Bold)
+                            ButtonLabel(tr(R.string.changed_restore), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -413,7 +425,9 @@ private fun ChangedGoodsDialogs(
     viewModel: ChangedGoodsViewModel,
     onSeriesClick: (GoodsEntity) -> Unit,
     /** 시리즈로 옮긴 뒤 그 굿즈 상세를 띄운다(세트 창의 구성품 시리즈명) */
-    onOpenDetail: (GoodsEntity) -> Unit = {}
+    onOpenDetail: (GoodsEntity) -> Unit = {},
+    /** 세트 창에서 상세로 넘어온 구성품의 자리로 목록을 옮긴다 */
+    onShowInList: (GoodsEntity) -> Unit = {}
 ) {
     val openedGoodsId by viewModel.openedGoodsId.collectAsState()
     val allGoods by viewModel.allGoods.collectAsState()
@@ -507,6 +521,13 @@ private fun ChangedGoodsDialogs(
                 setDialogComponent = null
             },
             onQuantityChange = { component, q -> viewModel.setQuantity(component, q) },
+            // 큰 사진의 상세 단추: 세트를 닫고 아래 굿즈 상세를 그 구성품으로 바꾼다.
+            onOpenDetail = { component ->
+                selectedSetGoods = null
+                setDialogComponent = null
+                if (openedGoodsId != component.goodsUid) viewModel.openGoods(component)
+                onShowInList(component)
+            },
             // 태블릿 칸 보기에서 구성품 시리즈명: 세트를 닫고 그 구성품이 있는 시리즈로 옮겨 상세를 띄운다.
             onSeriesClick = { component ->
                 selectedSetGoods = null
@@ -630,7 +651,7 @@ private fun ConnectGoodsPicker(
                 }
             }
         }, bottom = {
-            OutlinedButton(shape = ButtonShape, onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text(tr(R.string.common_cancel)) }
+            OutlinedButton(shape = ButtonShape, onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { ButtonLabel(tr(R.string.common_cancel)) }
         })
     }
 }

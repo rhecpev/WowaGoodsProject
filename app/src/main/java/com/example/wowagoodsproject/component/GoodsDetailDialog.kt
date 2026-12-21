@@ -207,10 +207,10 @@ fun GoodsDetailDialog(
                 TextButton(
                     onClick = { showDeleteConfirm = false; onDelete() },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text(tr(R.string.common_delete)) }
+                ) { ButtonLabel(tr(R.string.common_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text(tr(R.string.common_cancel)) }
+                TextButton(onClick = { showDeleteConfirm = false }) { ButtonLabel(tr(R.string.common_cancel)) }
             }
         )
     }
@@ -576,7 +576,7 @@ private fun DetailBody(
                     TextButton(onClick = onEditClick) {
                         Icon(imageVector = Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(tr(R.string.detail_edit_this))
+                        ButtonLabel(tr(R.string.detail_edit_this))
                     }
                 }
                 if (showDelete) {
@@ -590,7 +590,7 @@ private fun DetailBody(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(tr(R.string.detail_delete_this))
+                        ButtonLabel(tr(R.string.detail_delete_this))
                     }
                 }
             }
@@ -631,7 +631,7 @@ private fun ExtraPurchaseSection(extra: ExtraPurchase) {
             TextButton(onClick = { showDialog = true }, shape = ButtonShape) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(tr(R.string.extra_purchase), style = MaterialTheme.typography.labelLarge)
+                ButtonLabel(tr(R.string.extra_purchase), style = MaterialTheme.typography.labelLarge)
             }
         }
         return
@@ -652,11 +652,11 @@ private fun ExtraPurchaseSection(extra: ExtraPurchase) {
             onClick = extra.onCancel,
             shape = ButtonShape,
             colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
-        ) { Text(tr(R.string.extra_cancel)) }
+        ) { ButtonLabel(tr(R.string.extra_cancel)) }
         TextButton(onClick = extra.onReceive, shape = ButtonShape) {
             Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(4.dp))
-            Text(tr(R.string.extra_received))
+            ButtonLabel(tr(R.string.extra_received))
         }
     }
 }
@@ -664,14 +664,6 @@ private fun ExtraPurchaseSection(extra: ExtraPurchase) {
 /** 수량 − / + 버튼. 가운데 숫자를 누르면 직접 입력한다. 굿즈 상세와 2차창작 등록 화면이 함께 쓴다. */
 @Composable
 fun QuantityStepper(quantity: Int, onChange: (Int) -> Unit, label: String = tr(R.string.detail_quantity)) {
-    var showInput by remember { mutableStateOf(false) }
-    if (showInput) {
-        QuantityInputDialog(
-            initial = quantity,
-            onDismiss = { showInput = false },
-            onConfirm = { showInput = false; if (it != quantity) onChange(it) }
-        )
-    }
     DetailCard {
         Row(
             modifier = Modifier.padding(vertical = 4.dp),
@@ -683,23 +675,47 @@ fun QuantityStepper(quantity: Int, onChange: (Int) -> Unit, label: String = tr(R
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f)
             )
-            IconButton(onClick = { onChange(quantity - 1) }, enabled = quantity > 1) {
-                Icon(Icons.Default.Remove, contentDescription = tr(R.string.detail_quantity_minus))
-            }
-            Text(
-                text = tr(R.string.common_count, quantity),
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .widthIn(min = 48.dp)
-                    .clickable { showInput = true }
-                    .padding(horizontal = 6.dp, vertical = 6.dp)
-            )
-            IconButton(onClick = { onChange(quantity + 1) }, enabled = quantity < MAX_QUANTITY) {
-                Icon(Icons.Default.Add, contentDescription = tr(R.string.detail_quantity_plus))
-            }
+            QuantityControl(quantity = quantity, onChange = onChange)
+        }
+    }
+}
+
+/** 이름표 없는 '− 1개 +' 한 줄. 가운데 숫자를 누르면 직접 입력한다. */
+@Composable
+internal fun QuantityControl(
+    quantity: Int,
+    onChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    /** null 이면 기본 크기 */
+    buttonSize: androidx.compose.ui.unit.Dp? = null
+) {
+    var showInput by remember { mutableStateOf(false) }
+    if (showInput) {
+        QuantityInputDialog(
+            initial = quantity,
+            onDismiss = { showInput = false },
+            onConfirm = { showInput = false; if (it != quantity) onChange(it) }
+        )
+    }
+    val button = if (buttonSize != null) Modifier.size(buttonSize) else Modifier
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { onChange(quantity - 1) }, enabled = enabled && quantity > 1, modifier = button) {
+            Icon(Icons.Default.Remove, contentDescription = tr(R.string.detail_quantity_minus))
+        }
+        Text(
+            text = tr(R.string.common_count, quantity),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .widthIn(min = 48.dp)
+                .clickable(enabled = enabled) { showInput = true }
+                .padding(horizontal = 6.dp, vertical = 6.dp)
+        )
+        IconButton(onClick = { onChange(quantity + 1) }, enabled = enabled && quantity < MAX_QUANTITY, modifier = button) {
+            Icon(Icons.Default.Add, contentDescription = tr(R.string.detail_quantity_plus))
         }
     }
 }
@@ -738,10 +754,10 @@ private fun QuantityInputDialog(initial: Int, onDismiss: () -> Unit, onConfirm: 
             )
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(value!!) }, enabled = valid) { Text(tr(R.string.common_ok)) }
+            TextButton(onClick = { onConfirm(value!!) }, enabled = valid) { ButtonLabel(tr(R.string.common_ok)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(tr(R.string.common_cancel)) }
+            TextButton(onClick = onDismiss) { ButtonLabel(tr(R.string.common_cancel)) }
         }
     )
 }
@@ -766,7 +782,7 @@ private fun PurchaseInfoSummary(
             SectionTitle(title, modifier = Modifier.weight(1f))
             titleTrailing?.invoke()
             TextButton(onClick = onEdit, shape = ButtonShape) {
-                Text(tr(R.string.common_edit))
+                ButtonLabel(tr(R.string.common_edit))
                 Spacer(modifier = Modifier.width(4.dp))
                 Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
             }
@@ -815,7 +831,7 @@ private fun ShippingToggleBox(shippingDate: String, onToggle: () -> Unit) {
     ) {
         Icon(Icons.Default.LocalShipping, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(6.dp))
-        Text(
+        ButtonLabel(
             tr(if (shipping) R.string.pending_filter_shipping else R.string.pending_start_shipping),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold

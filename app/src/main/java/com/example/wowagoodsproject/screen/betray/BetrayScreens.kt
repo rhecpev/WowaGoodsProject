@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.component.ButtonLabel
 import com.example.wowagoodsproject.navigation.bottomNavLook
 import com.example.wowagoodsproject.component.AppAlertDialog
 import com.example.wowagoodsproject.component.AppDropdownMenu
@@ -159,9 +160,9 @@ private fun BetrayGenreListScreen(onBack: () -> Unit, onOpen: (BetrayGenreEntity
                 TextButton(
                     onClick = { vm.deleteGenre(row.genre); deleteTarget = null },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text(tr(R.string.common_delete)) }
+                ) { ButtonLabel(tr(R.string.common_delete)) }
             },
-            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text(tr(R.string.common_cancel)) } }
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { ButtonLabel(tr(R.string.common_cancel)) } }
         )
     }
 
@@ -259,7 +260,7 @@ private fun BetrayGenreListScreen(onBack: () -> Unit, onOpen: (BetrayGenreEntity
                     TextButton(onClick = { endDrag(); reordering = !reordering }, shape = ButtonShape) {
                         Icon(if (reordering) Icons.Default.Check else Icons.Default.SwapHoriz, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(if (reordering) tr(R.string.common_done) else tr(R.string.reorder), style = MaterialTheme.typography.labelLarge)
+                        ButtonLabel(if (reordering) tr(R.string.common_done) else tr(R.string.reorder), style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
@@ -364,7 +365,7 @@ private fun GenreViewToggle(mode: GenreViewMode, onMode: (GenreViewMode) -> Unit
             ) {
                 Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, color = color)
+                ButtonLabel(label, style = MaterialTheme.typography.labelLarge, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, color = color)
             }
         }
     }

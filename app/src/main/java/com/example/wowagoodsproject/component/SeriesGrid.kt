@@ -86,7 +86,7 @@ fun SeriesCompactCard(
                 Column(modifier = Modifier.padding(start = if (showInfo) 8.dp + SERIES_CARD_INDENT else 8.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)) {
                     Text(
                         text = title,
-                        style = if (showInfo) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelSmall,
+                        style = if (showInfo) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         // 제목 길이와 상관없이 늘 두 줄 자리를 잡아 같은 줄 카드 높이를 맞춘다
                         minLines = 2,
@@ -150,10 +150,10 @@ fun SeriesColumnsBar(onDone: () -> Unit) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.weight(1f))
-            TextButton(onClick = finish, colors = colors) { Text(tr(R.string.common_cancel)) }
+            TextButton(onClick = finish, colors = colors) { ButtonLabel(tr(R.string.common_cancel)) }
             Spacer(modifier = Modifier.width(4.dp))
             TextButton(onClick = { SeriesColumns.set(context, value); finish() }, colors = colors) {
-                Text(tr(R.string.common_save), fontWeight = FontWeight.Bold)
+                ButtonLabel(tr(R.string.common_save), fontWeight = FontWeight.Bold)
             }
         }
         }

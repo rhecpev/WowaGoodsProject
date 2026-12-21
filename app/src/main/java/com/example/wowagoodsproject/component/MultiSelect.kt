@@ -152,7 +152,7 @@ fun BulkStatusBar(
                 else MaterialTheme.colorScheme.onSurfaceVariant
             )
             TextButton(onClick = if (allSelected) onClearSelection else onSelectAll) {
-                Text(if (allSelected) tr(R.string.multi_deselect_all) else tr(R.string.multi_select_all))
+                ButtonLabel(if (allSelected) tr(R.string.multi_deselect_all) else tr(R.string.multi_select_all))
             }
             // 박스 없이 상태 색 글자만 두고 칸 사이를 가로선으로 나눈다.
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -287,7 +287,7 @@ internal fun LineActionButton(
             .padding(horizontal = 4.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
+        ButtonLabel(
             text = label,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
@@ -320,7 +320,7 @@ fun RowScope.BulkSelectionSummary(
         modifier = Modifier.weight(1f)
     )
     TextButton(onClick = if (allSelected) onClearSelection else onSelectAll) {
-        Text(if (allSelected) tr(R.string.multi_deselect_all) else tr(R.string.multi_select_all))
+        ButtonLabel(if (allSelected) tr(R.string.multi_deselect_all) else tr(R.string.multi_select_all))
     }
 }
 

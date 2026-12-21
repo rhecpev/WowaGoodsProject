@@ -292,6 +292,7 @@
     <string name="set_tap_left">点击左侧的周边即可在此修改拥有状态</string>
     <string name="set_tap_below">点击下方的周边即可在此修改拥有状态</string>
     <string name="set_no_selection">未选择周边</string>
+    <string name="set_open_detail">打开周边详情</string>
     <string name="set_items_n">套装内容 %2$d/%1$d</string>
     <string name="filter_chara_search">搜索角色</string>
     <string name="filter_series_search">搜索系列</string>
@@ -779,6 +780,19 @@
     <string name="whatsnew_after">本版本</string>
     <string name="whatsnew_after_desc">本版本界面</string>
     <string name="whatsnew_before_desc">之前版本界面</string>
+    <string name="rn_3_9_01">📦 套装窗口</string>
+    <string name="rn_3_9_02">竖屏套装窗口换了新布局：在上方图片栏选择单品，下方会放大显示</string>
+    <string name="rn_3_9_03">长按或拖动即可用滚轮更改拥有状态</string>
+    <string name="rn_3_9_04">点按大图上的按钮可打开该周边的详情，后面的列表也会移动到对应位置</string>
+    <string name="rn_3_9_05">更改状态后，撤销提示会显示在套装窗口上方</string>
+    <string name="rn_3_9_06">🔍 搜索 · 列表</string>
+    <string name="rn_3_9_07">在搜索标签中向下滚动时，搜索框、角色和分类会收成一行</string>
+    <string name="rn_3_9_08">同一套装的官方周边会在列表中排在一起</string>
+    <string name="rn_3_9_09">🛠 修复</string>
+    <string name="rn_3_9_10">修复了更改拥有状态后立即改回时未保存的问题</string>
+    <string name="rn_3_9_11">仅图片地址变化的周边不再作为变更通知</string>
+    <string name="rn_3_9_12">按钮文字会按空间自动缩小，不再被截断</string>
+    <string name="rn_3_9_13">我的页面标签上的消息数字改为红点</string>
     <string name="rn_3_8_01">👋 初始设置</string>
     <string name="rn_3_8_02">首次安装时，会依次设置语言、喜爱角色、首页顺序和周边详情顺序</string>
     <string name="rn_3_8_03">即使没有喜爱角色，调整首页顺序时也会显示示例</string>

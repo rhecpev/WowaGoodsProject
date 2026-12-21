@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.component.ButtonLabel
 import com.example.wowagoodsproject.component.AppAlertDialog
 
 import com.example.wowagoodsproject.i18n.tr
@@ -451,9 +452,9 @@ fun SeriesEditScreen(
                 TextButton(
                     onClick = { confirmDelete = false; viewModel.close(); onDelete() },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text(tr(R.string.common_clear)) }
+                ) { ButtonLabel(tr(R.string.common_clear)) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(tr(R.string.common_cancel)) } }
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { ButtonLabel(tr(R.string.common_cancel)) } }
         )
     }
     IconBannerEditScreen(
@@ -694,7 +695,7 @@ internal fun CircleCropScreen(
             modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(onClick = onCancel, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) { Text(tr(R.string.common_cancel)) }
+            TextButton(onClick = onCancel, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) { ButtonLabel(tr(R.string.common_cancel)) }
             Text(
                 tr(R.string.icon_area),
                 color = Color.White,
@@ -706,7 +707,7 @@ internal fun CircleCropScreen(
             TextButton(
                 onClick = { onConfirm(cx, cy, r) },
                 colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
-            ) { Text(tr(R.string.common_ok), fontWeight = FontWeight.Bold) }
+            ) { ButtonLabel(tr(R.string.common_ok), fontWeight = FontWeight.Bold) }
         }
         Box(
             modifier = Modifier

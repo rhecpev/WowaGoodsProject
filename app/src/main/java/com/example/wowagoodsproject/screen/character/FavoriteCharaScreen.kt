@@ -208,7 +208,6 @@ fun FavoriteCharaScreen(viewModel: CharacterViewModel, onBack: (() -> Unit)?) {
             ) {
                 CharaPane(
                     title = tr(R.string.chara_other),
-                    count = charaList.count { it.charaNm !in favorites },
                     names = shownOthers,
                     byName = byName,
                     matched = matched,
@@ -224,7 +223,6 @@ fun FavoriteCharaScreen(viewModel: CharacterViewModel, onBack: (() -> Unit)?) {
                 )
                 CharaPane(
                     title = tr(R.string.chara_fav_yes),
-                    count = favorites.count { it in byName },
                     names = shownFavorites,
                     byName = byName,
                     matched = matched,
@@ -267,11 +265,10 @@ fun FavoriteCharaScreen(viewModel: CharacterViewModel, onBack: (() -> Unit)?) {
     }
 }
 
-/** 구역 하나: 제목 + 인원, 캐릭터 줄 목록. [ranks] 가 있으면 그 순서로 순위 번호를 단다. */
+/** 구역 하나: 제목, 캐릭터 줄 목록. [ranks] 가 있으면 그 순서로 순위 번호를 단다. */
 @Composable
 private fun CharaPane(
     title: String,
-    count: Int,
     names: List<String>,
     byName: Map<String, CharaEntity>,
     /** 검색에 맞는 캐릭터(칸을 진하게 칠한다) */
@@ -307,8 +304,6 @@ private fun CharaPane(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false)
             )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(text = "$count", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
         HorizontalDivider(color = colors.outlineVariant)
         Box(modifier = listModifier.fillMaxWidth().weight(1f)) {

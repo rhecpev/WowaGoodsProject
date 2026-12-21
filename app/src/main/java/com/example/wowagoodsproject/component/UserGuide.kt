@@ -50,7 +50,7 @@ fun GuidePromptDialog(onOpen: () -> Unit, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(tr(R.string.guide_prompt_title)) },
         text = { Text(tr(R.string.guide_prompt_body)) },
-        confirmButton = { TextButton(onClick = onOpen) { Text(tr(R.string.guide_prompt_open)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr(R.string.appupd_later)) } }
+        confirmButton = { TextButton(onClick = onOpen) { ButtonLabel(tr(R.string.guide_prompt_open)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { ButtonLabel(tr(R.string.appupd_later)) } }
     )
 }

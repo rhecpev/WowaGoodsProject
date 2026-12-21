@@ -34,6 +34,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.rememberAsyncImagePainter
 import com.example.wowagoodsproject.db.character.CharaEntity
 import com.example.wowagoodsproject.navigation.TopBar
@@ -297,12 +298,12 @@ fun SeriesCardHeader(title: String, info: String, hasDate: Boolean, wide: Boolea
     }
     Row(modifier = Modifier.fillMaxWidth().padding(start = SERIES_CARD_INDENT), verticalAlignment = Alignment.CenterVertically) {
         if (wide) {
-            Text(title, style = AppStyles.textCardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(title, style = AppStyles.textCardTitle.copy(fontSize = 18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Spacer(modifier = Modifier.width(8.dp))
             infoText()
         } else {
             Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = AppStyles.textCardTitle, fontWeight = FontWeight.Bold)
+                Text(title, style = AppStyles.textCardTitle.copy(fontSize = 20.sp, lineHeight = 26.sp))
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (hasDate) {
@@ -352,7 +353,8 @@ fun SeriesListCard(card: SeriesCard, isLandscape: Boolean, onClick: () -> Unit) 
         if (card.charas.isEmpty()) {
             Text(tr(R.string.series_no_charas), style = AppStyles.textCardSmall, modifier = Modifier.padding(start = SERIES_CARD_INDENT))
         } else if (horizontalChips) {
-            LazyRow(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = SERIES_CARD_INDENT), horizontalArrangement = Arrangement.spacedBy(AppStyles.paddingMedium)) {
+            val row = androidx.compose.foundation.lazy.rememberLazyListState()
+            LazyRow(state = row, modifier = Modifier.fillMaxWidth().horizontalEdgeFade(row), contentPadding = PaddingValues(start = SERIES_CARD_INDENT), horizontalArrangement = Arrangement.spacedBy(AppStyles.paddingMedium)) {
                 items((card.charas.size + 1) / 2) { i ->
                     Column(verticalArrangement = Arrangement.spacedBy(AppStyles.paddingSmall)) {
                         card.charas.getOrNull(i * 2)?.let { SeriesCharaChip(it, horizontal = true) }
@@ -361,7 +363,8 @@ fun SeriesListCard(card: SeriesCard, isLandscape: Boolean, onClick: () -> Unit) 
                 }
             }
         } else {
-            LazyRow(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = SERIES_CARD_INDENT), horizontalArrangement = Arrangement.spacedBy(AppStyles.paddingMedium)) {
+            val row = androidx.compose.foundation.lazy.rememberLazyListState()
+            LazyRow(state = row, modifier = Modifier.fillMaxWidth().horizontalEdgeFade(row), contentPadding = PaddingValues(start = SERIES_CARD_INDENT), horizontalArrangement = Arrangement.spacedBy(AppStyles.paddingMedium)) {
                 items(card.charas, key = { it.name }) { SeriesCharaChip(it, horizontal = false) }
             }
         }

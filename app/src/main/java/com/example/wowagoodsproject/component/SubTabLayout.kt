@@ -77,7 +77,7 @@ fun SubTabStrip(
     enabled: Boolean = true,
     tabTextStyle: TextStyle = MaterialTheme.typography.titleSmall,
     alerts: List<Boolean> = emptyList(),
-    /** 가로 스크롤 없이 전체 탭을 표시하고 긴 이름은 두 줄까지 허용한다. */
+    /** 가로 스크롤 없이 전체 탭을 표시하고 긴 이름은 두 줄까지 허용하고 그래도 넘치면 글자를 줄인다. */
     fitHorizontally: Boolean = false
 ) {
     if (vertical) {
@@ -110,12 +110,11 @@ fun SubTabStrip(
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     AlertLabel(alerts.getOrElse(index) { false }) {
-                        Text(
+                        ButtonLabel(
                             text = label,
                             style = tabTextStyle,
                             textAlign = TextAlign.Center,
                             maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 2.dp, vertical = 6.dp)
                         )
                     }
@@ -139,7 +138,7 @@ fun SubTabStrip(
                         enabled = enabled,
                         selectedContentColor = MaterialTheme.colorScheme.primary,
                         unselectedContentColor = subTabUnselectedColor(),
-                        text = { AlertLabel(alerts.getOrElse(index) { false }) { Text(label, style = tabTextStyle, maxLines = 1) } }
+                        text = { AlertLabel(alerts.getOrElse(index) { false }) { ButtonLabel(label, style = tabTextStyle) } }
                     )
                 }
             }
@@ -233,15 +232,14 @@ private fun VerticalTab(
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(
+        ButtonLabel(
             text = label,
             style = textStyle,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = if (selected) MaterialTheme.colorScheme.primary
             else subTabUnselectedColor(),
-            // 폭이 88dp 라 영어 "Official (285)" 같은 이름은 한 줄에 안 들어간다 → 두 줄까지
+            // 폭이 88dp 라 영어 "Official (285)" 같은 이름은 두 줄까지
             maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
         )

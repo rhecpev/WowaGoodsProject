@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.component.ButtonLabel
 import com.example.wowagoodsproject.component.AppAlertDialog
 
 import androidx.compose.runtime.mutableIntStateOf
@@ -231,6 +232,9 @@ fun MyPageScreen(
     var selectedPendingFanIds by remember { mutableStateOf(emptySet<Int>()) }
     var selectedSetGoods by remember { mutableStateOf<GoodsEntity?>(null) }
     var setDialogComponent by remember { mutableStateOf<GoodsEntity?>(null) }
+    // 세트 창에서 상세로 넘어온 구성품: 목록을 그 굿즈 자리로 옮기고 반짝인다
+    var jumpGoodsId by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(currentSection) { jumpGoodsId = null }
 
     val prefs = remember { context.getSharedPreferences("wowa_prefs", android.content.Context.MODE_PRIVATE) }
     // 업데이트가 끝나면(isUpdating 이 false 로 바뀌면) 마지막 업데이트 정보를 다시 읽는다.
@@ -547,6 +551,15 @@ fun MyPageScreen(
                 setDialogComponent = null
             },
             onQuantityChange = { component, q -> viewModel.setOfficialQuantity(component, q) },
+            // 큰 사진의 상세 단추: 세트를 닫고 아래 굿즈 상세를 그 구성품으로 바꾼다.
+            onOpenDetail = { component ->
+                selectedSetGoods = null
+                setDialogComponent = null
+                detailViewModel.selectGoods(component)
+                // 지금 목록에 있는 굿즈일 때만 옮긴다(필터로 빠져 있으면 그대로 둔다)
+                // 달력 보기에는 옮길 목록이 없다. 넣어 두면 나중에 달력을 끌 때 뒤늦게 움직인다
+                jumpGoodsId = component.goodsUid.takeIf { id -> !pendingCalendarMode && (if (currentSection == "pending") filteredPendingOfficial else filteredOfficialGoods).any { it.goodsUid == id } }
+            },
             // 태블릿 칸 보기에서 구성품 시리즈명: 세트를 닫고 그 구성품 상세를 띄운 채 시리즈로 옮겨 간다.
             onSeriesClick = { component ->
                 selectedSetGoods = null
@@ -668,9 +681,7 @@ fun MyPageScreen(
                         BadgedBox(
                             badge = {
                                 if (unreadNewsCount > 0) {
-                                    Badge {
-                                        Text(if (unreadNewsCount > 99) "99+" else "$unreadNewsCount")
-                                    }
+                                    Badge()
                                 }
                             }
                         ) {
@@ -1093,6 +1104,8 @@ fun MyPageScreen(
                         // 가로 화면에서는 버튼도 왼쪽 필터 줄 안에 있다.
                         showBulkButtons = !isLandscape,
                         onOpenGoods = { detailViewModel.toggleGoods(it) },
+                        focusId = jumpGoodsId,
+                        onFocusShown = { jumpGoodsId = null },
                         onToggleShipping = { goods ->
                             val today = SimpleDateFormat("yyyy-MM-dd", Locale.KOREA).format(Date())
                             val date = if (goods.shippingDate.isEmpty()) today else ""
@@ -1241,6 +1254,8 @@ fun MyPageScreen(
                                             if (selection.mode) selection.toggle(it.goodsUid) else detailViewModel.toggleGoods(it)
                                         },
                                         selectedIds = if (selection.mode) selection.ids else null,
+                                        focusId = jumpGoodsId,
+                                        onFocusShown = { jumpGoodsId = null },
                                         onToggleWish = { g -> com.example.wowagoodsproject.db.toggleGoodsWish(g) }
                                     )
                                 }
@@ -1555,7 +1570,7 @@ private fun ThemePickerDialog(selected: Int, onSelect: (Int) -> Unit, onDismiss:
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(tr(R.string.common_close)) } }
+        confirmButton = { TextButton(onClick = onDismiss) { ButtonLabel(tr(R.string.common_close)) } }
     )
 }
 
@@ -1587,7 +1602,7 @@ private fun ReportPickerDialog(onDismiss: () -> Unit) {
                 )
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(tr(R.string.common_close)) } }
+        confirmButton = { TextButton(onClick = onDismiss) { ButtonLabel(tr(R.string.common_close)) } }
     )
 }
 

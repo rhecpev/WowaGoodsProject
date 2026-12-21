@@ -28,10 +28,12 @@ fun ActiveFilterChips(
     onClearAll: (() -> Unit)? = null
 ) {
     if (filters.isEmpty()) return
+    val scroll = rememberScrollState()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
+            .horizontalEdgeFade(scroll)
+            .horizontalScroll(scroll)
             .padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -41,7 +43,7 @@ fun ActiveFilterChips(
                 shape = ButtonShape,
                 selected = true,
                 onClick = filter.onRemove,
-                label = { Text(DataTr.any(filter.label), maxLines = 1) },
+                label = { ButtonLabel(DataTr.any(filter.label)) },
                 trailingIcon = {
                     Icon(
                         imageVector = Icons.Default.Close,
@@ -52,7 +54,7 @@ fun ActiveFilterChips(
             )
         }
         if (onClearAll != null && filters.size > 1) {
-            TextButton(onClick = onClearAll) { Text(tr(R.string.filter_clear_all)) }
+            TextButton(onClick = onClearAll) { ButtonLabel(tr(R.string.filter_clear_all)) }
         }
     }
 }

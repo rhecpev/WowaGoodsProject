@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.series
 
+import com.example.wowagoodsproject.component.horizontalEdgeFade
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 import com.example.wowagoodsproject.i18n.DataTr
@@ -126,6 +127,8 @@ fun SeriesScreen(
     var showCharaFilterDialog by remember { mutableStateOf(false) }
     var selectedSetGoods by remember { mutableStateOf<GoodsEntity?>(null) }
     var setDialogComponent by remember { mutableStateOf<GoodsEntity?>(null) }
+    // 세트 창에서 상세로 넘어온 구성품: 목록을 그 굿즈 자리로 옮기고 반짝인다
+    var jumpGoodsId by remember { mutableStateOf<Int?>(null) }
     var showGoodsFilterDialog by remember { mutableStateOf(false) }
     // 검색어가 남아 있으면 시리즈 상세에서 돌아왔을 때도 검색창을 열어 둔다.
     var showTitleSearch by remember { mutableStateOf(titleQuery.isNotEmpty()) }
@@ -275,6 +278,14 @@ fun SeriesScreen(
                 setDialogComponent = null
             },
             onQuantityChange = { component, q -> viewModel.setQuantity(component, q) },
+            // 큰 사진의 상세 단추: 세트를 닫고 아래 굿즈 상세를 그 구성품으로 바꾼다.
+            onOpenDetail = { component ->
+                selectedSetGoods = null
+                setDialogComponent = null
+                detailViewModel.selectGoods(component)
+                // 지금 목록에 있는 굿즈일 때만 옮긴다(필터로 빠져 있으면 그대로 둔다)
+                jumpGoodsId = component.goodsUid.takeIf { id -> filteredGoods.any { it.goodsUid == id } }
+            },
             // 태블릿 칸 보기에서 구성품 시리즈명: 세트를 닫고 그 구성품 상세만 남긴다(구성품은 지금 시리즈 안이다).
             onSeriesClick = { component ->
                 selectedSetGoods = null
@@ -399,8 +410,8 @@ fun SeriesScreen(
                             if (selection.mode) selection.toggle(it.goodsUid) else detailViewModel.toggleGoods(it)
                         },
                         selectedIds = if (selection.mode) selection.ids else null,
-                        focusId = focusGoodsId,
-                        onFocusShown = { viewModel.clearGoodsFocus() },
+                        focusId = focusGoodsId ?: jumpGoodsId,
+                        onFocusShown = { viewModel.clearGoodsFocus(); jumpGoodsId = null },
                         onToggleWish = { g -> com.example.wowagoodsproject.db.toggleGoodsWish(g) }
                     )
                 }
@@ -568,8 +579,10 @@ fun SeriesScreen(
                                                         style = AppStyles.textCardSmall
                                                     )
                                                 } else {
+                                                    val row = androidx.compose.foundation.lazy.rememberLazyListState()
                                                     LazyRow(
-                                                        modifier = Modifier.fillMaxWidth(),
+                                                        state = row,
+                                                        modifier = Modifier.fillMaxWidth().horizontalEdgeFade(row),
                                                         contentPadding = PaddingValues(start = com.example.wowagoodsproject.component.SERIES_CARD_INDENT),
                                                         horizontalArrangement = Arrangement.spacedBy(
                                                             AppStyles.paddingMedium
@@ -638,8 +651,10 @@ fun SeriesScreen(
                                                         style = AppStyles.textCardSmall
                                                     )
                                                 } else {
+                                                    val row = androidx.compose.foundation.lazy.rememberLazyListState()
                                                     LazyRow(
-                                                        modifier = Modifier.fillMaxWidth(),
+                                                        state = row,
+                                                        modifier = Modifier.fillMaxWidth().horizontalEdgeFade(row),
                                                         contentPadding = PaddingValues(start = com.example.wowagoodsproject.component.SERIES_CARD_INDENT),
                                                         horizontalArrangement = Arrangement.spacedBy(
                                                             AppStyles.paddingMedium

@@ -39,6 +39,7 @@ set_bulk_change | 구성품 일괄 변경 | Change all items | セット内容�
 set_tap_left | 왼쪽 구성품을 누르면 여기서 보유 상태를 바꿀 수 있어요 | Tap an item on the left to change its status here | 左のアイテムを押すとここで所持状態を変えられます | 点击左侧的周边即可在此修改拥有状态
 set_tap_below | 아래 구성품을 누르면 여기서 보유 상태를 바꿀 수 있어요 | Tap an item below to change its status here | 下のアイテムを押すとここで所持状態を変えられます | 点击下方的周边即可在此修改拥有状态
 set_no_selection | 굿즈 미선택 | No item selected | グッズ未選択 | 未选择周边
+set_open_detail | 굿즈 상세로 보기 | Open item details | グッズ詳細を開く | 打开周边详情
 set_items_n | 구성품 %2$d/%1$d | Items %2$d/%1$d | セット内容 %2$d/%1$d | 套装内容 %2$d/%1$d
 
 # ===== 필터 (GoodsFilterDialog) =====

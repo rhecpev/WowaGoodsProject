@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.fan
 
+import com.example.wowagoodsproject.component.ButtonLabel
 import com.example.wowagoodsproject.component.softCard
 import com.example.wowagoodsproject.component.CardRadius
 
@@ -207,9 +208,9 @@ internal fun StepGoodsForm(
                 TextButton(
                     onClick = { confirmLeave = false; onLeave() },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text(tr(R.string.leave)) }
+                ) { ButtonLabel(tr(R.string.leave)) }
             },
-            dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(tr(R.string.keep_editing)) } }
+            dismissButton = { TextButton(onClick = { confirmLeave = false }) { ButtonLabel(tr(R.string.keep_editing)) } }
         )
     }
 
@@ -318,7 +319,7 @@ internal fun StepGoodsForm(
                                 selected = kindIndex == i,
                                 onClick = { onKind(i); advanceFrom(GoodsStep.KIND) },
                                 shape = SegmentedButtonDefaults.itemShape(i, kindOptions!!.size, ButtonShape)
-                            ) { Text(label) }
+                            ) { ButtonLabel(label) }
                         }
                     }
                 }
@@ -600,7 +601,7 @@ internal fun StepGoodsForm(
                             modifier = Modifier.fillMaxWidth().height(56.dp)
                         ) {
                             if (isSaving) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                            else Text(tr(R.string.common_save), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            else ButtonLabel(tr(R.string.common_save), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -670,7 +671,7 @@ private fun PriceNumberPad(
                             modifier = Modifier.weight(1f).fillMaxHeight()
                         ) {
                             if (key == "DEL") Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = tr(R.string.common_clear))
-                            else Text(key, style = MaterialTheme.typography.titleLarge)
+                            else ButtonLabel(key, style = MaterialTheme.typography.titleLarge)
                         }
                     }
                 }
@@ -679,7 +680,7 @@ private fun PriceNumberPad(
                 onClick = onDone,
                 shape = com.example.wowagoodsproject.component.ButtonShape,
                 modifier = Modifier.fillMaxWidth().height(52.dp)
-            ) { Text(tr(R.string.common_done), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+            ) { ButtonLabel(tr(R.string.common_done), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
         }
     }
 }
@@ -693,7 +694,7 @@ private fun WideButton(text: String, enabled: Boolean = true, onClick: () -> Uni
         shape = com.example.wowagoodsproject.component.ButtonShape,
         modifier = Modifier.fillMaxWidth().height(56.dp),
         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
-    ) { Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+    ) { ButtonLabel(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
 }
 
 @Composable
@@ -858,7 +859,7 @@ internal fun SeriesPickerDialog(
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                     }
-                    Text(DataTr.series(UNCATEGORIZED), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    ButtonLabel(DataTr.series(UNCATEGORIZED), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
             }
             item(key = "__gap") { Spacer(Modifier.height(12.dp)) }

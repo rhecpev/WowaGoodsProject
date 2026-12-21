@@ -380,14 +380,13 @@ object UpdateManager {
                 App.database.goodsDao().modify(remote.goodsUid) { it.withSourceOf(remote) }
 
                 val details = sourceChanges(local, remote)
-                // 번호만 처음 받은 굿즈는 바뀐 것이 없으니 기록하지 않는다.
+                // 번호나 사진 주소만 바뀐 굿즈는 기록하지 않는다.
                 if (details.isEmpty()) return@forEachReporting
                 update.updated.add(goodsLog(ChangeText.Log.GOODS_CHANGED, local) + "\n  ${details.joinToString("\n  ")}")
 
                 if (local.tracksChanges() && remote.goodsCategory != CATEGORY_SET) {
                     val status = com.example.wowagoodsproject.component.recordStatusOf(local.goodsStatus, local.goodsIsWish)
-                    val detail = if (details == listOf(IMAGE_CHANGED)) ChangeText.imageLabel(status)
-                    else (details + ChangeText.kept(status)).joinToString("\n")
+                    val detail = (details + ChangeText.kept(status)).joinToString("\n")
                     // 마이페이지의 변경된 굿즈에 남긴다. 상태는 그대로라 되돌릴 것은 없다.
                     changedRecords.add(
                         changedRecord(local, remote, newsTime, detail).copy(statusKept = true) to
@@ -446,10 +445,7 @@ object UpdateManager {
         return update.toTriple()
     }
 
-    private val IMAGE_CHANGED get() = ChangeText.image
-
-
-    /** 같은 번호의 굿즈에서 원본 칸이 무엇이 바뀌었는지. 번호만 채워진 경우는 빈 목록이다. */
+    /** 같은 번호의 굿즈에서 원본 칸이 무엇이 바뀌었는지. 번호나 사진 주소만 바뀐 경우는 빈 목록이다. */
     private fun sourceChanges(local: GoodsEntity, remote: GoodsEntity): List<String> {
         val changes = mutableListOf<String>()
         // 문장이 아니라 항목·한글 원래 값으로 남기고, 보일 때 지금 언어로 만든다(ChangeText).
@@ -462,11 +458,7 @@ object UpdateManager {
         compare(ChangeText.Field.PRICE, local.goodsPrice, remote.goodsPrice)
         compare(ChangeText.Field.MEMO, local.goodsMemo, remote.goodsMemo)
         compare(ChangeText.Field.DATE, local.goodsReleaseDate, remote.goodsReleaseDate)
-        // 같은 사진을 다른 형식으로 다시 올린 것(…/12.png → …/12.webp)은 바뀐 것으로 치지 않는다.
-        // 주소는 위에서 이미 새 값으로 저장했으므로, 기록·소식만 만들지 않는다.
-        if (local.goodsUrl != remote.goodsUrl && !isImageFormatOnlyChange(local.goodsUrl, remote.goodsUrl)) {
-            changes.add(IMAGE_CHANGED)
-        }
+        // 사진 주소는 새 값으로 저장만 하고 알리지 않는다. 저장소 폴더만 옮겨도 주소가 바뀐다.
         return changes
     }
 
@@ -499,8 +491,6 @@ object UpdateManager {
                 details.add(ChangeText.change(ChangeText.Field.PRICE, local.goodsPrice, replacement.goodsPrice))
             if (local.goodsMemo != replacement.goodsMemo)
                 details.add(ChangeText.change(ChangeText.Field.MEMO, local.goodsMemo, replacement.goodsMemo))
-            if (local.goodsUrl != replacement.goodsUrl && !isImageFormatOnlyChange(local.goodsUrl, replacement.goodsUrl))
-                details.add(IMAGE_CHANGED)
             if (details.isEmpty()) details.add(ChangeText.info)
             details.add(ChangeText.reset(status))
         }

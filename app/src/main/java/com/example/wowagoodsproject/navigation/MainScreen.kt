@@ -700,12 +700,8 @@ fun MainScreen(
                             icon = {
                                 BadgedBox(
                                     badge = {
-                                        // 마이페이지 탭: 안 읽은 소식 개수, 없으면 확인할 것(미처리 변경·날짜 지난 구매예정)이 있을 때 빨간 점.
-                                        if (item.route == BottomNavItem.MyPage.route && unreadNewsCount > 0) {
-                                            Badge {
-                                                Text(if (unreadNewsCount > 99) "99+" else "$unreadNewsCount")
-                                            }
-                                        } else if (item.route == BottomNavItem.MyPage.route && myPageNeedsAttention) {
+                                        // 마이페이지 탭: 안 읽은 소식이나 확인할 것(미처리 변경·날짜 지난 구매예정)이 있을 때 빨간 점.
+                                        if (item.route == BottomNavItem.MyPage.route && (unreadNewsCount > 0 || myPageNeedsAttention)) {
                                             Badge()
                                         }
                                     }
@@ -800,12 +796,8 @@ fun MainScreen(
                                 icon = {
                                     BadgedBox(
                                         badge = {
-                                            // 마이페이지 탭: 안 읽은 소식 개수, 없으면 확인할 것(미처리 변경·날짜 지난 구매예정)이 있을 때 빨간 점.
-                                            if (item.route == BottomNavItem.MyPage.route && unreadNewsCount > 0) {
-                                                Badge {
-                                                    Text(if (unreadNewsCount > 99) "99+" else "$unreadNewsCount")
-                                                }
-                                            } else if (item.route == BottomNavItem.MyPage.route && myPageNeedsAttention) {
+                                            // 마이페이지 탭: 안 읽은 소식이나 확인할 것(미처리 변경·날짜 지난 구매예정)이 있을 때 빨간 점.
+                                            if (item.route == BottomNavItem.MyPage.route && (unreadNewsCount > 0 || myPageNeedsAttention)) {
                                                 Badge()
                                             }
                                         }

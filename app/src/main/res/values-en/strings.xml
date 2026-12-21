@@ -292,6 +292,7 @@
     <string name="set_tap_left">Tap an item on the left to change its status here</string>
     <string name="set_tap_below">Tap an item below to change its status here</string>
     <string name="set_no_selection">No item selected</string>
+    <string name="set_open_detail">Open item details</string>
     <string name="set_items_n">Items %2$d/%1$d</string>
     <string name="filter_chara_search">Search characters</string>
     <string name="filter_series_search">Search series</string>
@@ -779,6 +780,19 @@
     <string name="whatsnew_after">This version</string>
     <string name="whatsnew_after_desc">This version\'s screen</string>
     <string name="whatsnew_before_desc">Previous version\'s screen</string>
+    <string name="rn_3_9_01">📦 Set window</string>
+    <string name="rn_3_9_02">The portrait set window has a new layout: pick an item from the photo row and see it large below</string>
+    <string name="rn_3_9_03">Change an item\'s status with a wheel: press and hold, or drag</string>
+    <string name="rn_3_9_04">A button on the large photo opens that item\'s details and moves the list to it</string>
+    <string name="rn_3_9_05">The undo message now appears on top of the set window</string>
+    <string name="rn_3_9_06">🔍 Search · Lists</string>
+    <string name="rn_3_9_07">In the Search tab, the search box, character and category fold into one row as you scroll</string>
+    <string name="rn_3_9_08">Official goods from the same set now sit next to each other in lists</string>
+    <string name="rn_3_9_09">🛠 Fixes</string>
+    <string name="rn_3_9_10">Fixed a status change not being saved when you switched it back right away</string>
+    <string name="rn_3_9_11">Goods whose photo link alone changed no longer show up as changes</string>
+    <string name="rn_3_9_12">Button text now shrinks to fit instead of being cut off</string>
+    <string name="rn_3_9_13">The news count on the My Page tab is now a red dot</string>
     <string name="rn_3_8_01">👋 First-time setup</string>
     <string name="rn_3_8_02">New installs now start by choosing the language, favorite characters, home screen order and goods details order</string>
     <string name="rn_3_8_03">When reordering Home without favorite characters, an example is shown</string>

@@ -186,7 +186,7 @@ fun UndoSnackbarHost(modifier: Modifier = Modifier) {
             shape = ButtonShape,
             action = {
                 TextButton(onClick = { StatusUndo.undo(shown) }) {
-                    Text(tr(R.string.undo_action), color = MaterialTheme.colorScheme.inversePrimary)
+                    ButtonLabel(tr(R.string.undo_action), color = MaterialTheme.colorScheme.inversePrimary)
                 }
             }
         ) { Text(shown.message) }

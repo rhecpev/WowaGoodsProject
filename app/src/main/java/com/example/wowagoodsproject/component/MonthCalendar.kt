@@ -316,16 +316,16 @@ fun CalendarDatePickerDialog(
         },
         confirmButton = {
             TextButton(onClick = { selected?.let(onConfirm) ?: onDismiss() }, enabled = selected != null) {
-                Text(tr(R.string.common_ok))
+                ButtonLabel(tr(R.string.common_ok))
             }
         },
         dismissButton = {
             Row {
                 // 오늘이 있는 달로 바로 돌아가 오늘을 고른다.
                 TextButton(onClick = { month = CalendarMonth.today(); selected = todayString() }) {
-                    Text(tr(R.string.cal_today))
+                    ButtonLabel(tr(R.string.cal_today))
                 }
-                TextButton(onClick = onDismiss) { Text(tr(R.string.common_cancel)) }
+                TextButton(onClick = onDismiss) { ButtonLabel(tr(R.string.common_cancel)) }
             }
         }
     )
