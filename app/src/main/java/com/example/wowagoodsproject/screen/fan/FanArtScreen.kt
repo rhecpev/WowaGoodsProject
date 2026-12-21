@@ -117,7 +117,7 @@ fun FanArtScreen(
     }
     val closeOpenSeries: () -> Unit = {
         viewModel.setOpenSeries(null)
-        filterViewModel.clearGoodsFilter()
+        filterViewModel.resetAll()
     }
     val backFromSeries: () -> Unit = { onSeriesBack?.invoke(closeOpenSeries) ?: closeOpenSeries() }
     BackHandler(enabled = openSeries != null && !selection.mode) { backFromSeries() }
@@ -206,7 +206,9 @@ fun FanArtScreen(
             // 2차창작 시리즈 이름을 누르면 이 탭의 그 시리즈로 간다.
             onSeriesClick = { seriesName ->
                 detailViewModel.dismissDialog()
-                viewModel.setOpenSeries(seriesName.trim().ifEmpty { NO_FAN_SERIES })
+                val next = seriesName.trim().ifEmpty { NO_FAN_SERIES }
+                if (!next.equals(openSeries, ignoreCase = true)) filterViewModel.resetAll()
+                viewModel.setOpenSeries(next)
             }
         )
     }
@@ -358,7 +360,7 @@ fun FanArtScreen(
 
                     FanGoodsListContent(
                         goods = filteredList,
-                        scrollResetKey = filterType to wishOnly,
+                        scrollResetKey = Triple(openSeries, filterType, wishOnly),
                         isGridMode = isGridMode,
                         gridColumns = gridColumns,
                         onGoodsClick = {

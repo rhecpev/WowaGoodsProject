@@ -3,7 +3,6 @@ package com.example.wowagoodsproject.screen.character
 import com.example.wowagoodsproject.db.fan.deleteWithImage
 import com.example.wowagoodsproject.component.hasChara
 import com.example.wowagoodsproject.component.charaCollection
-import com.example.wowagoodsproject.component.mergeFavoriteOrder
 import androidx.room.withTransaction
 
 import com.example.wowagoodsproject.db.fan.setQuantity
@@ -32,6 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import com.example.wowagoodsproject.component.GoodsSort
@@ -106,46 +106,30 @@ class CharacterViewModel : ViewModel() {
         }
     }
 
-    /** 새로 선호한 캐릭터는 선호 목록 맨 뒤 순서를 받는다. 해제하면 순서를 지운다. */
-    fun toggleFavorite(chara: CharaEntity) {
+    /** 선호 캐릭터를 [names] 로, 순서는 늘어놓은 차례(1, 2, 3…)로 맞춘다. 없는 캐릭터는 선호를 푼다. */
+    fun setFavorites(names: List<String>) {
         viewModelScope.launch {
             App.charaDatabase.withTransaction {
                 val dao = App.charaDatabase.charaDao()
-                val updated = if (chara.charaIsFavorite) {
-                    chara.copy(charaIsFavorite = false, charaFavoriteOrder = 0)
-                } else {
-                    val last = dao.getAll().filter { it.charaIsFavorite }.maxOfOrNull { it.charaFavoriteOrder } ?: 0
-                    chara.copy(charaIsFavorite = true, charaFavoriteOrder = last + 1)
-                }
-                dao.update(updated)
-            }
-        }
-    }
-
-    /**
-     * 끌어서 바꾼 선호 순서를 저장한다. [reorderedVisible] 은 화면에 보이던 선호 캐릭터 이름을 새 순서대로 늘어놓은 것.
-     * 검색으로 일부만 보였어도 안 보이던 캐릭터 순서는 그대로 두고 합친 뒤([mergeFavoriteOrder]) 1, 2, 3… 으로 다시 매긴다.
-     * DB 에서 다시 읽어 계산하므로 그사이 바뀐 선호 표시와 섞이지 않는다.
-     */
-    fun reorderFavorites(reorderedVisible: List<String>) {
-        viewModelScope.launch {
-            App.charaDatabase.withTransaction {
-                val dao = App.charaDatabase.charaDao()
-                val favorites = dao.getAll().filter { it.charaIsFavorite }
-                    .sortedWith(compareBy<CharaEntity> { it.charaFavoriteOrder }.thenBy { it.charaNm })
-                val merged = mergeFavoriteOrder(favorites.map { it.charaNm }, reorderedVisible)
-                val byName = favorites.associateBy { it.charaNm }
-                val changed = merged.mapIndexedNotNull { index, name ->
-                    byName[name]?.takeIf { it.charaFavoriteOrder != index + 1 }?.copy(charaFavoriteOrder = index + 1)
+                val order = names.withIndex().associate { (i, name) -> name to i + 1 }
+                val changed = dao.getAll().mapNotNull { c ->
+                    val rank = order[c.charaNm] ?: 0
+                    c.copy(charaIsFavorite = rank > 0, charaFavoriteOrder = rank).takeIf { it != c }
                 }
                 if (changed.isNotEmpty()) dao.updateAll(changed)
             }
         }
     }
 
+    private var loadGoodsJob: Job? = null
+
     fun selectChara(chara: CharaEntity) {
+        // 이미 열린 캐릭터면 목록과 스크롤 자리를 그대로 둔다
+        if (_selectedChara.value?.charaNm == chara.charaNm) return
+        // 앞서 연 캐릭터의 굿즈가 남거나 늦게 읽혀 지금 목록을 덮지 않게 비우고 이전 읽기를 취소한다.
+        clearSelectedChara()
         _selectedChara.value = chara
-        viewModelScope.launch {
+        loadGoodsJob = viewModelScope.launch {
             // DB 의 LIKE 는 글자 일부도 맞으므로 한 명으로 들어 있는 굿즈만 남긴다.
             val charaGoods = App.database.goodsDao().getByChara(chara.charaNm).filter { hasChara(it.goodsChara, chara.charaNm) }
             _rawOfficial.value = charaGoods
@@ -156,6 +140,7 @@ class CharacterViewModel : ViewModel() {
         }
     }
     fun clearSelectedChara() {
+        loadGoodsJob?.cancel()
         _selectedChara.value = null
         _rawOfficial.value = emptyList()
         _allSeriesGoods.value = emptyList()

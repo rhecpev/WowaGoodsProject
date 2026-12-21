@@ -43,6 +43,8 @@ interface GoodsItem {
     val categoryTr: String get() = ""
     val memoTr: String get() = ""
     val priceTr: String get() = ""
+    /** 고른 언어로 미리 만들어 둔 검색용 글([com.example.wowagoodsproject.i18n.SearchText]). 비어 있으면 검색할 때 만든다. */
+    val searchText: String get() = ""
 
     /**
      * 위시(찜) 표시(3.6). 상태와 따로 켜고 끄는 하트라 보유·구매예정 굿즈에도 남아 있을 수 있다.

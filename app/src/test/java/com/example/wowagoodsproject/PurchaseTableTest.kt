@@ -258,7 +258,7 @@ class PurchaseTableTest {
             "INSERT INTO tb_goods ($cols) VALUES ('','S','10위안','A','엽서',1,'GOTTEN','','단품','2025-01-01','매장','',5,'',3,0,'','','',0,0)",
             "INSERT INTO tb_goods ($cols) VALUES ('','S','','A','키링',0,'NOT_GOTTEN','','','','','',1,'',4,0,'','','',0,1)")
         val db = Room.databaseBuilder(context, GoodsDatabase::class.java, "g14")
-            .addMigrations(GoodsDatabase.MIGRATION_14_15).build()
+            .addMigrations(GoodsDatabase.MIGRATION_14_15, GoodsDatabase.MIGRATION_15_16).build()
         val d = db.goodsDao()
         val all = d.getAll().associateBy { it.goodsUid }
         val pending = all.getValue(1)

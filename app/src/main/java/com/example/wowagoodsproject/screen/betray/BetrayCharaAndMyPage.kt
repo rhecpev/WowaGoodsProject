@@ -107,7 +107,7 @@ internal fun BetrayCharaList(
 
     val filtered = charas
         .filter { !showFavoriteOnly || it.favorite }
-        .filter { it.name.contains(searchQuery, ignoreCase = true) }
+        .filter { com.example.wowagoodsproject.i18n.DataTr.matches(it.name, it.name, searchQuery) }
         .sortedBy { it.name }
     val favoriteCharas = filtered.filter { it.favorite }.sortedWith(compareBy<BetrayChara> { it.favoriteOrder }.thenBy { it.name })
     val otherCharas = filtered.filterNot { it.favorite }

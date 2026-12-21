@@ -83,7 +83,7 @@ fun SeriesCompactCard(
                 )
             }
             if (showTitle) {
-                Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+                Column(modifier = Modifier.padding(start = if (showInfo) 8.dp + SERIES_CARD_INDENT else 8.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)) {
                     Text(
                         text = title,
                         style = if (showInfo) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelSmall,
@@ -124,7 +124,8 @@ fun <T> SeriesGridRow(items: List<T>, columns: Int, card: @Composable (T) -> Uni
 fun SeriesColumnsBar(onDone: () -> Unit) {
     val context = LocalContext.current
     val value by SeriesColumns.draft.collectAsState()
-    val finish = { SeriesColumns.editing.value = false; onDone() }
+    // 바꾸는 중 표시는 공식 화면이 치워질 때 끈다(먼저 끄면 옮겨 가기 전에 화면이 들썩인다)
+    val finish = onDone
     androidx.activity.compose.BackHandler(onBack = finish)
     // 하단 메뉴와 같은 옅은 바탕 + 위 얇은 선(순서 바꾸기 줄과 같은 모양)
     Column(

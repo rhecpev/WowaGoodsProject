@@ -44,6 +44,12 @@ class FilterViewModel : ViewModel() {
         _selectedSeriesFilter.value = series
     }
 
+    /** 보유 상태 필터까지 모두 푼다. 다른 캐릭터·시리즈를 열거나 닫을 때 앞의 필터가 남지 않게 한다. */
+    fun resetAll() {
+        setFilter(FilterType.ALL)
+        clearGoodsFilter()
+    }
+
     fun clearGoodsFilter() {
         _selectedCharaFilter.value = null
         _selectedCategoryFilter.value = null

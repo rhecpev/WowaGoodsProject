@@ -260,7 +260,7 @@ class GoodsSyncIntegrationTest {
         val before = goodsDao.getAll()
         assertEquals(Triple(0, 0, 0), sync(remote(1), remote(2)))
         assertEquals(before, goodsDao.getAll())
-        assertTrue(App.patchNoteDatabase.patchNoteDao().getAll().size == 1) // 처음 넣을 때 한 번만
+        assertTrue(App.patchNoteDatabase.patchNoteDao().getAll().isEmpty()) // 최초로 받은 것은 남기지 않는다
     }
 
     @Test

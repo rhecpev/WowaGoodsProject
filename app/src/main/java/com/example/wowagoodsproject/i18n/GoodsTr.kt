@@ -26,7 +26,7 @@ import java.io.File
  * 공식 굿즈 한 개 한 개의 표시용 종류·메모·가격(번역 칸)을 고른 언어로 채운다(3.6).
  *
  * 데이터 저장소의 i18n/goods_<언어>.json(한국어 포함, build.py 가 만들고 관리자 페이지에서 굿즈별로 고칠 수 있다)을
- * 받아 두었다가 굿즈 번호(goodsUid)로 맞춰 DB 의 번역 칸에 넣는다. 화면·검색은 번역 칸을 그대로 쓰므로
+ * 받아 두었다가 굿즈 번호(goodsUid)로 맞춰 DB 의 번역 칸에 넣고, 읽는 법까지 담은 검색용 글([SearchText])도 함께 넣는다. 화면·검색은 번역 칸을 그대로 쓰므로
  * 그릴 때나 검색할 때 번역을 찾지 않는다. 원래 칸(한글 이름표)은 건드리지 않는다.
  *
  * 형식: {"version": 123, "goods": {"<goodsUid>": ["종류", "메모", "가격"], ...}}
@@ -81,18 +81,20 @@ object GoodsTr {
         val lang = AppLocale.dataLanguage()
         val map = read(lang) ?: return 0
         val dao = App.database.goodsDao()
+        val search = SearchText()
         val changes = dao.getAll().mapNotNull { g ->
             val t = map[g.goodsUid]
             val c = t?.get(0).orEmpty()
             val m = t?.get(1).orEmpty()
             val p = t?.get(2).orEmpty()
-            if (c == g.goodsCategoryTr && m == g.goodsMemoTr && p == g.goodsPriceTr) null
-            else arrayOf(g.goodsUid.toString(), c, m, p)
+            val s = search.forColumn(g, c, m, p)
+            if (c == g.goodsCategoryTr && m == g.goodsMemoTr && p == g.goodsPriceTr && s == g.goodsSearch) null
+            else arrayOf(g.goodsUid.toString(), c, m, p, s)
         }
         // 몇백 줄씩 나눠 써서 진행률을 알리고, 그사이 다른 쓰기(상태 바꾸기)도 끼어들 수 있게 한다.
         changes.chunked(500).forEachIndexed { i, chunk ->
             App.database.withTransaction {
-                chunk.forEach { dao.setTr(it[0].toInt(), it[1], it[2], it[3]) }
+                chunk.forEach { dao.setTr(it[0].toInt(), it[1], it[2], it[3], it[4]) }
             }
             onProgress?.invoke(minOf((i + 1) * 500, changes.size), changes.size)
         }

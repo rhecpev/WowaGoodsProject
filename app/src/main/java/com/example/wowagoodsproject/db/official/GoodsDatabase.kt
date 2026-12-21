@@ -10,7 +10,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.wowagoodsproject.db.convertIntegerColumnToText
 
-@Database(entities = [GoodsRow::class, GoodsPurchaseEntity::class, GoodsPurchaseHistEntity::class], version = 15)
+@Database(entities = [GoodsRow::class, GoodsPurchaseEntity::class, GoodsPurchaseHistEntity::class], version = 16)
 abstract class GoodsDatabase : RoomDatabase() {
     internal val sharingScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -92,6 +92,12 @@ abstract class GoodsDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE tb_goods ADD COLUMN goodsCategoryTr TEXT NOT NULL DEFAULT ''")
                 db.execSQL("ALTER TABLE tb_goods ADD COLUMN goodsMemoTr TEXT NOT NULL DEFAULT ''")
                 db.execSQL("ALTER TABLE tb_goods ADD COLUMN goodsPriceTr TEXT NOT NULL DEFAULT ''")
+            }
+        }
+        /** 16(3.8): 고른 언어의 검색용 글(읽는 법 포함). 비워 두면 앱이 번역 칸과 함께 채운다. */
+        val MIGRATION_15_16 = object : Migration(15, 16) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tb_goods ADD COLUMN goodsSearch TEXT NOT NULL DEFAULT ''")
             }
         }
         /**

@@ -376,7 +376,7 @@ private fun <T : GoodsItem> PinnedSeriesHeader(state: LazyListState, dateOf: (T)
             .fillMaxWidth()
             .offset { androidx.compose.ui.unit.IntOffset(0, -push.value) }
             .onSizeChanged { headerHeight = it.height }
-            .background(MaterialTheme.colorScheme.background)
+            .background(LocalGoodsListBackground.current ?: MaterialTheme.colorScheme.background)
     ) {
         Column {
             SeriesGroupHeader(item.series, dateOf(item), official(item), fan = isFanKind(item))
@@ -384,6 +384,9 @@ private fun <T : GoodsItem> PinnedSeriesHeader(state: LazyListState, dateOf: (T)
         }
     }
 }
+
+/** 굿즈 목록을 색이 다른 카드 안에 넣을 때 그 카드 색(고정 머리말 바탕). 없으면 화면 바탕색 */
+val LocalGoodsListBackground = androidx.compose.runtime.compositionLocalOf<androidx.compose.ui.graphics.Color?> { null }
 
 /** 목록 보기 하나: 그리드인지와 한 줄 개수(리스트는 0) */
 private data class GoodsView(val grid: Boolean, val columns: Int)

@@ -31,7 +31,9 @@ object DataTr {
         val memo: Map<String, String>,
         val country: Map<String, String>,
         val price: Map<String, String>,
-        val lang: String
+        val lang: String,
+        /** 한자 읽는 법(일본어·중국어만) */
+        val reading: Reading?
     )
 
     /** 읽어 둔 언어와 그 표. 둘을 한 참조로 묶어, 다시 읽는 중에도 언어와 표가 어긋나 보이지 않게 한다. */
@@ -88,9 +90,23 @@ object DataTr {
         }
         Table(
             chara = map("chara"), series = map("series"), category = map("category"), memo = map("memo"),
-            country = map("country"), price = map("price"), lang = lang
+            country = map("country"), price = map("price"), lang = lang,
+            reading = if (Reading.supports(lang)) runCatching { Reading.of(lang, readingTable(lang), root.getAsJsonObject("reading")) }.getOrNull() else null
         )
     }.getOrNull()
+
+    private fun readingTable(lang: String): JsonObject? = runCatching {
+        App.appContext.assets.open("$DIR/${Reading.file(lang)}").bufferedReader().use { JsonParser.parseReader(it).asJsonObject }
+    }.getOrNull()
+
+    /**
+     * 화면에 보이는 [shown] 의 한자를 [query](가나·병음)로 읽을 수 있으면 그 자리, 아니면 null.
+     * 일본어·중국어가 아니면 늘 null.
+     */
+    fun readingRange(shown: String, query: String): IntRange? = current()?.reading?.find(shown, query)
+
+    /** 검색용 글에 넣을 [shown] 의 읽는 법 줄([SearchText]). 일본어·중국어가 아니거나 한자가 없으면 빈 글. */
+    internal fun readingLines(shown: String): String = current()?.reading?.lines(shown).orEmpty()
 
     /** 받은 이름 번역표의 버전(없으면 0). 업데이트할 때 새 표를 받을지 정하는 데 쓴다. */
     fun downloadedVersion(lang: String): Long {
@@ -208,12 +224,13 @@ object DataTr {
 
     /**
      * 이름 하나가 검색어와 맞는지(지금 언어 번역 또는 한글 이름표). 캐릭터·종류·시리즈 고르기 목록 검색에 쓴다.
-     * 3.6부터 고른 언어로만 찾는다(다른 언어 표를 읽지 않는다).
+     * 3.6부터 고른 언어로만 찾는다(다른 언어 표를 읽지 않는다). 일본어·중국어는 한자 읽는 법으로도 찾는다([Reading]).
      */
     fun matches(original: String, translated: String, query: String): Boolean {
         val q = kanaFold(query.trim().lowercase())
         if (q.isEmpty()) return true
-        return kanaFold(translated.lowercase()).contains(q) || kanaFold(original.lowercase()).contains(q)
+        return kanaFold(translated.lowercase()).contains(q) || kanaFold(original.lowercase()).contains(q) ||
+            readingRange(translated, q) != null
     }
 
     /** 일본어 히라가나를 가타카나로 맞춰 「かんしん」으로도 「カンシン」이 찾아지게 한다. */

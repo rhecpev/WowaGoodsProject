@@ -481,6 +481,7 @@ private fun ColumnScope.GoodsReviewList(
     // 검색 화면과 같은 방식(히라가나·가타카나 구분 없음)으로 나눈다.
     val words = remember(query) { searchWords(query) }
     val list = remember(goods, name, words, kind, state) {
+        val searchText = com.example.wowagoodsproject.i18n.SearchText()
         goods.filter { name in it.charaNames }
             .filter { kind == KindFilter.ALL || (kind == KindFilter.OFFICIAL) == it.official }
             .filter {
@@ -495,10 +496,10 @@ private fun ColumnScope.GoodsReviewList(
             }
             .filter { g ->
                 // 화면에 보이는 글(고른 언어)과 한글 이름표로 찾는다
-                val text = com.example.wowagoodsproject.screen.search.searchText(
-                    g.chara, g.series, DataTr.category(g.category), DataTr.memo(g.memo, g.official), DataTr.price(g.price, g.official), g.official
+                val text = searchText.build(
+                    DataTr.chara(g.chara), DataTr.series(g.series, g.official), DataTr.category(g.category), DataTr.memo(g.memo, g.official), DataTr.price(g.price, g.official)
                 )
-                words.all { it in text }
+                words.all { com.example.wowagoodsproject.i18n.SearchText.hit(text, it) }
             }
             // 바뀌는 굿즈(특히 지금 보유인데 미보유가 되는 굿즈)가 위에 오게
             .sortedBy { reviewChangeRank(it) }

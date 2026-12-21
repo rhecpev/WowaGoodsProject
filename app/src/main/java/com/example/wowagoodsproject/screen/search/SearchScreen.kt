@@ -7,6 +7,7 @@ import com.example.wowagoodsproject.component.seriesGroupedItems
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 import com.example.wowagoodsproject.i18n.DataTr
+import com.example.wowagoodsproject.i18n.SearchText
 import com.example.wowagoodsproject.i18n.GoodsTr
 
 import android.widget.Toast
@@ -511,39 +512,18 @@ internal fun <T : GoodsItem> List<T>.filterWords(words: List<String>): List<T> {
 }
 
 /**
- * 검색어 낱말 맞추기. 3.6부터 화면에 보이는 글(고른 언어)로만 찾는다: 공식 굿즈의 종류·메모·가격은 번역 칸
- * ([GoodsItem.categoryTr], 데이터를 받을 때 미리 넣어 둠)을 그대로 보고, 캐릭터·시리즈 이름은 이름 번역표에서 통째로 찾는다.
- * 검색할 때 번역을 만들거나 낱말을 쪼개지 않는다.
- *
- * 같은 값(캐릭터·시리즈·메모 …)은 굿즈가 몇 개든 한 번만 소문자로 바꿔 둔다. 낱말에는 띄어쓰기가 없으므로
- * 한 낱말은 언제나 한 칸 안에서 찾아진다. 한 번 검색에 쓰고 버린다(스레드 하나에서만 쓴다).
+ * 검색어 낱말 맞추기. 굿즈의 검색용 글([SearchText]: 고른 언어의 캐릭터·시리즈·종류·메모·가격과 읽는 법)에 낱말이 모두 있는지 본다.
+ * 공식 굿즈는 DB 에 미리 넣어 둔 글을 쓰므로 검색할 때 번역이나 읽는 법을 찾지 않는다.
+ * 한 번 검색에 쓰고 버린다(스레드 하나에서만 쓴다).
  */
 internal class WordMatcher(private val words: List<String>) {
-    /** 번역 칸이 지금 언어로 채워져 있는지(굿즈마다 묻지 않게 한 번만 본다) */
-    private val useTr = GoodsTr.active()
-    private val normalized = HashMap<String, String>()
-    private val charaShown = HashMap<String, String>()
-    private val seriesShown = HashMap<String, String>()
-    private val fields = arrayOfNulls<String>(5)
-
-    private fun n(s: String): String = if (s.isEmpty()) s else normalized.getOrPut(s) { DataTr.kanaFold(s.lowercase()) }
+    private val searchText = SearchText()
 
     fun matches(g: GoodsItem): Boolean {
-        val official = g is GoodsEntity
-        // 배신 굿즈는 명조 이름 번역표로 바꾸지 않는다(종류만 번역)
-        val betray = g is com.example.wowagoodsproject.db.betray.BetrayGoodsEntity
-        fields[0] = n(if (betray) g.chara else charaShown.getOrPut(g.chara) { DataTr.chara(g.chara) })
-        fields[1] = n(seriesShown.getOrPut(g.series) { DataTr.series(g.series, official) })
-        fields[2] = n(if (useTr && g.categoryTr.isNotEmpty()) g.categoryTr else DataTr.category(g.category, official))
-        fields[3] = n(if (useTr && g.memoTr.isNotEmpty()) g.memoTr else DataTr.memo(g.memo, official))
-        fields[4] = n(if (useTr && g.priceTr.isNotEmpty()) g.priceTr else DataTr.price(g.price, official))
-        return words.all { w -> fields.any { it != null && it.contains(w) } }
+        val text = searchText.of(g)
+        return words.all { SearchText.hit(text, it) }
     }
 }
-
-/** 화면에 보이는 값으로 만든 검색용 글(소문자, 히라가나는 가타카나로). 종류·메모·가격은 화면에 보이는 그대로 받는다. */
-internal fun searchText(chara: String, series: String, categoryShown: String, memoShown: String, priceShown: String, official: Boolean): String =
-    DataTr.kanaFold("${DataTr.chara(chara)} ${DataTr.series(series, official)} $categoryShown $memoShown $priceShown".lowercase())
 
 /**
  * 필터 하나를 고르는 버튼. 고르기 전에는 이름([label])만, 고른 뒤에는 고른 값과 지우기(X)를 보여준다.

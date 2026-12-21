@@ -5,6 +5,21 @@ whatsnew_after | 이번 버전 | This version | 今回のバージョン | 本�
 whatsnew_after_desc | 이번 버전 화면 | This version's screen | 今回のバージョンの画面 | 本版本界面
 whatsnew_before_desc | 이전 버전 화면 | Previous version's screen | 以前のバージョンの画面 | 之前版本界面
 
+rn_3_8_01 | 👋 처음 설정 | 👋 First-time setup | 👋 初期設定 | 👋 初始设置
+rn_3_8_02 | 처음 설치하면 언어 → 선호 캐릭터 → 홈 화면 순서 → 굿즈 상세 순서를 차례로 정하고 시작해요 | New installs now start by choosing the language, favorite characters, home screen order and goods details order | 初めてインストールすると、言語 → お気に入りキャラ → ホーム画面の並び順 → グッズ詳細の並び順を順番に決めて始められます | 首次安装时，会依次设置语言、喜爱角色、首页顺序和周边详情顺序
+rn_3_8_03 | 선호 캐릭터가 없어도 홈 화면 순서를 바꿀 때 예시로 모습을 볼 수 있어요 | When reordering Home without favorite characters, an example is shown | お気に入りキャラがいなくても、ホーム画面の並び替えで表示例を確認できます | 即使没有喜爱角色，调整首页顺序时也会显示示例
+rn_3_8_04 | 🔍 검색 | 🔍 Search | 🔍 検索 | 🔍 搜索
+rn_3_8_05 | 일본어는 읽는 법(コンシ), 중국어는 병음(jinxi)과 첫 글자(jx)로도 찾을 수 있어요 | Search by kana reading in Japanese, and by pinyin or initials in Chinese | 漢字の読み（コンシ → 今汐）でも検索できます | 支持用拼音（jinxi）和首字母（jx）搜索
+rn_3_8_06 | 보유 굿즈 화면에 검색칸이 생겼어요 | Owned goods now has a search box | 所持グッズ画面に検索欄を追加しました | 已拥有周边页面新增搜索框
+rn_3_8_07 | 👥 캐릭터 | 👥 Characters | 👥 キャラ | 👥 角色
+rn_3_8_08 | 고른 캐릭터가 아래 목록과 이어져 보이고, 목록을 내리면 캐릭터 줄이 접혀 목록을 넓게 볼 수 있어요 | The selected character connects to its list, and the character row folds away as you scroll | 選んだキャラが下の一覧とつながって見え、スクロールするとキャラの列が折りたたまれます | 所选角色与下方列表相连显示，向下滚动时角色栏会收起
+rn_3_8_09 | 선호 캐릭터 설정이 새 화면으로 바뀌었어요. 끌어서 선호와 순서를 정하고, 검색하면 맞는 캐릭터가 위로 올라와요 | Favorite characters has a new screen: drag to pick and reorder, and search brings matches to the top | お気に入りキャラ設定が新しい画面になりました。ドラッグで登録と並び替えができ、検索すると該当キャラが上に表示されます | 喜爱角色设置换了新界面：拖动即可添加和排序，搜索时匹配的角色会排到上方
+rn_3_8_10 | 🛠 고친 점 | 🛠 Fixes | 🛠 修正 | 🛠 修复
+rn_3_8_11 | 업데이트 안내 창이 자동으로 뜨지 않아요 | The app update window no longer pops up on its own | アップデート案内が自動で表示されなくなりました | 不再自动弹出更新提示
+rn_3_8_12 | 설정에서 순서나 한 줄 개수를 바꾸러 갈 때 화면이 들썩이던 문제를 고쳤어요 | Fixed the screen jumping when opening the order and per-row settings | 設定で並び順や1行の個数を開くときに画面が揺れる問題を直しました | 修复了打开顺序和每行数量设置时画面跳动的问题
+rn_3_8_13 | 리스트·그리드 보기와 한 줄 개수를 모든 굿즈 목록이 함께 써요 | List or grid view and items per row are now shared by all goods lists | リスト・グリッド表示と1行の個数を、すべてのグッズ一覧で共通にしました | 列表/网格显示和每行数量现在由所有周边列表共用
+rn_3_8_14 | 다른 시리즈나 캐릭터를 열 때 앞에서 걸어 둔 필터가 남던 문제를 고쳤어요 | Fixed filters carrying over when opening another series or character | 別のシリーズやキャラを開いたときに前のフィルターが残る問題を直しました | 修复了打开其他系列或角色时残留之前筛选的问题
+
 rn_3_7_01 | 🏠 홈 | 🏠 Home | 🏠 ホーム | 🏠 首页
 rn_3_7_02 | 선호 캐릭터 수집 현황이 맨 위로 왔어요. 캐릭터마다 게이지와 함께 전체·보유·보유예정·미보유 개수를 보여 주고, '수집제외 항목 포함'을 켜면 수집제외 굿즈까지 세요 | Favorite characters' collection now sits at the top, with a gauge and total, owned, planned and not-owned counts for each character. Turn on 'Include excluded items' to count excluded goods too | お気に入りキャラの収集状況がいちばん上に来ました。キャラごとにゲージと全体・所持・購入予定・未所持の数を表示し、「収集除外も含める」をオンにすると除外したグッズも数えます | 喜爱角色收集情况移到了最上方，每个角色显示进度条及全部·已拥有·待购·未拥有数量。开启“包含不收集项目”后也会计入不收集的周边
 rn_3_7_03 | '공식' 묶음이 '새소식'으로 바뀌었어요. 카드를 끝까지 넘긴 뒤 더 당기면 공식 탭으로 넘어가요 | The 'Official' section is now 'What's new'. Swipe past the last card to jump to the Official tab | 「公式」の項目が「新着」になりました。カードを最後までめくってさらに引くと公式タブに移ります | “官方”栏目改为“新消息”。滑到最后一张卡片后继续拖动即可进入官方标签

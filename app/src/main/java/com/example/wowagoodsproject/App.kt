@@ -110,7 +110,8 @@ class App : Application(), ImageLoaderFactory {
             GoodsDatabase.MIGRATION_11_12,
             GoodsDatabase.MIGRATION_12_13,
             GoodsDatabase.MIGRATION_13_14,
-            GoodsDatabase.MIGRATION_14_15
+            GoodsDatabase.MIGRATION_14_15,
+            GoodsDatabase.MIGRATION_15_16
         ).build()
 
         fanDatabase = Room.databaseBuilder(

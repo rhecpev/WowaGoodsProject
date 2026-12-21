@@ -549,7 +549,7 @@ private fun BetrayGenreApp(widthSizeClass: WindowWidthSizeClass, viewModel: Betr
     val genreLoaded = remember { mutableStateOf(false) }
     LaunchedEffect(genre) { if (genre != null) genreLoaded.value = true else if (genreLoaded.value) onExit() }
 
-    val listMode: ListModeViewModel = viewModel(key = "betrayListMode") { ListModeViewModel("betray") }
+    val listMode: ListModeViewModel = viewModel(key = "betrayListMode")
 
     // 알림으로 열 굿즈가 이 장르 것이면 굿즈 탭의 그 시리즈를 연다(상세는 굿즈 목록이 띄운다).
     val openRequest by BetrayOpenRequest.goods.collectAsState()

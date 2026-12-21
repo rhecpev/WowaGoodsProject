@@ -163,6 +163,8 @@ fun ReorderBar(
     onSave: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // 첫 설정 단계에서는 '이전 · 다음'
+    val inSetup = com.example.wowagoodsproject.LocalInSetup.current
     // 하단 메뉴 자리에 두는 줄: 메뉴와 같은 옅은 바탕 + 위 얇은 선. 안내는 흐린 글자, 버튼은 강조색.
     Column(
         modifier = modifier
@@ -180,9 +182,9 @@ fun ReorderBar(
             val colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary)
             if (onReset != null) TextButton(onClick = onReset, colors = colors) { Text(tr(R.string.common_reset_default)) }
             Spacer(modifier = Modifier.weight(1f))
-            TextButton(onClick = onCancel, colors = colors) { Text(tr(R.string.common_cancel)) }
+            TextButton(onClick = onCancel, colors = colors) { Text(tr(if (inSetup) R.string.common_prev else R.string.common_cancel)) }
             Spacer(modifier = Modifier.width(4.dp))
-            TextButton(onClick = onSave, colors = colors) { Text(tr(R.string.common_save), fontWeight = FontWeight.Bold) }
+            TextButton(onClick = onSave, colors = colors) { Text(tr(if (inSetup) R.string.common_next else R.string.common_save), fontWeight = FontWeight.Bold) }
         }
         }
     }

@@ -840,7 +840,7 @@ internal fun SeriesPickerDialog(
     FilterDialogFrame(title = tr(R.string.series_pick), onDismiss = onDismiss, onClear = null) {
         // '미분류'는 시리즈 없음 자리라 새 시리즈 이름으로 채우지 않는다(번역돼 보이는 'Uncategorized' 도 같다).
         val prefill = if (q.isNotEmpty() && options.none { it.name.equals(q, ignoreCase = true) } && !isNoSeriesName(q)) q else ""
-        val shown = options.filter { it.name.contains(q, ignoreCase = true) }
+        val shown = options.filter { com.example.wowagoodsproject.i18n.DataTr.matches(it.name, it.name, q) }
         // 낮은 화면에서도 목록이 눌려 안 보이지 않게 미분류·검색·추가·목록을 한 목록으로 함께 스크롤한다.
         LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
             item(key = "__uncategorized") {

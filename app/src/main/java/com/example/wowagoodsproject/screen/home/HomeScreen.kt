@@ -84,7 +84,9 @@ fun HomeScreen(
     /** 공식 묶음 끝에서 당겨 공식 탭으로 갈 때(오른쪽에서 밀려 들어오는 전환) */
     onPullSeries: () -> Unit = onSeeAllSeries,
     /** 순서 바꾸기를 마쳤을 때(저장·취소): 마이페이지 설정으로 돌아간다 */
-    onReorderDone: () -> Unit = {}
+    onReorderDone: () -> Unit = {},
+    /** 순서 바꾸기를 취소했을 때(기기 뒤로 가기 포함) */
+    onReorderCancel: () -> Unit = onReorderDone
 ) {
     val recentSeries by viewModel.recentSeries.collectAsState()
     val favorites by viewModel.favorites.collectAsState()
@@ -96,13 +98,10 @@ fun HomeScreen(
     var dragging by remember { mutableStateOf(false) }
     val order = if (editing) editOrder else savedOrder
     val context = androidx.compose.ui.platform.LocalContext.current
-    // 다른 탭으로 나가면 순서 바꾸기는 저장하지 않고 끝낸다
+    // 다른 탭으로 나가면 순서 바꾸기는 저장하지 않고 끝낸다. 저장·취소도 여기서 끝낸다(먼저 끝내면 옮겨 가기 전에 화면이 들썩인다)
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { HomeSectionOrder.editing.value = false } }
     // 기기 뒤로 가기는 '취소'와 같다(홈이 첫 화면이라 그냥 두면 앱이 닫힌다)
-    androidx.activity.compose.BackHandler(enabled = editing) {
-        HomeSectionOrder.editing.value = false
-        onReorderDone()
-    }
+    androidx.activity.compose.BackHandler(enabled = editing) { onReorderCancel() }
 
     // 머리 줄과 본문을 한 장의 옅은 색 바탕으로 이어 구분선 없이 일체감을 준다
     Column(modifier = Modifier.fillMaxSize().pageBackground()) {
@@ -148,6 +147,7 @@ fun HomeScreen(
                         onSeeAll = onOpenCharas,
                         onOpenChara = onOpenChara,
                         roundedBar = true,
+                        sampleIfEmpty = editing,
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)
                     )
                 }
@@ -186,10 +186,9 @@ fun HomeScreen(
     // 순서 바꾸기 중에는 하단 메뉴를 숨기고 그 자리에 저장·취소 줄을 둔다(MainScreen 이 메뉴를 숨긴다)
     if (editing) com.example.wowagoodsproject.component.ReorderBar(
         onReset = if (editOrder != HomeSectionOrder.DEFAULT) ({ editOrder = HomeSectionOrder.DEFAULT }) else null,
-        onCancel = { HomeSectionOrder.editing.value = false; onReorderDone() },
+        onCancel = onReorderCancel,
         onSave = {
             HomeSectionOrder.set(context, editOrder)
-            HomeSectionOrder.editing.value = false
             onReorderDone()
         }
     )
@@ -239,12 +238,22 @@ fun HomeFavoriteShareCard(
     /** 끄면 캐릭터 줄의 수집제외 수를 숨긴다(홈: 보유 · 구매예정 · 미보유만) */
     showStatusCounts: Boolean = true,
     /** 켜면 수집 막대 양 끝을 둥글게(홈) */
-    roundedBar: Boolean = false
+    roundedBar: Boolean = false,
+    /** 켜면 선호 캐릭터가 없을 때 안내 대신 예시 줄을 보여 준다(홈 순서 바꾸기) */
+    sampleIfEmpty: Boolean = false
 ) {
     val o = com.example.wowagoodsproject.screen.mypage.rememberOwnedShares(myPageViewModel)
     // 홈 전용: 수집제외 굿즈도 게이지·% 분모에 넣을지(앱을 다시 열어도 유지)
     var includeExcluded by remember { mutableStateOf(HomeFavPrefs.includeExcluded) }
-    val shown = if (!showOwnedGauge && includeExcluded) favorites.map { it.copy(countExcluded = true) } else favorites
+    val charaList by myPageViewModel.charaList.collectAsState()
+    val samples = remember(sampleIfEmpty, loaded, favorites, charaList) {
+        if (sampleIfEmpty && loaded && favorites.isEmpty()) sampleFavorites(charaList) else emptyList()
+    }
+    val sampleColors by com.example.wowagoodsproject.component.rememberCharaColors(
+        remember(samples) { samples.map { it.chara.charaNm } }, remember(samples) { samples.map { it.chara } }
+    )
+    val rows = samples.ifEmpty { favorites }
+    val shown = if (!showOwnedGauge && includeExcluded) rows.map { it.copy(countExcluded = true) } else rows
     HomeCard(modifier) {
         Column(modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -259,7 +268,7 @@ fun HomeFavoriteShareCard(
                 // 홈은 화살표만, 마이페이지(게이지 카드)는 글자도
                 SeeAllLink(seeAllLabel, onSeeAll, showText = showOwnedGauge)
             }
-            if (!showOwnedGauge && favorites.isNotEmpty()) {
+            if (!showOwnedGauge && rows.isNotEmpty()) {
                 // 수집제외 항목 포함 토글: 켜면 수집제외 굿즈까지 분모에 넣어 게이지와 %를 다시 센다
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -297,7 +306,7 @@ fun HomeFavoriteShareCard(
             }
             if (!loaded) {
                 Spacer(modifier = Modifier.height(8.dp))
-            } else if (favorites.isEmpty()) {
+            } else if (rows.isEmpty()) {
                 // 선호 캐릭터가 없으면 정하는 길(캐릭터별 화면)을 안내한다
                 Text(
                     text = tr(R.string.home_fav_empty),
@@ -306,11 +315,17 @@ fun HomeFavoriteShareCard(
                     modifier = Modifier.padding(end = 8.dp, top = 4.dp, bottom = 8.dp)
                 )
             } else {
+                if (samples.isNotEmpty()) Text(
+                    text = tr(R.string.home_fav_sample),
+                    style = AppStyles.textCardSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(end = 8.dp, top = 4.dp)
+                )
                 // 홈은 제목과 캐릭터 줄 사이를 넉넉히 띄운다(마이페이지는 게이지·선이 이미 사이에 있다)
                 Spacer(modifier = Modifier.height(if (showOwnedGauge) 4.dp else 12.dp))
                 FavoriteCollectionCard(
                     favorites = shown,
-                    colors = o.colors,
+                    colors = if (samples.isNotEmpty()) sampleColors else o.colors,
                     onOpenChara = onOpenChara,
                     showTitle = false,
                     showStatusCounts = showStatusCounts,
@@ -322,6 +337,13 @@ fun HomeFavoriteShareCard(
         }
     }
 }
+
+/** 선호 캐릭터가 없을 때 홈 순서 바꾸기에서 보여 줄 예시 줄. 캐릭터는 실제 목록에서, 수는 지어낸 값이다(저장하지 않는다). */
+private fun sampleFavorites(charas: List<CharaEntity>): List<HomeChara> =
+    charas.filter { it.charaUrl.isNotEmpty() }.take(3)
+        .zip(listOf(intArrayOf(18, 3, 9, 2), intArrayOf(12, 2, 14, 1), intArrayOf(6, 4, 20, 3))) { c, n ->
+            HomeChara(chara = c, gotten = n[0], pending = n[1], notGotten = n[2], excluded = n[3])
+        }
 
 /**
  * 선호 캐릭터 공식 수집률 묶음(예전 홈 '선호 캐릭터' 묶음과 같은 모양). 캐릭터별 화면 맨 위에 둔다.
@@ -472,7 +494,7 @@ private fun CharaAvatar(item: HomeChara, size: androidx.compose.ui.unit.Dp) {
 
 /** 막대(바탕선 위 채운 막대, 마이페이지 수집 현황과 같은 선 스타일). 바탕선 두께는 막대와 같다. */
 @Composable
-private fun CollectBar(item: HomeChara, color: Color?, thick: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier, rounded: Boolean = false) {
+internal fun CollectBar(item: HomeChara, color: Color?, thick: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier, rounded: Boolean = false) {
     // 둥글게 할 때는 바탕선째 알약 모양으로 잘라 채운 막대 왼쪽 끝도 함께 둥글게 한다
     val shape = if (rounded) androidx.compose.foundation.shape.RoundedCornerShape(50) else androidx.compose.ui.graphics.RectangleShape
     Box(modifier = modifier.height(thick).clip(shape), contentAlignment = Alignment.CenterStart) {

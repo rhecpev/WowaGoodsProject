@@ -29,41 +29,12 @@ import com.example.wowagoodsproject.ui.theme.AppStyles
  * 캐릭터 한 칸: 동그란 사진 + 이름 (+ 보유/전체). 시리즈 카드와 굿즈 상세에서 쓴다.
  * 선호 캐릭터는 칸 전체를 칠하지 않고 사진에 강조색 테두리와 하트 배지를 달고 이름을 강조색으로 쓴다.
  * [horizontal] 이 true 면 사진 오른쪽에 글자를, false 면 사진 아래에 글자를 둔다.
+ * [selected] 면 진한 바탕 위에서도 읽히게 이름을 본문색 굵은 글씨로 쓴다.
  */
 @Composable
-fun CharaChip(name: String, image: String, favorite: Boolean, count: Pair<Int, Int>?, horizontal: Boolean, avatarSize: androidx.compose.ui.unit.Dp = 48.dp) {
+fun CharaChip(name: String, image: String, favorite: Boolean, count: Pair<Int, Int>?, horizontal: Boolean, avatarSize: androidx.compose.ui.unit.Dp = 48.dp, selected: Boolean = false, avatarModifier: Modifier = Modifier) {
     val avatar: @Composable () -> Unit = {
-        Box {
-            Image(
-                painter = rememberAsyncImagePainter(model = image.ifEmpty { null }),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(avatarSize)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .then(
-                        if (favorite) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                        else Modifier
-                    ),
-                contentScale = ContentScale.Crop
-            )
-            if (favorite) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(avatarSize * 0.375f)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Favorite,
-                        contentDescription = tr(R.string.common_favorite_chara),
-                        tint = AppStyles.colorFavorite,
-                        modifier = Modifier.size(avatarSize * 0.23f)
-                    )
-                }
-            }
-        }
+        CharaAvatar(image, favorite, avatarSize, avatarModifier)
     }
     val texts: @Composable (Alignment.Horizontal) -> Unit = { align ->
         Column(horizontalAlignment = align) {
@@ -72,8 +43,8 @@ fun CharaChip(name: String, image: String, favorite: Boolean, count: Pair<Int, I
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = AppStyles.textCardSubtitle,
-                fontWeight = if (favorite) FontWeight.Bold else FontWeight.Normal,
-                color = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                fontWeight = if (favorite || selected) FontWeight.Bold else FontWeight.Normal,
+                color = if (favorite && !selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
             )
             if (count != null) Text(
                 text = "${count.first}/${count.second}",
@@ -101,6 +72,42 @@ fun CharaChip(name: String, image: String, favorite: Boolean, count: Pair<Int, I
             avatar()
             Spacer(modifier = Modifier.height(4.dp))
             texts(Alignment.CenterHorizontally)
+        }
+    }
+}
+
+/** 동그란 캐릭터 사진. 선호 캐릭터는 강조색 테두리와 하트 배지를 단다. */
+@Composable
+fun CharaAvatar(image: String, favorite: Boolean, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    Box(modifier = modifier) {
+        Image(
+            painter = rememberAsyncImagePainter(model = image.ifEmpty { null }),
+            contentDescription = null,
+            modifier = Modifier
+                .size(size)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .then(
+                    if (favorite) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                    else Modifier
+                ),
+            contentScale = ContentScale.Crop
+        )
+        if (favorite) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(size * 0.375f)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Favorite,
+                    contentDescription = tr(R.string.common_favorite_chara),
+                    tint = AppStyles.colorFavorite,
+                    modifier = Modifier.size(size * 0.23f)
+                )
+            }
         }
     }
 }

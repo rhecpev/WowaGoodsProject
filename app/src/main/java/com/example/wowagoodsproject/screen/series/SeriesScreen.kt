@@ -34,12 +34,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import com.example.wowagoodsproject.component.pageBackground
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.SearchOff
@@ -102,6 +99,9 @@ fun SeriesScreen(
     // 마이페이지 '시리즈 개수'로 들어와 바꾸는 중이면 막대로 고른 개수를 바로 보여 준다(저장 전)
     val savedSeriesColumns by com.example.wowagoodsproject.component.SeriesColumns.count.collectAsState()
     val columnsEditing by com.example.wowagoodsproject.component.SeriesColumns.editing.collectAsState()
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { com.example.wowagoodsproject.component.SeriesColumns.editing.value = false }
+    }
     val columnsDraft by com.example.wowagoodsproject.component.SeriesColumns.draft.collectAsState()
     val seriesColumns = if (columnsEditing) columnsDraft else savedSeriesColumns
     val selectedTab by viewModel.selectedTab.collectAsState()
@@ -392,7 +392,7 @@ fun SeriesScreen(
                     if (selection.mode && !isLandscape) BulkStatusButtons(bulk)
                     GoodsListContent(
                         goods = filteredGoods,
-                        scrollResetKey = filterType to wishOnly,
+                        scrollResetKey = Triple(series.seriesNm, filterType, wishOnly),
                         isGridMode = isGridMode,
                         gridColumns = gridColumns,
                         onGoodsClick = {
@@ -552,31 +552,25 @@ fun SeriesScreen(
                                                     .weight(1f)
                                                     .padding(AppStyles.paddingMedium)
                                             ) {
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.SpaceBetween
-                                                ) {
-                                                    Text(
-                                                        text = DataTr.series(series.seriesNm),
-                                                        style = AppStyles.textCardTitle
-                                                    )
-                                                    Text(
-                                                        text = listOf(series.seriesDate, DataTr.country(series.seriesCountry)).filter { it.isNotBlank() }.joinToString(" · "),
-                                                        style = AppStyles.textCardSmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
+                                                com.example.wowagoodsproject.component.SeriesCardHeader(
+                                                    title = DataTr.series(series.seriesNm),
+                                                    info = listOf(series.seriesDate, DataTr.country(series.seriesCountry)).filter { it.isNotBlank() }.joinToString(" · "),
+                                                    hasDate = series.seriesDate.isNotBlank(),
+                                                    wide = true
+                                                )
                                                 Spacer(modifier = Modifier.height(AppStyles.paddingSmall))
                                                 HorizontalDivider()
                                                 Spacer(modifier = Modifier.height(AppStyles.paddingSmall))
                                                 if (charas.isEmpty()) {
                                                     Text(
                                                         text = tr(R.string.series_no_charas),
+                                                        modifier = Modifier.padding(start = com.example.wowagoodsproject.component.SERIES_CARD_INDENT),
                                                         style = AppStyles.textCardSmall
                                                     )
                                                 } else {
                                                     LazyRow(
                                                         modifier = Modifier.fillMaxWidth(),
+                                                        contentPadding = PaddingValues(start = com.example.wowagoodsproject.component.SERIES_CARD_INDENT),
                                                         horizontalArrangement = Arrangement.spacedBy(
                                                             AppStyles.paddingMedium
                                                         )
@@ -628,47 +622,25 @@ fun SeriesScreen(
                                                 )
                                             }
                                             Column(modifier = Modifier.padding(AppStyles.paddingMedium)) {
-                                                // 이름 · (달력) 날짜 · 나라, 오른쪽에 들어가는 화살표
-                                                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                                    Column(modifier = Modifier.weight(1f)) {
-                                                        Text(
-                                                            text = DataTr.series(series.seriesNm),
-                                                            style = AppStyles.textCardTitle,
-                                                            fontWeight = FontWeight.Bold
-                                                        )
-                                                        Spacer(modifier = Modifier.height(4.dp))
-                                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                                            Icon(
-                                                                Icons.Default.CalendarToday,
-                                                                contentDescription = null,
-                                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                modifier = Modifier.size(14.dp)
-                                                            )
-                                                            Spacer(modifier = Modifier.width(4.dp))
-                                                            Text(
-                                                                text = listOf(series.seriesDate, DataTr.country(series.seriesCountry)).filter { it.isNotBlank() }.joinToString(" · "),
-                                                                style = AppStyles.textCardSmall,
-                                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                            )
-                                                        }
-                                                    }
-                                                    Icon(
-                                                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
+                                                com.example.wowagoodsproject.component.SeriesCardHeader(
+                                                    title = DataTr.series(series.seriesNm),
+                                                    info = listOf(series.seriesDate, DataTr.country(series.seriesCountry)).filter { it.isNotBlank() }.joinToString(" · "),
+                                                    hasDate = series.seriesDate.isNotBlank(),
+                                                    wide = false
+                                                )
                                                 Spacer(modifier = Modifier.height(AppStyles.paddingSmall))
                                                 HorizontalDivider()
                                                 Spacer(modifier = Modifier.height(AppStyles.paddingSmall))
                                                 if (charas.isEmpty()) {
                                                     Text(
                                                         text = tr(R.string.series_no_charas),
+                                                        modifier = Modifier.padding(start = com.example.wowagoodsproject.component.SERIES_CARD_INDENT),
                                                         style = AppStyles.textCardSmall
                                                     )
                                                 } else {
                                                     LazyRow(
                                                         modifier = Modifier.fillMaxWidth(),
+                                                        contentPadding = PaddingValues(start = com.example.wowagoodsproject.component.SERIES_CARD_INDENT),
                                                         horizontalArrangement = Arrangement.spacedBy(
                                                             AppStyles.paddingMedium
                                                         )

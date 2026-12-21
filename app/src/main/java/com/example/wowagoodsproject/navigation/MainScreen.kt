@@ -113,7 +113,7 @@ fun MainScreen(
     val myPageViewModel: MyPageViewModel = viewModel()
     val filterViewModel: FilterViewModel = viewModel(key = "seriesFilter")
     val detailViewModel: GoodsDetailViewModel = viewModel(key = "seriesDetail")
-    val listModeViewModel: ListModeViewModel = viewModel(key = "seriesListMode") { ListModeViewModel("series") }
+    val listModeViewModel: ListModeViewModel = viewModel(key = "listMode")
     val seriesSelectedSeries by seriesViewModel.selectedSeries.collectAsState()
     val myPageCurrentSection by myPageViewModel.currentSection.collectAsState()
     val unreadNewsCount by myPageViewModel.unreadNewsCount.collectAsState()
@@ -122,15 +122,21 @@ fun MainScreen(
     // 홈 화면 순서를 바꾸는 동안에도 숨긴다(그 자리에 저장·취소 줄이 온다)
     val homeReordering by com.example.wowagoodsproject.screen.home.HomeSectionOrder.editing.collectAsState()
     val seriesColumnsEditing by com.example.wowagoodsproject.component.SeriesColumns.editing.collectAsState()
-    val isInSubScreen = homeReordering || seriesColumnsEditing ||
-            currentRoute == "detail_order" ||
-            (currentRoute == BottomNavItem.MyPage.route && myPageCurrentSection != null) ||
-            currentRoute == BottomNavItem.FanArt.route ||
-            currentRoute?.startsWith("fan_add") == true ||
-            currentRoute?.startsWith("fan_edit") == true ||
-            currentRoute == "patch_notes" ||
-            currentRoute == "news" ||
-            currentRoute == "betray"
+    // 순서·개수 바꾸기는 그 화면에서만 숨긴다. 떠나는 화면까지 숨기면 옮겨 가기 전에 늘어나 들썩인다.
+    fun hidesNav(route: String?): Boolean = when (route) {
+        null -> false
+        BottomNavItem.Home.route -> homeReordering
+        BottomNavItem.Series.route -> seriesColumnsEditing
+        BottomNavItem.MyPage.route -> myPageCurrentSection != null
+        BottomNavItem.FanArt.route, "detail_order", "favorite_chara", "patch_notes", "news", "betray" -> true
+        else -> route.startsWith("fan_add") || route.startsWith("fan_edit")
+    }
+    val isInSubScreen = hidesNav(currentRoute)
+    val currentHidesNav by rememberUpdatedState<(String?) -> Boolean>(::hidesNav)
+    // 세로 화면의 아래 여백: 메뉴가 있을 때(메뉴 높이) / 없을 때(시스템 줄). 본문 전체를 줄이지 않고 화면마다 따로 둔다.
+    // 본문 크기가 바뀌면 NavHost 가 크기를 서서히 맞추면서 화면이 위아래로 들썩인다.
+    var navBarPadding by remember { mutableStateOf(0.dp) }
+    var systemBarPadding by remember { mutableStateOf(0.dp) }
     // 하단 메뉴 바탕은 본문 아래쪽 바탕과 같은 색으로 깔고, 위쪽 그림자로만 갈라 보이게 한다.
     val navBackground = MaterialTheme.colorScheme.pageBase
     val navSelected = MaterialTheme.colorScheme.primary
@@ -138,10 +144,8 @@ fun MainScreen(
     // 고른 탭 뒤 알약은 바탕보다 더 짙게(바탕을 짙게 한 만큼 한 단계 올린다)
     val navIndicator = MaterialTheme.colorScheme.surfaceContainerHighest
     val characterFilterViewModel: FilterViewModel = viewModel(key = "characterFilter")
-    val characterListModeViewModel: ListModeViewModel = viewModel(key = "characterListMode") { ListModeViewModel("character") }
     val characterDetailViewModel: GoodsDetailViewModel = viewModel(key = "characterDetail")
     val fanFilterViewModel: FilterViewModel = viewModel(key = "fanFilter")
-    val fanListModeViewModel: ListModeViewModel = viewModel(key = "fanListMode") { ListModeViewModel("fan") }
     val fanDetailViewModel: GoodsDetailViewModel = viewModel(key = "fanDetail")
     val searchViewModel: SearchViewModel = viewModel()
     // 소식에서 바로가기로 나갔다가 돌아올 때 필터와 스크롤 위치를 이어 가도록 화면 밖에 둔다.
@@ -150,10 +154,7 @@ fun MainScreen(
     val changedGoodsViewModel: ChangedGoodsViewModel = viewModel(key = "changedGoods")
     var changedGoodsListState by remember { mutableStateOf(LazyListState()) }
     val searchDetailViewModel: GoodsDetailViewModel = viewModel(key = "searchDetail")
-    val myPageListModeViewModel: ListModeViewModel = viewModel(key = "myPageListMode") { ListModeViewModel("mypage") }
-    val pendingListModeViewModel: ListModeViewModel = viewModel(key = "pendingListMode") { ListModeViewModel("pending") }
-    val searchListModeViewModel: ListModeViewModel = viewModel(key = "searchListMode") { ListModeViewModel("search") }
-    // 선호 캐릭터를 연 화면으로 돌아간다. 탭을 다시 눌러 목록으로 나가면 초기화한다.
+    // 선호 캐릭터를 연 화면으로 돌아간다. 하단 메뉴로 탭을 옮기거나 다시 누르면 초기화한다.
     var charaReturnRoute by remember { mutableStateOf<String?>(null) }
     fun resetTab(route: String) {
         when (route) {
@@ -166,19 +167,19 @@ fun MainScreen(
             }
             BottomNavItem.Character.route -> {
                 charaReturnRoute = null
-                characterViewModel.clearSelectedChara()
+                // 보던 캐릭터는 그대로 두고 탭·필터만 푼다
                 characterViewModel.setSelectedTab(0)
                 characterFilterViewModel.setFilter(FilterType.ALL)
                 characterFilterViewModel.clearGoodsFilter()
             }
             BottomNavItem.FanArt.route -> {
                 fanArtViewModel.setOpenSeries(null)
-                fanFilterViewModel.clearGoodsFilter()
+                fanFilterViewModel.resetAll()
             }
             BottomNavItem.Search.route -> searchViewModel.clearFilters()
             BottomNavItem.MyPage.route -> {
                 myPageViewModel.setSection(null)
-                myPageViewModel.setCharaFilter(null)
+                myPageViewModel.clearGoodsFilters()
             }
         }
     }
@@ -260,8 +261,7 @@ fun MainScreen(
         sectionReturnRoute = null
         // 떠나는 탭이면 화면이 치워진 뒤, 같은 탭이면 바로 비운다.
         fun clear(screen: String, action: () -> Unit) = if (route != screen) afterLeaving(screen, action) else action()
-        clear(BottomNavItem.Character.route) { characterViewModel.clearSelectedChara() }
-        clear(BottomNavItem.MyPage.route) { myPageViewModel.setSection(null) }
+        clear(BottomNavItem.MyPage.route) { myPageViewModel.setSection(null); myPageViewModel.clearGoodsFilters() }
         navController.navigate(route) {
             popUpTo(navController.graph.findStartDestination().id) {
                 saveState = true
@@ -275,7 +275,7 @@ fun MainScreen(
     fun navigateToFanSeries(seriesName: String) {
         if (navController.currentDestination?.route != BottomNavItem.FanArt.route) fanSeriesDirect = true
         fanArtViewModel.setOpenSeries(seriesName.trim().ifEmpty { com.example.wowagoodsproject.screen.fan.NO_FAN_SERIES })
-        fanFilterViewModel.clearGoodsFilter()
+        fanFilterViewModel.resetAll()
         navController.navigate(BottomNavItem.FanArt.route) { launchSingleTop = true }
     }
 
@@ -285,6 +285,11 @@ fun MainScreen(
     var returnArrived by remember { mutableStateOf(false) }
     // 홈 공식 묶음을 끝까지 당겨 공식 탭으로 갈 때만 오른쪽에서 밀려 들어오게 한다
     var slideToSeries by remember { mutableStateOf(false) }
+    // 설정에서 순서·개수 바꾸기 화면을 오갈 때는 하단 메뉴가 함께 바뀌므로, 겹치는 전환 없이 바로 바꾼다(겹치면 들썩여 보인다)
+    var instantMove by remember { mutableStateOf(false) }
+    LaunchedEffect(instantMove) { if (instantMove) { kotlinx.coroutines.delay(400); instantMove = false } }
+    val openScope = androidx.compose.runtime.rememberCoroutineScope()
+    var detailOrderSample by remember { mutableStateOf<com.example.wowagoodsproject.screen.mypage.OrderSample?>(null) }
     val slideSpec = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)
     LaunchedEffect(currentRoute, seriesSelectedSeries, returnRoute) {
         if (returnRoute == null) { returnArrived = false; return@LaunchedEffect }
@@ -320,14 +325,19 @@ fun MainScreen(
             returnTo(target)
         }
     }
-    val onCharaBack: (() -> Unit) -> Unit = { close ->
-        val route = charaReturnRoute
-        if (route == null) close()
-        else {
-            charaReturnRoute = null
-            afterLeaving(BottomNavItem.Character.route, close)
-            returnTo(ReturnTarget(route))
-        }
+    /** 홈·마이페이지에서 연 캐릭터 화면에서 그 화면으로 돌아간다. 캐릭터는 열어 둔 채로 둔다. */
+    fun backFromChara() {
+        val route = charaReturnRoute ?: return
+        charaReturnRoute = null
+        returnTo(ReturnTarget(route))
+    }
+    /** 캐릭터 화면에서 [chara] 를 연다. 뒤로 가면 [from] 으로 돌아온다. */
+    fun openChara(chara: com.example.wowagoodsproject.db.character.CharaEntity, from: String) {
+        navigateToTab(BottomNavItem.Character.route)
+        characterFilterViewModel.resetAll()
+        characterViewModel.setSelectedTab(0)
+        characterViewModel.selectChara(chara)
+        charaReturnRoute = from
     }
     val onSectionBack: (() -> Unit) -> Unit = { close ->
         val route = sectionReturnRoute
@@ -372,7 +382,7 @@ fun MainScreen(
             goods?.let {
                 fanArtViewModel.setOpenSeries(it.fanGoodsSeries.trim().ifEmpty { com.example.wowagoodsproject.screen.fan.NO_FAN_SERIES })
                 // 예전에 걸어 둔 필터 때문에 그 굿즈가 목록에서 안 보이지 않게 푼다.
-                fanFilterViewModel.clearGoodsFilter()
+                fanFilterViewModel.resetAll()
             }
             navController.navigate(BottomNavItem.FanArt.route) { launchSingleTop = true }
             goods?.let { fanDetailViewModel.selectGoods(it) }
@@ -395,13 +405,32 @@ fun MainScreen(
     val currentOnThemeChange by rememberUpdatedState(onThemeChange)
     val navHost = remember(navController) {
         movableContentOf { modifier: Modifier, widthSizeClass: WindowWidthSizeClass ->
+            /** 화면 하나. 아래 여백은 그 화면이 하단 메뉴를 숨기는지에 따라 스스로 정한다. */
+            fun androidx.navigation.NavGraphBuilder.screen(
+                route: String,
+                arguments: List<androidx.navigation.NamedNavArgument> = emptyList(),
+                enterTransition: (androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> androidx.compose.animation.EnterTransition?)? = null,
+                exitTransition: (androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> androidx.compose.animation.ExitTransition?)? = null,
+                popEnterTransition: (androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> androidx.compose.animation.EnterTransition?)? = enterTransition,
+                popExitTransition: (androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> androidx.compose.animation.ExitTransition?)? = exitTransition,
+                content: @Composable (androidx.navigation.NavBackStackEntry) -> Unit
+            ) = composable(
+                route, arguments,
+                enterTransition = enterTransition, exitTransition = exitTransition,
+                popEnterTransition = popEnterTransition, popExitTransition = popExitTransition
+            ) { entry ->
+                Box(Modifier.fillMaxSize().padding(bottom = if (currentHidesNav(route)) systemBarPadding else navBarPadding)) { content(entry) }
+            }
             NavHost(
                 navController = navController,
                 startDestination = BottomNavItem.Home.route,
+                contentAlignment = androidx.compose.ui.Alignment.TopStart,
+                enterTransition = { if (instantMove) androidx.compose.animation.EnterTransition.None else androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(700)) },
+                exitTransition = { if (instantMove) androidx.compose.animation.ExitTransition.None else androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(700)) },
                 // 모든 탭이 같은 바탕(위쪽만 옅게 물든 그라데이션). 머리 줄은 바탕을 칠하지 않아 본문과 이어진다.
                 modifier = modifier.then(Modifier.pageBackground())
             ) {
-                composable(
+                screen(
                     BottomNavItem.Home.route,
                     exitTransition = {
                         if (slideToSeries && targetState.destination.route == BottomNavItem.Series.route)
@@ -421,35 +450,28 @@ fun MainScreen(
                         },
                         onOpenNews = { openNews() },
                         // 순서 바꾸기를 마치면 마이페이지(설정 탭)로 돌아간다
-                        onReorderDone = { navigateToTab(BottomNavItem.MyPage.route) },
+                        onReorderDone = { instantMove = true; navigateToTab(BottomNavItem.MyPage.route) },
                         // 선호 캐릭터 수집 현황: 막대 색은 마이페이지 보유 굿즈 게이지와 같다. '전체 보기'는 캐릭터별 화면
                         myPageViewModel = myPageViewModel,
-                        onOpenCharas = {
-                            resetTab(BottomNavItem.Character.route)
-                            navigateToTab(BottomNavItem.Character.route)
-                        },
-                        onOpenChara = { chara ->
-                            navigateToTab(BottomNavItem.Character.route)
-                            characterViewModel.setSelectedTab(0)
-                            characterViewModel.selectChara(chara)
-                            // 뒤로 가기로 캐릭터를 닫으면 홈으로 돌아온다
-                            charaReturnRoute = BottomNavItem.Home.route
-                        },
+                        onOpenCharas = { navigateToTab(BottomNavItem.Character.route) },
+                        onOpenChara = { openChara(it, BottomNavItem.Home.route) },
                         // 뒤로 가기로 시리즈를 닫으면 홈으로 돌아온다
                         onOpenSeries = { navigateToSeries(it.seriesNm) },
                         onSeeAllSeries = {
                             slideToSeries = false
                             seriesViewModel.clearSelectedSeries()
+                            filterViewModel.resetAll()
                             navigateToTab(BottomNavItem.Series.route)
                         },
                         onPullSeries = {
                             seriesViewModel.clearSelectedSeries()
+                            filterViewModel.resetAll()
                             navigateToTab(BottomNavItem.Series.route)
                             slideToSeries = true
                         }
                     )
                 }
-                composable(
+                screen(
                     BottomNavItem.Series.route,
                     enterTransition = {
                         if (slideToSeries && initialState.destination.route == BottomNavItem.Home.route)
@@ -468,24 +490,25 @@ fun MainScreen(
                         detailViewModel = detailViewModel,
                         listModeViewModel = listModeViewModel,
                         onSeriesBack = onSeriesBack,
-                        onColumnsEditDone = { navigateToTab(BottomNavItem.MyPage.route) }
+                        onColumnsEditDone = { instantMove = true; navigateToTab(BottomNavItem.MyPage.route) }
                     )
                 }
-                composable(BottomNavItem.Character.route) {
+                screen(BottomNavItem.Character.route) {
                     DisposableEffect(Unit) { onDispose { leaveActions.remove(BottomNavItem.Character.route)?.forEach { it() } } }
                     CharacterScreen(
                         widthSizeClass = widthSizeClass,
-                        onCharaBack = onCharaBack,
+                        onBack = if (charaReturnRoute != null) ({ backFromChara() }) else null,
+                        onOpenFavorites = { navController.navigate("favorite_chara") { launchSingleTop = true } },
                         viewModel = characterViewModel,
                         filterViewModel = characterFilterViewModel,
-                        listModeViewModel = characterListModeViewModel,
+                        listModeViewModel = listModeViewModel,
                         detailViewModel = characterDetailViewModel,
                         onNavigateToSeries = { navigateToSeries(it) },
                         onOpenGoodsInSeries = { openGoodsInSeries(it) },
                         onNavigateToFanSeries = { navigateToFanSeries(it) }
                     )
                 }
-                composable(BottomNavItem.FanArt.route) {
+                screen(BottomNavItem.FanArt.route) {
                     DisposableEffect(Unit) { onDispose { leaveActions.remove(BottomNavItem.FanArt.route)?.forEach { it() } } }
                     FanArtScreen(
                         onBack = { navController.popBackStack() },
@@ -493,37 +516,32 @@ fun MainScreen(
                         widthSizeClass = widthSizeClass,
                         viewModel = fanArtViewModel,
                         filterViewModel = fanFilterViewModel,
-                        listModeViewModel = fanListModeViewModel,
+                        listModeViewModel = listModeViewModel,
                         detailViewModel = fanDetailViewModel,
                         onNavigateToSeries = { navigateToSeries(it) },
                         onSeriesBack = onFanSeriesBack
                     )
                 }
-                composable(BottomNavItem.Search.route) {
+                screen(BottomNavItem.Search.route) {
                     SearchScreen(
                         widthSizeClass = widthSizeClass,
                         viewModel = searchViewModel,
                         detailViewModel = searchDetailViewModel,
-                        listModeViewModel = searchListModeViewModel,
+                        listModeViewModel = listModeViewModel,
                         onNavigateToSeries = { navigateToSeries(it) },
                         onOpenGoodsInSeries = { openGoodsInSeries(it) },
                         onNavigateToFanSeries = { navigateToFanSeries(it) }
                     )
                 }
-                composable(BottomNavItem.MyPage.route) {
+                screen(BottomNavItem.MyPage.route) {
                     DisposableEffect(Unit) { onDispose { leaveActions.remove(BottomNavItem.MyPage.route)?.forEach { it() } } }
                     MyPageScreen(
                         widthSizeClass = widthSizeClass,
                         viewModel = myPageViewModel,
-                        listModeViewModel = myPageListModeViewModel,
+                        listModeViewModel = listModeViewModel,
                         // 굿즈 탭 선호 캐릭터 줄: 그 캐릭터 화면으로(뒤로 가면 마이페이지)
-                        onOpenChara = { chara ->
-                            navigateToTab(BottomNavItem.Character.route)
-                            characterViewModel.setSelectedTab(0)
-                            characterViewModel.selectChara(chara)
-                            charaReturnRoute = BottomNavItem.MyPage.route
-                        },
-                        pendingListModeViewModel = pendingListModeViewModel,
+                        onOpenChara = { openChara(it, BottomNavItem.MyPage.route) },
+                        pendingListModeViewModel = listModeViewModel,
                         onThemeChange = { currentOnThemeChange(it) },
                         onNavigateToPatchNotes = { navController.navigate("patch_notes") },
                         onNavigateToChangedGoods = {
@@ -533,14 +551,30 @@ fun MainScreen(
                             navController.navigate("changed_goods") { launchSingleTop = true }
                         },
                         onNavigateToNews = { openNews() },
-                        onNavigateToHome = { navigateToTab(BottomNavItem.Home.route) },
+                        // '홈 화면 순서'에서만 쓴다
+                        onNavigateToHome = { instantMove = true; navigateToTab(BottomNavItem.Home.route) },
                         // 실제 공식 탭을 시리즈 개수 바꾸기 모드로 연다
                         onEditSeriesColumns = {
+                            instantMove = true
                             com.example.wowagoodsproject.component.SeriesColumns.startEdit()
                             seriesViewModel.clearSelectedSeries()
+                            filterViewModel.resetAll()
                             navigateToTab(BottomNavItem.Series.route)
                         },
-                        onOpenDetailOrder = { navController.navigate("detail_order") },
+                        onOpenFavorites = { navController.navigate("favorite_chara") { launchSingleTop = true } },
+                        // 보여 줄 굿즈를 먼저 읽고 연다(먼저 열면 읽는 동안 빈 화면이 비친다)
+                        onOpenDetailOrder = {
+                            openScope.launch {
+                                val sample = com.example.wowagoodsproject.screen.mypage.loadOrderSample()
+                                if (navController.currentDestination?.route != BottomNavItem.MyPage.route) return@launch
+                                if (sample == null) Toast.makeText(context, tr(R.string.empty_goods), Toast.LENGTH_SHORT).show()
+                                else {
+                                    detailOrderSample = sample
+                                    instantMove = true
+                                    navController.navigate("detail_order") { launchSingleTop = true }
+                                }
+                            }
+                        },
                         onNavigateToSeries = { navigateToSeries(it) },
                         onOpenGoodsInSeries = { openGoodsInSeries(it) },
                         onNavigateToFanSeries = { navigateToFanSeries(it) },
@@ -554,10 +588,10 @@ fun MainScreen(
                     )
                 }
                 // 배신 굿즈: 자체 하단 메뉴를 가진 앱 속 앱. 명조 쪽 하단 메뉴는 숨긴다.
-                composable("betray") {
+                screen("betray") {
                     BetrayRoot(widthSizeClass = widthSizeClass, onExit = { navController.popBackStack() })
                 }
-                composable(
+                screen(
                     "fan_edit/{id}",
                     arguments = listOf(androidx.navigation.navArgument("id") { type = androidx.navigation.NavType.IntType })
                 ) { entry ->
@@ -566,7 +600,7 @@ fun MainScreen(
                         editGoodsId = entry.arguments?.getInt("id")
                     )
                 }
-                composable(
+                screen(
                     "fan_add?series={series}",
                     arguments = listOf(androidx.navigation.navArgument("series") { defaultValue = "" })
                 ) { entry ->
@@ -576,13 +610,17 @@ fun MainScreen(
                     )
                 }
                 // 마이페이지 '굿즈 상세 순서': 실제 굿즈 상세를 한 페이지로 띄워 순서를 바꾼다
-                composable("detail_order") {
-                    com.example.wowagoodsproject.screen.mypage.DetailOrderDialog(onDismiss = { navController.popBackStack() })
+                screen("detail_order") {
+                    com.example.wowagoodsproject.screen.mypage.DetailOrderDialog(detailOrderSample, onDismiss = { instantMove = true; navController.popBackStack("detail_order", inclusive = true) })
                 }
-                composable("patch_notes") {
+                // 캐릭터 화면의 ⇄, 마이페이지 '선호 캐릭터 설정'
+                screen("favorite_chara") {
+                    com.example.wowagoodsproject.screen.character.FavoriteCharaScreen(characterViewModel, onBack = { navController.popBackStack() })
+                }
+                screen("patch_notes") {
                     PatchNotesScreen(onNavigateBack = { navController.popBackStack() })
                 }
-                composable("news") {
+                screen("news") {
                     NewsScreen(
                         widthSizeClass = widthSizeClass,
                         viewModel = newsViewModel,
@@ -595,7 +633,7 @@ fun MainScreen(
                         }
                     )
                 }
-                composable("changed_goods") {
+                screen("changed_goods") {
                     ChangedGoodsScreen(
                         viewModel = changedGoodsViewModel,
                         listState = changedGoodsListState,
@@ -616,6 +654,8 @@ fun MainScreen(
     // 8인치 미만은 1번 모드: 창이 오른쪽에서 덮어서 나온다(AdaptiveSheet 가 알아서 한다).
     val fixedPane = isLandscape && com.example.wowagoodsproject.component.useFixedSidePane()
     val sidePane = com.example.wowagoodsproject.component.rememberSidePaneState()
+    // 가로 화면은 메뉴가 왼쪽에 있고 시스템 줄은 바깥에서 비켜 두므로 아래 여백이 없다
+    if (isLandscape) androidx.compose.runtime.SideEffect { navBarPadding = 0.dp; systemBarPadding = 0.dp }
     if (isLandscape) CompositionLocalProvider(
         // 세로 모드의 Scaffold 는 기본 글자/아이콘 색을 onBackground 로 깔아 준다.
         // 가로 모드는 Row 만 써서 이 값이 빠지므로, 색을 따로 안 준 글자가 세로와 달라지지 않게 같은 값을 준다.
@@ -646,6 +686,7 @@ fun MainScreen(
                                 if (currentRoute == item.route) {
                                     resetTab(item.route)
                                 } else {
+                                    charaReturnRoute = null
                                     navController.navigate(item.route) {
                                         popUpTo(navController.graph.findStartDestination().id) {
                                             saveState = true
@@ -745,6 +786,7 @@ fun MainScreen(
                                     if (currentRoute == item.route) {
                                         resetTab(item.route)
                                     } else {
+                                        charaReturnRoute = null
                                         navController.navigate(item.route) {
                                             popUpTo(navController.graph.findStartDestination().id) {
                                                 saveState = true
@@ -785,7 +827,13 @@ fun MainScreen(
                 }
             }
         ) { innerPadding ->
-            navHost(Modifier.padding(innerPadding), widthSizeClass)
+            val bottom = innerPadding.calculateBottomPadding()
+            val systemBottom = androidx.compose.material3.ScaffoldDefaults.contentWindowInsets.asPaddingValues().calculateBottomPadding()
+            androidx.compose.runtime.SideEffect {
+                systemBarPadding = systemBottom
+                if (!isInSubScreen) navBarPadding = bottom
+            }
+            navHost(Modifier.padding(top = innerPadding.calculateTopPadding()), widthSizeClass)
         }
     }
 }

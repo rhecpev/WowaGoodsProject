@@ -4,6 +4,9 @@
 app_name | wuwa 굿즈 스테이션 | wuwa Goods Bank | wuwaグッズドック | wuwa周边坞
 language_title | 언어 | Language | 言語 | 语言
 language_system | 시스템 | System | システム | 跟随系统
+setup_step | 첫 설정 %1$d / %2$d | Setup %1$d / %2$d | 初期設定 %1$d / %2$d | 初始设置 %1$d / %2$d
+setup_done_title | 설정이 완료되었습니다 | Setup complete | 設定が完了しました | 设置已完成
+setup_done_body | 언어, 선호 캐릭터, 홈 화면 순서, 굿즈 상세 순서는 마이페이지 → 설정에서 언제든 변경할 수 있습니다. | You can change the language, favorite characters, home screen order and goods details order anytime in My Page → Settings. | 言語・お気に入りキャラ・ホーム画面の並び順・グッズ詳細の並び順は、マイページ → 設定でいつでも変更できます。 | 语言、喜爱角色、首页顺序和周边详情顺序可随时在“我的 → 设置”中更改。
 language_pick_title | 언어를 골라 주세요 | Choose your language | 言語を選んでください | 请选择语言
 language_pick_hint | 굿즈 이름·검색도 이 언어로 보여요. 나중에 마이페이지에서 바꿀 수 있어요. | Goods names and search use this language. You can change it later in My Page. | グッズ名や検索もこの言語で表示されます。あとでマイページから変更できます。 | 周边名称和搜索也将使用此语言。之后可在"我的"中更改。
 language_switch_title | 언어 바꾸는 중 | Changing language | 言語を切り替え中 | 正在切换语言
@@ -67,7 +70,7 @@ mypage_import | 데이터 입력 | Import data | データ読み込み | 导入�
 mypage_manual_update | 수동 업데이트 | Manual update | 手動アップデート | 手动更新
 mypage_bypass_running | 횟수 제한 해제 중 (%1$s) | Limit lifted (%1$s) | 回数制限解除中（%1$s） | 次数限制已解除（%1$s）
 mypage_manual_left | %1$d/%2$d | %1$d/%2$d | %1$d/%2$d | %1$d/%2$d
-mypage_history | 업데이트 이력 | Update history | アップデート履歴 | 更新记录
+mypage_history | 굿즈 업데이트 이력 | Goods update history | グッズ更新履歴 | 周边更新记录
 mypage_last_update | 마지막 업데이트 | Last update | 最終アップデート | 上次更新
 mypage_no_history | 업데이트 이력 없음 | No updates yet | 履歴なし | 暂无更新记录
 mypage_n_changed | %1$d개 변경 | %1$d changed | %1$d件変更 | %1$d项变更

@@ -49,7 +49,9 @@ data class GoodsEntity(
      * 지금 보이는 구매예정 줄의 번호(tb_goods_purchase.purchaseId). 0 이면 구매예정 줄이 없다.
      * 되돌리기가 받은 것·취소한 것을 같은 번호로 되살리는 데 쓴다.
      */
-    val goodsPurchaseId: Int = 0
+    val goodsPurchaseId: Int = 0,
+    /** 고른 언어의 검색용 글(3.8, DB 16). [GoodsItem.searchText]. 번역 칸처럼 백업에는 넣지 않는다. */
+    val goodsSearch: String = ""
 ) : GoodsItem {
     override val imgPath get() = goodsUrl
     override val series get() = goodsSeries
@@ -68,6 +70,7 @@ data class GoodsEntity(
     override val categoryTr get() = goodsCategoryTr
     override val memoTr get() = goodsMemoTr
     override val priceTr get() = goodsPriceTr
+    override val searchText get() = goodsSearch
     override val isWish get() = goodsIsWish
     override val isExcluded get() = goodsIsExcluded
 }

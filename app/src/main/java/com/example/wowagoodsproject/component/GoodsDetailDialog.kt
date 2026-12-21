@@ -130,7 +130,9 @@ fun GoodsDetailDialog(
      * 순서 바꾸기 모드(마이페이지 '굿즈 상세 순서'): 이 굿즈의 상세를 그대로 띄우고 위에 저장·취소 줄을 둔다.
      * 묶음(굿즈 정보 · 세트 굿즈 · 구매 정보)을 끌어서 바꾸고, 저장·취소하면 닫는다.
      */
-    reorderSections: Boolean = false
+    reorderSections: Boolean = false,
+    /** 순서를 저장한 뒤. 비우면 [onDismiss] */
+    onReorderSaved: (() -> Unit)? = null
 ){
 
     val encodedPath = encodeGoodsImagePath(imgPath)
@@ -316,12 +318,12 @@ fun GoodsDetailDialog(
                 .fillMaxSize()
                 .pageBackground()
         ) {
-            com.example.wowagoodsproject.navigation.TopBar(title = tr(R.string.mypage_detail_order), onBack = onDismiss)
+            com.example.wowagoodsproject.navigation.TopBar(title = tr(R.string.mypage_detail_order), onBack = if (com.example.wowagoodsproject.LocalInSetup.current) null else onDismiss)
             Column(modifier = Modifier.fillMaxWidth().weight(1f)) { sheetContent() }
             com.example.wowagoodsproject.component.ReorderBar(
                 onReset = if (editOrder != DetailSectionOrder.DEFAULT) ({ editOrder = DetailSectionOrder.DEFAULT }) else null,
                 onCancel = onDismiss,
-                onSave = { DetailSectionOrder.set(context, editOrder); onDismiss() }
+                onSave = { DetailSectionOrder.set(context, editOrder); (onReorderSaved ?: onDismiss)() }
             )
         }
     } else AdaptiveSheet(

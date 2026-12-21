@@ -294,7 +294,7 @@ class ScreenSmokeTest {
         if (tap("목록 보기")) { tapDesc("필터"); tapDesc("닫기"); tapDesc("뒤로") }
         if (tap("변경된 굿즈")) { tap("미처리"); tap("처리"); tapDesc("뒤로") }
         assertTrue("설정 탭(업데이트)", tap("설정"))
-        if (tap("업데이트 이력")) tapDesc("뒤로")
+        if (tap("굿즈 업데이트 이력")) tapDesc("뒤로")
 
         // 배신 굿즈: 장르 목록 → 장르 → 다섯 탭을 모두 열어 본다
         assertTrue("굿즈 탭으로", tap("굿즈"))

@@ -13,7 +13,25 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** 순서 바꾸기에 띄울 굿즈와 그 세트(구성품 수·보유 수) */
-private class OrderSample(val goods: GoodsEntity, val set: GoodsEntity?, val total: Int, val gotten: Int)
+internal class OrderSample(val goods: GoodsEntity, val set: GoodsEntity?, val total: Int, val gotten: Int)
+
+/** 순서 바꾸기에 띄울 굿즈를 고른다. 굿즈가 하나도 없으면 null */
+internal suspend fun loadOrderSample(): OrderSample? = withContext(Dispatchers.IO) {
+    val all = runCatching { App.database.goodsDao().getAll() }.getOrDefault(emptyList())
+    // 굿즈마다 전체를 훑으면(findSetGoods) 굿즈가 많을 때 몇 초 걸려 늦게 열린다: 세트를 (시리즈, 메모)로 한 번 묶어 찾는다.
+    val (sets, singles) = all.partition { it.category == CATEGORY_SET }
+    val setByKey = sets.associateBy { it.series to it.memo }
+    fun setOf(g: GoodsEntity) = if (g.memo.isEmpty()) null else setByKey[g.series to g.memo]
+    val pick = singles.firstOrNull { it.status == GoodsStatus.PENDING && it.imgPath.isNotBlank() && setOf(it) != null }
+        ?: singles.firstOrNull { it.imgPath.isNotBlank() && setOf(it) != null }
+        ?: singles.firstOrNull { setOf(it) != null }
+    val g = pick ?: singles.firstOrNull { it.status == GoodsStatus.PENDING } ?: singles.firstOrNull()
+    g?.let {
+        val set = setOf(it) ?: sets.firstOrNull()
+        val parts = set?.let { st -> singles.filter { c -> c.memo == st.memo && c.series == st.series } }.orEmpty()
+        OrderSample(it, set, parts.size, parts.count { c -> c.isGotten })
+    }
+}
 
 /**
  * 마이페이지 '굿즈 상세 순서': 받아 둔 굿즈 하나의 실제 굿즈 상세를 순서 바꾸기 모드로 띄운다.
@@ -21,29 +39,15 @@ private class OrderSample(val goods: GoodsEntity, val set: GoodsEntity?, val tot
  * 상태·수량 등 다른 단추는 눌러도 저장하지 않는다.
  */
 @Composable
-internal fun DetailOrderDialog(onDismiss: () -> Unit) {
-    val sample by produceState<OrderSample?>(initialValue = null) {
-        value = withContext(Dispatchers.IO) {
-            val all = runCatching { App.database.goodsDao().getAll() }.getOrDefault(emptyList())
-            // 굿즈마다 전체를 훑으면(findSetGoods) 굿즈가 많을 때 몇 초 걸려 늦게 열린다: 세트를 (시리즈, 메모)로 한 번 묶어 찾는다.
-            val (sets, singles) = all.partition { it.category == CATEGORY_SET }
-            val setByKey = sets.associateBy { it.series to it.memo }
-            fun setOf(g: GoodsEntity) = if (g.memo.isEmpty()) null else setByKey[g.series to g.memo]
-            val pick = singles.firstOrNull { it.status == GoodsStatus.PENDING && it.imgPath.isNotBlank() && setOf(it) != null }
-                ?: singles.firstOrNull { it.imgPath.isNotBlank() && setOf(it) != null }
-                ?: singles.firstOrNull { setOf(it) != null }
-            val g = pick ?: singles.firstOrNull { it.status == GoodsStatus.PENDING } ?: singles.firstOrNull()
-            g?.let {
-                val set = setOf(it) ?: sets.firstOrNull()
-                val parts = set?.let { st -> singles.filter { c -> c.memo == st.memo && c.series == st.series } }.orEmpty()
-                OrderSample(it, set, parts.size, parts.count { c -> c.isGotten })
-            }
-        }
+internal fun DetailOrderDialog(preloaded: OrderSample?, onDismiss: () -> Unit, onSaved: () -> Unit = onDismiss) {
+    val sample by produceState(initialValue = preloaded) {
+        if (value == null) value = loadOrderSample()
     }
     val s = sample ?: return
     val g = s.goods
     GoodsDetailDialog(
         reorderSections = true,
+        onReorderSaved = onSaved,
         imgPath = g.imgPath,
         series = g.series,
         chara = g.chara,

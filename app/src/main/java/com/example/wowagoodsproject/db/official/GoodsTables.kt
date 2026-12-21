@@ -38,7 +38,8 @@ data class GoodsRow(
     val goodsMemoTr: String = "",
     val goodsPriceTr: String = "",
     val goodsIsWish: Boolean = false,
-    val goodsIsExcluded: Boolean = false
+    val goodsIsExcluded: Boolean = false,
+    val goodsSearch: String = ""
 )
 
 /** 구매예정 한 건. 날짜는 "yyyy-MM-dd", 안 정했으면 빈 문자열. */
@@ -135,7 +136,8 @@ fun GoodsWithPurchase.toEntity(): GoodsEntity {
         goodsPriceTr = goods.goodsPriceTr,
         goodsIsWish = goods.goodsIsWish,
         goodsIsExcluded = goods.goodsIsExcluded && !owned && p == null,
-        goodsPurchaseId = p?.purchaseId ?: 0
+        goodsPurchaseId = p?.purchaseId ?: 0,
+        goodsSearch = goods.goodsSearch
     )
 }
 
@@ -158,7 +160,8 @@ fun GoodsEntity.toRow(): GoodsRow {
         goodsMemoTr = goodsMemoTr,
         goodsPriceTr = goodsPriceTr,
         goodsIsWish = goodsIsWish,
-        goodsIsExcluded = goodsIsExcluded && goodsStatus == GoodsStatus.NOT_GOTTEN.name
+        goodsIsExcluded = goodsIsExcluded && goodsStatus == GoodsStatus.NOT_GOTTEN.name,
+        goodsSearch = goodsSearch
     )
 }
 

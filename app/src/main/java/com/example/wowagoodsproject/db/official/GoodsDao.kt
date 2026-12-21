@@ -109,11 +109,11 @@ abstract class GoodsDao(private val database: GoodsDatabase) {
     protected abstract suspend fun deleteRow(uid: Int)
 
     /** 고른 언어의 표시용 값을 채운다([com.example.wowagoodsproject.i18n.GoodsTr]). 원래 칸·사용자 칸은 건드리지 않는다. */
-    @Query("UPDATE tb_goods SET goodsCategoryTr = :category, goodsMemoTr = :memo, goodsPriceTr = :price WHERE goodsUid = :uid")
-    abstract suspend fun setTr(uid: Int, category: String, memo: String, price: String)
+    @Query("UPDATE tb_goods SET goodsCategoryTr = :category, goodsMemoTr = :memo, goodsPriceTr = :price, goodsSearch = :search WHERE goodsUid = :uid")
+    abstract suspend fun setTr(uid: Int, category: String, memo: String, price: String, search: String)
 
     /** 번역 칸을 모두 비운다(언어를 바꿀 때 새 언어로 다시 채우기 전에) */
-    @Query("UPDATE tb_goods SET goodsCategoryTr = '', goodsMemoTr = '', goodsPriceTr = ''")
+    @Query("UPDATE tb_goods SET goodsCategoryTr = '', goodsMemoTr = '', goodsPriceTr = '', goodsSearch = ''")
     abstract suspend fun clearTr()
 
     /**

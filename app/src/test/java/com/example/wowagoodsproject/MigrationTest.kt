@@ -36,7 +36,8 @@ class MigrationTest {
         GoodsDatabase.MIGRATION_1_2, GoodsDatabase.MIGRATION_2_3, GoodsDatabase.MIGRATION_3_4, GoodsDatabase.MIGRATION_4_5,
         GoodsDatabase.MIGRATION_5_6, GoodsDatabase.MIGRATION_6_7, GoodsDatabase.MIGRATION_7_8,
         GoodsDatabase.MIGRATION_8_9, GoodsDatabase.MIGRATION_9_10, GoodsDatabase.MIGRATION_10_11,
-        GoodsDatabase.MIGRATION_11_12, GoodsDatabase.MIGRATION_12_13, GoodsDatabase.MIGRATION_13_14, GoodsDatabase.MIGRATION_14_15
+        GoodsDatabase.MIGRATION_11_12, GoodsDatabase.MIGRATION_12_13, GoodsDatabase.MIGRATION_13_14, GoodsDatabase.MIGRATION_14_15,
+        GoodsDatabase.MIGRATION_15_16
     )
     private val fanMigrations = arrayOf(
         FanGoodsDatabase.MIGRATION_1_2, FanGoodsDatabase.MIGRATION_2_3, FanGoodsDatabase.MIGRATION_3_4, FanGoodsDatabase.MIGRATION_4_5,

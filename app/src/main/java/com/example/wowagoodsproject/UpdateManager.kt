@@ -251,9 +251,12 @@ object UpdateManager {
         report("characters.json", tr(R.string.update_stage_comparing), 0.4f)
         val remoteCharas: List<CharaEntity> = parseRemoteList(json, "characters.json")
         val update = UpdateData<CharaEntity>()
+        // 최초로 받은 목록은 바뀐 것이 아니므로 이력에 남기지 않는다.
+        var isFirstLoad = false
         // 한 트랜잭션으로 묶는다. 읽기부터 안에서 해야, 그사이 사용자가 바꾼 선호 표시를 옛 값으로 덮어쓰지 않는다.
         App.charaDatabase.withTransaction {
             val localCharas = App.charaDatabase.charaDao().getAll()
+            isFirstLoad = localCharas.isEmpty()
             val localMap = localCharas.associateBy { it.charaNm }
             val remoteNameSet = remoteCharas.map { it.charaNm }.toSet()
 
@@ -278,7 +281,7 @@ object UpdateManager {
             }
         }
 
-        savePatchNote(update.added + update.updated + update.deleted)
+        if (!isFirstLoad) savePatchNote(update.added + update.updated + update.deleted)
         update.toTriple()
     }
 
@@ -287,9 +290,11 @@ object UpdateManager {
         report("series.json", tr(R.string.update_stage_comparing), 0.4f)
         val remoteSeries: List<SeriesEntity> = parseRemoteList(json, "series.json")
         val update = UpdateData<SeriesEntity>()
+        var isFirstLoad = false
         // 한 트랜잭션으로 묶어 빠르게 쓰고, 도중에 앱이 꺼져도 반만 바뀐 채로 남지 않게 한다.
         App.seriesDatabase.withTransaction {
             val localSeries = App.seriesDatabase.seriesDao().getAll()
+            isFirstLoad = localSeries.isEmpty()
             val localMap = localSeries.associateBy { "${it.seriesNm}|${it.seriesCountry}" }
             val remoteKeySet = remoteSeries.map { "${it.seriesNm}|${it.seriesCountry}" }.toSet()
 
@@ -327,7 +332,7 @@ object UpdateManager {
             }
         }
 
-        savePatchNote(update.added + update.updated + update.deleted)
+        if (!isFirstLoad) savePatchNote(update.added + update.updated + update.deleted)
         update.toTriple()
     }
 
@@ -344,7 +349,7 @@ object UpdateManager {
         val localGoods = App.database.goodsDao().getAll()
         val plan = planGoodsSync(localGoods, remoteGoods)
 
-        // 소식 생성용 자료. 최초 설치(로컬이 비어 있음)에는 소식을 만들지 않는다.
+        // 소식 생성용 자료. 최초 설치(로컬이 비어 있음)에는 소식과 업데이트 이력을 만들지 않는다.
         val isFirstLoad = localGoods.isEmpty()
         val favorites = App.charaDatabase.charaDao().getAll()
             .filter { it.charaIsFavorite }
@@ -437,7 +442,7 @@ object UpdateManager {
             news.add(newsItem.copy(newsChangedId = changedId))
         }
         saveNews(news)
-        savePatchNote(update.added + update.updated + update.deleted)
+        if (!isFirstLoad) savePatchNote(update.added + update.updated + update.deleted)
         return update.toTriple()
     }
 

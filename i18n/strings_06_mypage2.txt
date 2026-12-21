@@ -58,9 +58,9 @@ pending_shipping_overdue | 배송 %1$s~ 일주일 지남 | Shipped %1$s~ · over
 pending_shipping_since | 배송 중 %1$s~ | Shipping since %1$s | 配送中 %1$s〜 | 配送中 %1$s起
 
 # ===== 업데이트 이력 (PatchNotesScreen) =====
-patch_clear_title | 업데이트 이력 삭제 | Delete update history | アップデート履歴を削除 | 删除更新记录
-patch_clear_q | 업데이트 이력 %1$d개를 모두 지울까요?\n지운 이력은 되돌릴 수 없어요. 굿즈 데이터는 그대로예요. | Delete all %1$d update records?\nThis can't be undone. Goods data stays. | アップデート履歴%1$d件をすべて削除しますか？\n削除した履歴は戻せません。グッズデータはそのままです。 | 要删除全部%1$d条更新记录吗？\n删除后无法恢复，周边数据保持不变。
-patch_empty | 업데이트 이력이 없습니다 | No update history | アップデート履歴はありません | 没有更新记录
+patch_clear_title | 굿즈 업데이트 이력 삭제 | Delete goods update history | グッズ更新履歴を削除 | 删除周边更新记录
+patch_clear_q | 굿즈 업데이트 이력 %1$d개를 모두 지울까요?\n지운 이력은 되돌릴 수 없어요. 굿즈 데이터는 그대로예요. | Delete all %1$d goods update records?\nThis can't be undone. Goods data stays. | グッズ更新履歴%1$d件をすべて削除しますか？\n削除した履歴は戻せません。グッズデータはそのままです。 | 要删除全部%1$d条周边更新记录吗？\n删除后无法恢复，周边数据保持不变。
+patch_empty | 굿즈 업데이트 이력이 없습니다 | No goods update history | グッズ更新履歴はありません | 没有周边更新记录
 patch_empty_msg | 데이터가 바뀌면 여기에 기록됩니다 | Data changes are recorded here | データが変わるとここに記録されます | 数据变化时会记录在这里
 patch_changes_n | 변경 %1$d건 | %1$d changes | 変更%1$d件 | %1$d项变更
 patch_more_lines | 아래로 내리면 %1$d줄 더 보여요 | %1$d more lines below | 下にスクロールするとあと%1$d行 | 向下滚动还有%1$d行
@@ -105,7 +105,7 @@ diff_not_fav | 비선호 | Not favorite | お気に入りでない | 未收藏
 diff_no_owned | 보유 굿즈가 없습니다 | No owned goods | 所持グッズはありません | 没有已拥有的周边
 
 # ===== 용량 정리 (StorageCleaner · StorageCleanSheet) =====
-clean_patch | 업데이트 이력 | Update history | アップデート履歴 | 更新记录
+clean_patch | 굿즈 업데이트 이력 | Goods update history | グッズ更新履歴 | 周边更新记录
 clean_patch_desc | 데이터 업데이트 기록. 굿즈 데이터는 그대로예요 | Data update records. Goods data stays | データ更新の記録。グッズデータはそのままです | 数据更新记录，周边数据保持不变
 clean_news | 읽은 소식 | Read news | 既読のお知らせ | 已读资讯
 clean_news_desc | 이미 본 신규·변경 소식. 안 읽은 소식은 남아요 | New/changed news you've seen. Unread news stays | 見た新着・変更のお知らせ。未読は残ります | 已看过的新增/变更资讯，未读的会保留

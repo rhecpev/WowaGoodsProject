@@ -443,7 +443,7 @@ private fun BetrayCharaPicker(
                 com.example.wowagoodsproject.db.character.CharaEntity(charaId = known.size + i + 1, charaNm = s)
             }
     }
-    val filtered = all.filter { it.charaNm.contains(query, ignoreCase = true) }
+    val filtered = all.filter { com.example.wowagoodsproject.i18n.DataTr.matches(it.charaNm, it.charaNm, query) }
     // 검색어가 아직 없는 이름이면 '캐릭터 추가' 화면의 이름 칸에 채워 준다.
     val prefill = if (query.isNotEmpty() && !query.contains(',') && all.none { it.charaNm.equals(query, ignoreCase = true) }) query else ""
 

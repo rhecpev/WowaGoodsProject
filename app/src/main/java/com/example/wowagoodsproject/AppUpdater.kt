@@ -68,7 +68,7 @@ import java.net.URL
  * 플레이 빌드([selfUpdate] = false, com.wuwagoods.app)는 플레이에도, 깃허브 릴리즈에도(플레이가 서명한 범용 APK) 같은 파일로 나간다.
  * 스스로 받아 설치하지 않는다(플레이 정책). 어디서 깔았느냐에 따라 업데이트 길을 고른다([Route]).
  *  1. 플레이 스토어로 깔았으면: 깃허브는 보지 않고 플레이 인앱 업데이트로 플레이에 새 버전이 있는지 확인한다([checkPlay]).
- *     있으면 같은 '새 버전' 창을 띄우고, '업데이트'를 누르면 플레이의 업데이트 화면이 앱 위에 떠 받아 설치한다
+ *     있으면 마이페이지에 표시하고 '현재 버전'·알림을 누를 때만 '새 버전' 창을 띄우며, '업데이트'를 누르면 플레이의 업데이트 화면이 앱 위에 떠 받아 설치한다
  *     (자동 업데이트를 꺼 둔 사용자도 알게 된다). 버전 이름은 플레이가 알려 주지 않아 보이지 않는다.
  *  2. 깃허브 APK 로 깔았고 기기에 플레이 스토어가 있고 앱이 스토어에 공개돼 있으면: 새 버전을 알리고 스토어 페이지로 보낸다
  *     (서명이 같아 플레이가 그대로 덮어 업데이트한다).
@@ -174,20 +174,6 @@ object AppUpdater {
     /** 플레이 새 버전 안내 창 상태. 버전 이름은 플레이가 주지 않아 비워 둔다(창이 버전 줄을 감춘다). */
     private fun playState(info: AppUpdateInfo): State =
         State.Available(Release(tag = "", notes = "", apkUrl = null, apkName = "", apkSize = -1L), Route.PLAY, playInfo = info)
-
-    /** 앱을 켤 때: 플레이에 새 버전이 있으면 안내 창을 띄운다(하루 한 번, '나중에'를 눌렀으면 일주일 뒤). */
-    suspend fun offerPlay(context: Context) {
-        if (checksRelease) return
-        val info = checkPlay(context) ?: return
-        val key = "play:${info.availableVersionCode()}"
-        if (key == offeredTag || !canOffer(context, key)) return
-        if (_state.value is State.Idle) {
-            offeredTag = key
-            promptKey = key
-            snoozeOffer(context, key, 1)
-            _state.value = playState(info)
-        }
-    }
 
     /**
      * 플레이 업데이트 화면을 앱 위에 띄운다(전체 화면: 받기 → 설치 → 앱 다시 시작). 플레이가 이 방식을 허락하지 않거나
@@ -338,10 +324,7 @@ object AppUpdater {
             _state.value = State.Checking
             scope.launch {
                 val info = checkPlay(context)
-                if (info != null) {
-                    promptKey = "play:${info.availableVersionCode()}"
-                    _state.value = playState(info)
-                }
+                if (info != null) _state.value = playState(info)
                 else {
                     _state.value = State.Idle
                     openStorePage(context)
@@ -358,10 +341,7 @@ object AppUpdater {
                 val r = UpdateManager.refreshAppUpdate()
                 offeredTag = r.tag
                 onChecked(r.tag)
-                if (r.isNewer) {
-                    promptKey = r.tag
-                    _state.value = stateFor(context, r)
-                }
+                if (r.isNewer) _state.value = stateFor(context, r)
                 else {
                     _state.value = State.Idle
                     if (toastIfLatest) Toast.makeText(context, tr(R.string.appupd_latest_toast, BuildConfig.VERSION_NAME), Toast.LENGTH_SHORT).show()
@@ -377,62 +357,18 @@ object AppUpdater {
         }
     }
 
-    /** 앱을 켤 때 이미 찾은 새 버전으로 받을지 묻는 창을 띄운다. */
     /** 이번 실행에서 이미 안내한 버전. 화면이 다시 만들어져도 이번 실행에서는 다시 묻지 않는다. */
     private var offeredTag: String? = null
 
-    /**
-     * 앱을 켤 때 새 버전 창은 하루에 한 번만 띄운다(창 밖을 눌러 닫아도 다음 날 다시). '나중에'를 누르면 일주일 뒤에 다시 띄운다.
-     * 버전마다 '다음에 띄워도 되는 날'을 적어 두고, 새 버전이 나오면 그 기록과 상관없이 바로 띄운다.
-     * 옛 깃허브판의 '새 앱으로 옮기기'는 옮겨야 하므로 매번 띄운다.
-     */
-    private const val PREF_OFFER_KEY = "app_update_offer_key"
-    private const val PREF_OFFER_NEXT_DAY = "app_update_offer_next_day"
-    /** '나중에'를 누르면 이만큼 뒤에 다시 띄운다 */
-    internal const val LATER_DAYS = 7
-
-    /** 지금 떠 있는(또는 마지막으로 띄운) 안내 창의 버전. '나중에'가 이 버전을 미룬다. */
-    private var promptKey: String? = null
-
-    /** 이 기기 시간대 기준 오늘(1970-01-01 부터 센 날 수). */
-    internal fun today(now: Long = System.currentTimeMillis()): Long =
-        (now + java.util.TimeZone.getDefault().getOffset(now)) / 86_400_000L
-
-    /** [key] 버전 창을 [today] 에 띄워도 되는지. 적어 둔 버전과 다르면(새 버전) 바로 띄운다. */
-    internal fun offerAllowed(savedKey: String?, nextDay: Long, key: String, today: Long): Boolean =
-        savedKey != key || today >= nextDay
-
-    private fun canOffer(context: Context, key: String): Boolean {
-        val prefs = context.getSharedPreferences("wowa_prefs", Context.MODE_PRIVATE)
-        return offerAllowed(prefs.getString(PREF_OFFER_KEY, null), prefs.getLong(PREF_OFFER_NEXT_DAY, 0L), key, today())
-    }
-
-    /** [key] 버전 창을 [days] 일 뒤까지 띄우지 않는다. */
-    private fun snoozeOffer(context: Context, key: String, days: Int) {
-        context.getSharedPreferences("wowa_prefs", Context.MODE_PRIVATE).edit()
-            .putString(PREF_OFFER_KEY, key).putLong(PREF_OFFER_NEXT_DAY, today() + days).apply()
-    }
-
-    /** 안내 창의 '나중에': 그 버전은 일주일 뒤에 다시 띄운다. */
-    fun later() {
-        promptKey?.let { snoozeOffer(App.appContext, it, LATER_DAYS) }
-        dismiss()
-    }
-
+    /** 앱을 켤 때: 옛 깃허브판에만 '새 앱으로 옮기기' 창을 띄운다. 그 밖의 새 버전 안내 창은 자동으로 띄우지 않는다. */
     suspend fun offer(release: Release) {
-        if (!checksRelease) return
+        if (!selfUpdate) return
         if (release.tag == offeredTag) return
-        if (!selfUpdate && !canOffer(App.appContext, release.tag)) return
         if (_state.value is State.Idle && release.isNewer) {
             offeredTag = release.tag
             val next = stateFor(App.appContext, release)
             // 스토어 공개 여부를 확인하는 사이 다른 창이 떴으면 덮어쓰지 않는다.
-            // '오늘 안내함' 기록은 창을 실제로 띄웠을 때만 남긴다(못 띄웠으면 다음에 앱을 켤 때 다시 안내).
-            if (_state.value is State.Idle) {
-                promptKey = release.tag
-                _state.value = next
-                if (!selfUpdate) snoozeOffer(App.appContext, release.tag, 1)
-            }
+            if (_state.value is State.Idle) _state.value = next
         }
     }
 
@@ -768,7 +704,7 @@ fun AppUpdateDialogs() {
                         Text(tr(R.string.appupd_go_update))
                     }
                 },
-                dismissButton = { TextButton(onClick = { AppUpdater.later() }) { Text(tr(R.string.appupd_later)) } }
+                dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { Text(tr(R.string.appupd_later)) } }
             )
         } else AppAlertDialog(
             onDismissRequest = { AppUpdater.dismiss() },
@@ -792,7 +728,7 @@ fun AppUpdateDialogs() {
                     Text(if (s.release.apkUrl != null) tr(R.string.common_update) else tr(R.string.appupd_release_page))
                 }
             },
-            dismissButton = { TextButton(onClick = { AppUpdater.later() }) { Text(tr(R.string.appupd_later)) } }
+            dismissButton = { TextButton(onClick = { AppUpdater.dismiss() }) { Text(tr(R.string.appupd_later)) } }
         )
         is AppUpdater.State.Migrate -> {
             // 새 앱을 깔고 돌아오면(화면 복귀) 다시 확인해 '데이터 옮기기'로 바꾼다.

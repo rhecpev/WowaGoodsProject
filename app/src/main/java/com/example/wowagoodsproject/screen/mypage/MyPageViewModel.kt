@@ -339,6 +339,14 @@ class MyPageViewModel : ViewModel() {
         _currentSection.value = section
     }
 
+    /** 목록(보유·구매예정·위시)을 닫을 때 걸어 둔 필터를 모두 푼다 */
+    fun clearGoodsFilters() {
+        setCharaFilter(null)
+        setCategoryFilter(null)
+        setSeriesFilter(null)
+        setPendingInfoFilter(null)
+    }
+
     fun setCharaFilter(chara: String?) {
         _selectedCharaFilter.value = chara
     }

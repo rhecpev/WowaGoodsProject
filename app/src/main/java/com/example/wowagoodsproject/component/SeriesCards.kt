@@ -15,6 +15,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Search
@@ -281,6 +283,49 @@ fun SeriesListPage(
     }
 }
 
+/** 시리즈 카드의 제목·날짜와 캐릭터 줄을 안쪽으로 들이는 폭 */
+val SERIES_CARD_INDENT = 8.dp
+
+/**
+ * 공식·비공식 시리즈 카드의 머리 줄. 세로 화면은 이름 아래에 날짜, 오른쪽에 들어가는 화살표.
+ * [wide] 가로 화면은 카드 높이가 정해져 있어 이름과 날짜를 한 줄에 둔다.
+ */
+@Composable
+fun SeriesCardHeader(title: String, info: String, hasDate: Boolean, wide: Boolean) {
+    val infoText: @Composable () -> Unit = {
+        Text(info, style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Row(modifier = Modifier.fillMaxWidth().padding(start = SERIES_CARD_INDENT), verticalAlignment = Alignment.CenterVertically) {
+        if (wide) {
+            Text(title, style = AppStyles.textCardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.width(8.dp))
+            infoText()
+        } else {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, style = AppStyles.textCardTitle, fontWeight = FontWeight.Bold)
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (hasDate) {
+                        Icon(
+                            Icons.Default.CalendarToday,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
+                    infoText()
+                }
+            }
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
 /** 공식 시리즈 카드와 같은 모양의 카드. 가로 화면은 사진을 왼쪽 절반에. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -289,29 +334,25 @@ fun SeriesListCard(card: SeriesCard, isLandscape: Boolean, onClick: () -> Unit) 
         if (card.latest.isNotEmpty()) append(card.latest).append(" · ")
         append(tr(R.string.series_owned_n, card.gotten, card.total))
     }
-    val image: @Composable (Modifier) -> Unit = { m ->
+    val image: @Composable (Modifier, ContentScale) -> Unit = { m, scale ->
         Box(modifier = m.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
             val mdl = model(card.cover)
             if (mdl != null) {
-                Image(painter = rememberAsyncImagePainter(mdl), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                Image(painter = rememberAsyncImagePainter(mdl), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = scale)
             } else {
                 Icon(Icons.Outlined.CollectionsBookmark, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
     val body: @Composable (Boolean) -> Unit = { horizontalChips ->
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(seriesCardLabel(card.name), style = AppStyles.textCardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(info, style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        SeriesCardHeader(seriesCardLabel(card.name), info, hasDate = card.latest.isNotEmpty(), wide = horizontalChips)
         Spacer(modifier = Modifier.height(AppStyles.paddingSmall))
         HorizontalDivider()
         Spacer(modifier = Modifier.height(AppStyles.paddingSmall))
         if (card.charas.isEmpty()) {
-            Text(tr(R.string.series_no_charas), style = AppStyles.textCardSmall)
+            Text(tr(R.string.series_no_charas), style = AppStyles.textCardSmall, modifier = Modifier.padding(start = SERIES_CARD_INDENT))
         } else if (horizontalChips) {
-            LazyRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppStyles.paddingMedium)) {
+            LazyRow(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = SERIES_CARD_INDENT), horizontalArrangement = Arrangement.spacedBy(AppStyles.paddingMedium)) {
                 items((card.charas.size + 1) / 2) { i ->
                     Column(verticalArrangement = Arrangement.spacedBy(AppStyles.paddingSmall)) {
                         card.charas.getOrNull(i * 2)?.let { SeriesCharaChip(it, horizontal = true) }
@@ -320,7 +361,7 @@ fun SeriesListCard(card: SeriesCard, isLandscape: Boolean, onClick: () -> Unit) 
                 }
             }
         } else {
-            LazyRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppStyles.paddingMedium)) {
+            LazyRow(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = SERIES_CARD_INDENT), horizontalArrangement = Arrangement.spacedBy(AppStyles.paddingMedium)) {
                 items(card.charas, key = { it.name }) { SeriesCharaChip(it, horizontal = false) }
             }
         }
@@ -335,12 +376,12 @@ fun SeriesListCard(card: SeriesCard, isLandscape: Boolean, onClick: () -> Unit) 
     ) {
         if (isLandscape) {
             Row(modifier = Modifier.fillMaxWidth().height(200.dp)) {
-                image(Modifier.fillMaxWidth(0.5f).fillMaxHeight())
+                image(Modifier.fillMaxWidth(0.5f).fillMaxHeight(), ContentScale.Fit)
                 Column(modifier = Modifier.weight(1f).padding(AppStyles.paddingMedium)) { body(true) }
             }
         } else {
             Column {
-                image(Modifier.fillMaxWidth().height(200.dp))
+                image(Modifier.fillMaxWidth().height(200.dp), ContentScale.Crop)
                 Column(modifier = Modifier.padding(AppStyles.paddingMedium)) { body(false) }
             }
         }

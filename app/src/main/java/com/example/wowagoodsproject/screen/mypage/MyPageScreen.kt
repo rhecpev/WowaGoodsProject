@@ -48,6 +48,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -119,6 +120,8 @@ import com.example.wowagoodsproject.component.ProgressDialog
 import com.example.wowagoodsproject.component.SetGoodsDetailDialog
 import com.example.wowagoodsproject.component.filterFanGoodsList
 import com.example.wowagoodsproject.component.filterGoodsList
+import com.example.wowagoodsproject.component.CompactSearchField
+import com.example.wowagoodsproject.screen.search.filterWords
 import com.example.wowagoodsproject.component.seriesOptions
 import com.example.wowagoodsproject.component.filterPendingInfo
 import com.example.wowagoodsproject.component.PendingInfoFilterBar
@@ -170,6 +173,8 @@ fun MyPageScreen(
     onEditSeriesColumns: () -> Unit = {},
     /** '굿즈 상세 순서': 순서 바꾸기 페이지를 연다 */
     onOpenDetailOrder: () -> Unit = {},
+    /** 선호 캐릭터와 순서를 정하는 화면 열기 */
+    onOpenFavorites: () -> Unit = {},
     /** 뒤로 가기로 목록(구매예정 등)을 닫을 때. 홈에서 바로 연 목록이면 홈으로 옮긴 뒤에 닫는다. */
     onSectionBack: ((close: () -> Unit) -> Unit)? = null
 ) {
@@ -329,10 +334,7 @@ fun MyPageScreen(
 
     val clearSection: () -> Unit = {
         viewModel.setSection(null)
-        viewModel.setCharaFilter(null)
-        viewModel.setCategoryFilter(null)
-        viewModel.setSeriesFilter(null)
-        viewModel.setPendingInfoFilter(null)
+        viewModel.clearGoodsFilters()
         selectedPendingOfficialIds = emptySet()
         selectedPendingFanIds = emptySet()
     }
@@ -368,21 +370,25 @@ fun MyPageScreen(
             .sorted()
     }
 
-    val filteredOfficialGoods = remember(officialGottenGoods, selectedCharaFilter, selectedCategoryFilter, selectedSeriesFilter) {
+    // 보유·위시 목록의 검색어. 다른 목록으로 옮기면 비운다.
+    var goodsQuery by androidx.compose.runtime.saveable.rememberSaveable(currentSection) { mutableStateOf("") }
+    val goodsWords = remember(goodsQuery) { com.example.wowagoodsproject.screen.search.searchWords(goodsQuery) }
+
+    val filteredOfficialGoods = remember(officialGottenGoods, selectedCharaFilter, selectedCategoryFilter, selectedSeriesFilter, goodsWords) {
         filterGoodsList(
             list = officialGottenGoods,
             charaFilter = selectedCharaFilter,
             categoryFilter = selectedCategoryFilter,
             seriesFilter = selectedSeriesFilter
-        )
+        ).filterWords(goodsWords)
     }
-    val filteredFanGoods = remember(fanGottenGoods, selectedCharaFilter, selectedCategoryFilter, selectedSeriesFilter) {
+    val filteredFanGoods = remember(fanGottenGoods, selectedCharaFilter, selectedCategoryFilter, selectedSeriesFilter, goodsWords) {
         filterFanGoodsList(
             list = fanGottenGoods,
             charaFilter = selectedCharaFilter,
             categoryFilter = selectedCategoryFilter,
             seriesFilter = selectedSeriesFilter
-        )
+        ).filterWords(goodsWords)
     }
 
     val combinedSeriesList = remember(officialGottenGoods, fanGottenGoods) {
@@ -842,6 +848,14 @@ fun MyPageScreen(
                                 )
                                 if (languageOpen) com.example.wowagoodsproject.i18n.LanguagePickerDialog(onDismiss = { languageOpen = false })
                                 SettingsDivider()
+                                SettingsRow(
+                                    icon = Icons.Default.Favorite,
+                                    // 캐릭터별 탭의 선호 캐릭터 설정 버튼과 같은 그림
+                                    iconContent = { com.example.wowagoodsproject.screen.character.SwapArrowsIcon(size = 20.dp) },
+                                    title = tr(R.string.fav_chara_setting),
+                                    onClick = onOpenFavorites
+                                )
+                                SettingsDivider()
                                 var themeOpen by remember { mutableStateOf(false) }
                                 SettingsRow(
                                     icon = Icons.Default.ColorLens,
@@ -1156,7 +1170,8 @@ fun MyPageScreen(
                         },
                         panel = {
                             // 보유 목록이라 상태 필터 줄이 없으니 다중 선택 버튼만 두고,
-                            // 다중 선택 중에는 그 옆(가로 화면은 아래)에 선택 조작을 보여준다.
+                            // 그 옆 남는 자리에 검색칸을 둔다(가로 화면은 이 줄이 좁아 목록 위에 둔다).
+                            // 다중 선택 중에는 그 자리(가로 화면은 버튼 아래)에 선택 조작을 보여준다. 검색어는 그대로 남는다.
                             if (isLandscape) {
                                 Column(
                                     modifier = Modifier
@@ -1188,20 +1203,36 @@ fun MyPageScreen(
                                         Box(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
                                             BulkSelectionSlot(bulk, vertical = false)
                                         }
-                                    }
+                                    } else CompactSearchField(
+                                        query = goodsQuery,
+                                        onQueryChange = { goodsQuery = it },
+                                        placeholder = tr(R.string.goods_search),
+                                        modifier = Modifier.weight(1f).padding(start = 8.dp, end = 8.dp)
+                                    )
                                 }
                             }
                         }
                     ) {
+                        if (isLandscape) CompactSearchField(
+                            query = goodsQuery,
+                            onQueryChange = { goodsQuery = it },
+                            placeholder = tr(R.string.goods_search),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
                         GridColumnsBar(listModeViewModel, widthSizeClass)
                         BulkStatusArea {
                             // 안내 줄은 필터 칩 자리에 있다. 가로 화면에서는 버튼도 왼쪽 줄 안에 있어 여기에 둘 것이 없다.
                             if (selection.mode && !isLandscape) BulkStatusButtons(bulk)
 
-                            when (selectedTab) {
+                            val shownEmpty = if (selectedTab == 0) filteredOfficialGoods.isEmpty() else filteredFanGoods.isEmpty()
+                            if (goodsWords.isNotEmpty() && shownEmpty) com.example.wowagoodsproject.component.EmptyState(
+                                icon = Icons.Default.SearchOff,
+                                title = tr(R.string.search_no_results_query, goodsQuery.trim())
+                            ) else when (selectedTab) {
                                 0 -> {
                                     GoodsListContent(
                                         goods = filteredOfficialGoods,
+                                        scrollResetKey = goodsWords,
                                         // 시험: 캐릭터 탭처럼 시리즈별로 묶어 머리말 아래 들여 써서 보여 준다
                                         groupBySeries = true,
                                         isGridMode = isGridMode,
@@ -1217,6 +1248,7 @@ fun MyPageScreen(
                                 1 -> {
                                     FanGoodsListContent(
                                         goods = filteredFanGoods,
+                                        scrollResetKey = goodsWords,
                                         groupBySeries = true,
                                         isGridMode = isGridMode,
                                         gridColumns = gridColumns,
@@ -1338,7 +1370,9 @@ internal fun SettingsRow(
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     showIndication: Boolean = true,
     showChevron: Boolean = true,
-    trailing: (@Composable () -> Unit)? = null
+    trailing: (@Composable () -> Unit)? = null,
+    /** 있으면 [icon] 대신 그린다 */
+    iconContent: (@Composable () -> Unit)? = null
 ) {
     val clickModifier = if (showIndication) {
         Modifier.clickable(onClick = onClick)
@@ -1358,7 +1392,7 @@ internal fun SettingsRow(
     ) {
         // 아이콘은 배경 없이 강조색으로만. 칸 너비는 그대로 둬 구분선 들여쓰기와 맞춘다.
         Box(modifier = Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-            Icon(
+            if (iconContent != null) iconContent() else Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,

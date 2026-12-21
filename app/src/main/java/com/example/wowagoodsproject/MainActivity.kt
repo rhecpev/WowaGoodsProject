@@ -29,6 +29,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -150,6 +151,9 @@ class MainActivity : ComponentActivity() {
                 }
                 // 처음 설치해 언어를 아직 고르지 않았으면 데이터를 받기 전에 먼저 고르게 한다
                 var needLanguage by remember { mutableStateOf(false) }
+                // 첫 설정에서 남은 단계(언어 다음부터)와, 다 마친 뒤의 안내
+                var setupStep by remember { mutableStateOf<SetupFlow.Step?>(null) }
+                var showSetupDone by rememberSaveable { mutableStateOf(false) }
 
                 LaunchedEffect(Unit) {
                     scope.launch {
@@ -158,6 +162,7 @@ class MainActivity : ComponentActivity() {
                         val isFirstInstall = App.database.goodsDao().count() == 0
                         if (isFirstInstall && !com.example.wowagoodsproject.i18n.AppLocale.hasChosen(context)) {
                             // 고르면 액티비티가 새로 만들어져 여기부터 다시 돈다
+                            SetupFlow.begin(context)
                             needLanguage = true
                             return@launch
                         }
@@ -165,7 +170,7 @@ class MainActivity : ComponentActivity() {
                         if (isFirstInstall) ReleaseNotes.markSeen(context)
                         else showWhatsNew = ReleaseNotes.shouldShow(context)
                         // 첫 설치면 사용 가이드를 안내한다(첫 데이터 받기에 실패해 다시 '첫 설치'가 돼도 한 번만).
-                        showGuidePrompt = isFirstInstall && UserGuide.shouldPrompt(context)
+                        showGuidePrompt = (isFirstInstall || SetupFlow.pending(context) != null) && UserGuide.shouldPrompt(context)
                         if (isFirstInstall) {
                             try {
                                 UpdateManager.runFullUpdate()
@@ -179,20 +184,22 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
+                        // 데이터를 못 받았으면 고를 것이 없으니, 받은 뒤 다음에 켤 때 이어서 설정한다
+                        setupStep = SetupFlow.pending(context)?.takeIf { App.database.goodsDao().count() > 0 }
+
                         // 새 버전 확인은 인터넷이 느리면 수십 초 걸릴 수 있어, 화면을 먼저 띄운 뒤에 한다.
                         isReady = true
-                        // 새 버전이면 APK 주소까지 읽어 둔 것으로 받을지 묻는다.
-                        UpdateManager.checkAppUpdate()?.let { AppUpdater.offer(it) }
-                        // 플레이로 깐 앱은 깃허브 대신 플레이에 새 버전을 묻는다.
-                        AppUpdater.offerPlay(context)
+                        // 새 버전 안내 창은 자동으로 띄우지 않는다(마이페이지 표시만). 옛 깃허브판의 '새 앱으로 옮기기'만 띄운다.
+                        if (AppUpdater.selfUpdate) UpdateManager.checkAppUpdate()?.let { AppUpdater.offer(it) }
                         appUpdateChecked = true
+                        if (!AppUpdater.checksRelease) AppUpdater.checkPlay(context)
                     }
                 }
 
                 AppUpdateDialogs()
 
                 // 업데이트 후 처음 열 때 한 번만 변경점을 보여 준다. 새 버전 안내 팝업이 있으면 그걸 먼저 닫은 뒤에 띄운다.
-                if (isReady && appUpdateChecked && showWhatsNew && !showUpdateDialog) {
+                if (isReady && appUpdateChecked && showWhatsNew && setupStep == null && !showUpdateDialog) {
                     ReleaseNotes.forCurrentVersion()?.let { sections ->
                         WhatsNewDialog(
                             version = ReleaseNotes.currentVersion,
@@ -206,7 +213,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 // 사용 가이드 안내: 첫 데이터 받기와 새 버전 안내가 끝난 뒤에 띄운다.
-                if (isReady && appUpdateChecked && showGuidePrompt && !showUpdateDialog && !isUpdating) {
+                if (isReady && appUpdateChecked && showGuidePrompt && setupStep == null && !showSetupDone && !showUpdateDialog && !isUpdating) {
                     val closeGuidePrompt = {
                         UserGuide.markPrompted(context)
                         showGuidePrompt = false
@@ -224,7 +231,20 @@ class MainActivity : ComponentActivity() {
                     LanguagePickScreen { lang ->
                         (context as? android.app.Activity)?.let { com.example.wowagoodsproject.i18n.AppLocale.set(it, lang) }
                     }
+                } else if (isReady && setupStep != null) {
+                    setupStep?.let { step ->
+                        SetupScreen(
+                            step = step,
+                            onStep = { SetupFlow.save(context, it); setupStep = it },
+                            onDone = {
+                                SetupFlow.save(context, null)
+                                setupStep = null
+                                showSetupDone = true
+                            }
+                        )
+                    }
                 } else if (isReady) {
+                    if (showSetupDone) SetupDoneDialog(onDismiss = { showSetupDone = false })
                     val target by openTarget.collectAsState()
                     MainScreen(
                         onThemeChange = { mode ->
@@ -351,7 +371,9 @@ internal fun LanguagePickScreen(onPick: (com.example.wowagoodsproject.i18n.AppLa
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(24.dp))
+            SetupProgress(1)
+            Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = tr(R.string.language_pick_title),
                 style = MaterialTheme.typography.titleMedium,
