@@ -40,6 +40,8 @@ sealed interface OpenTarget {
 
         /** 인텐트에서 꺼낸 뒤 지워, 화면을 돌려 액티비티가 다시 만들어져도 또 열리지 않게 한다. */
         fun takeFrom(intent: Intent?): OpenTarget? {
+            // 최근 앱 목록에서 다시 연 것이면 예전에 처리한 인텐트가 그대로 온다
+            if (intent != null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
             if (intent?.action == AppUpdater.ACTION_IMPORT_BACKUP) {
                 val uri = intent.data?.takeIf { it.scheme == "content" }
                 // 화면을 돌려 다시 만들어져도 또 불러오기 창을 띄우지 않게 비운다.

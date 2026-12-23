@@ -27,6 +27,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -80,10 +81,10 @@ data class SeriesCard(
  * 시리즈 카드 이름. 이 카드들은 2차창작·배신 굿즈 시리즈라 사용자가 직접 적은 이름을 그대로 보여 주고,
  * 앱이 붙이는 "미분류" 만 번역한다.
  */
-private fun seriesCardLabel(name: String): String =
+internal fun seriesCardLabel(name: String): String =
     if (name == com.example.wowagoodsproject.screen.fan.UNCATEGORIZED) DataTr.series(name) else name
 
-private fun model(path: String): Any? = when {
+internal fun seriesImageModel(path: String): Any? = when {
     path.isEmpty() -> null
     path.startsWith("http") -> path
     else -> File(path)
@@ -263,16 +264,14 @@ fun SeriesListPage(
         val columns by SeriesColumns.count.collectAsState()
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp).withBottomOverlap(),
             verticalArrangement = Arrangement.spacedBy(seriesGridGap(columns))
         ) {
             val all = listOfNotNull(lead) + shown
             if (columns > 1) items(all.withIndex().toList().chunked(columns), key = { r -> "row_" + r.first().index }) { row ->
                 SeriesGridRow(row, columns) { (index, card) ->
-                    SeriesCompactCard(
-                        title = seriesCardLabel(card.name),
-                        info = card.latest,
-                        image = model(card.cover),
+                    SeriesGridCard(
+                        card = card,
                         columns = columns,
                         onClick = { if (index == 0 && lead != null) onOpenLeading() else onOpen(card.name) }
                     )
@@ -292,9 +291,19 @@ val SERIES_CARD_INDENT = 8.dp
  * [wide] 가로 화면은 카드 높이가 정해져 있어 이름과 날짜를 한 줄에 둔다.
  */
 @Composable
-fun SeriesCardHeader(title: String, info: String, hasDate: Boolean, wide: Boolean) {
+fun SeriesCardHeader(
+    title: String,
+    info: String,
+    hasDate: Boolean,
+    wide: Boolean,
+    /** 그리드에서 같은 줄 카드 높이가 맞게 이름은 늘 두 줄 자리, 날짜 줄은 한 줄만 쓴다 */
+    inGrid: Boolean = false
+) {
     val infoText: @Composable () -> Unit = {
-        Text(info, style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            info, style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = if (inGrid) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis
+        )
     }
     Row(modifier = Modifier.fillMaxWidth().padding(start = SERIES_CARD_INDENT), verticalAlignment = Alignment.CenterVertically) {
         if (wide) {
@@ -303,7 +312,13 @@ fun SeriesCardHeader(title: String, info: String, hasDate: Boolean, wide: Boolea
             infoText()
         } else {
             Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = AppStyles.textCardTitle.copy(fontSize = 20.sp, lineHeight = 26.sp))
+                Text(
+                    title,
+                    style = if (inGrid) AppStyles.textCardTitle.copy(fontSize = 18.sp, lineHeight = 24.sp) else AppStyles.textCardTitle.copy(fontSize = 20.sp, lineHeight = 26.sp),
+                    minLines = if (inGrid) 2 else 1,
+                    maxLines = if (inGrid) 2 else Int.MAX_VALUE,
+                    overflow = TextOverflow.Ellipsis
+                )
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (hasDate) {
@@ -330,14 +345,23 @@ fun SeriesCardHeader(title: String, info: String, hasDate: Boolean, wide: Boolea
 /** 공식 시리즈 카드와 같은 모양의 카드. 가로 화면은 사진을 왼쪽 절반에. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SeriesListCard(card: SeriesCard, isLandscape: Boolean, onClick: () -> Unit) {
-    val info = buildString {
+fun SeriesListCard(
+    card: SeriesCard,
+    isLandscape: Boolean,
+    onClick: () -> Unit,
+    /** 이름 아래 글. null 이면 날짜와 보유 수 */
+    info: String? = null,
+    /** 한 줄에 여러 장 놓을 때: 사진은 폭에 맞춘 비율로, 글 자리는 고정해 카드 높이를 맞춘다 */
+    inGrid: Boolean = false
+) {
+    @Suppress("NAME_SHADOWING")
+    val info = info ?: buildString {
         if (card.latest.isNotEmpty()) append(card.latest).append(" · ")
         append(tr(R.string.series_owned_n, card.gotten, card.total))
     }
     val image: @Composable (Modifier, ContentScale) -> Unit = { m, scale ->
         Box(modifier = m.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-            val mdl = model(card.cover)
+            val mdl = seriesImageModel(card.cover)
             if (mdl != null) {
                 Image(painter = rememberAsyncImagePainter(mdl), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = scale)
             } else {
@@ -346,12 +370,16 @@ fun SeriesListCard(card: SeriesCard, isLandscape: Boolean, onClick: () -> Unit) 
         }
     }
     val body: @Composable (Boolean) -> Unit = { horizontalChips ->
-        SeriesCardHeader(seriesCardLabel(card.name), info, hasDate = card.latest.isNotEmpty(), wide = horizontalChips)
+        SeriesCardHeader(seriesCardLabel(card.name), info, hasDate = card.latest.isNotEmpty(), wide = horizontalChips, inGrid = inGrid)
         Spacer(modifier = Modifier.height(AppStyles.paddingSmall))
         HorizontalDivider()
         Spacer(modifier = Modifier.height(AppStyles.paddingSmall))
         if (card.charas.isEmpty()) {
-            Text(tr(R.string.series_no_charas), style = AppStyles.textCardSmall, modifier = Modifier.padding(start = SERIES_CARD_INDENT))
+            Box(contentAlignment = Alignment.CenterStart) {
+                // 그리드에서는 캐릭터가 있는 카드와 높이가 같게 보이지 않는 칸으로 자리를 잡는다
+                if (inGrid) Box(modifier = Modifier.alpha(0f)) { SeriesCharaChip(SeriesCharaInfo("", "", false, 0, 0, 0), horizontal = false) }
+                Text(tr(R.string.series_no_charas), style = AppStyles.textCardSmall, modifier = Modifier.padding(start = SERIES_CARD_INDENT))
+            }
         } else if (horizontalChips) {
             val row = androidx.compose.foundation.lazy.rememberLazyListState()
             LazyRow(state = row, modifier = Modifier.fillMaxWidth().horizontalEdgeFade(row), contentPadding = PaddingValues(start = SERIES_CARD_INDENT), horizontalArrangement = Arrangement.spacedBy(AppStyles.paddingMedium)) {
@@ -384,7 +412,7 @@ fun SeriesListCard(card: SeriesCard, isLandscape: Boolean, onClick: () -> Unit) 
             }
         } else {
             Column {
-                image(Modifier.fillMaxWidth().height(200.dp), ContentScale.Crop)
+                image(Modifier.fillMaxWidth().then(if (inGrid) Modifier.aspectRatio(1.8f) else Modifier.height(200.dp)), ContentScale.Crop)
                 Column(modifier = Modifier.padding(AppStyles.paddingMedium)) { body(false) }
             }
         }
@@ -398,7 +426,7 @@ private fun SeriesCharaChip(chara: SeriesCharaInfo, horizontal: Boolean) {
     val avatar: @Composable () -> Unit = {
         Box {
             Image(
-                painter = rememberAsyncImagePainter(model = model(chara.avatar)),
+                painter = rememberAsyncImagePainter(model = seriesImageModel(chara.avatar)),
                 contentDescription = null,
                 modifier = Modifier
                     .size(48.dp)
@@ -422,7 +450,8 @@ private fun SeriesCharaChip(chara: SeriesCharaInfo, horizontal: Boolean) {
     }
     val texts: @Composable (Alignment.Horizontal) -> Unit = { align ->
         Column(horizontalAlignment = align) {
-            Text(
+            if (!horizontal) CharaCellName(DataTr.chara(chara.name), strong = favorite, accent = favorite)
+            else Text(
                 text = DataTr.chara(chara.name),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -438,7 +467,7 @@ private fun SeriesCharaChip(chara: SeriesCharaInfo, horizontal: Boolean) {
             avatar(); Spacer(modifier = Modifier.width(8.dp)); texts(Alignment.Start)
         }
     } else {
-        Column(modifier = Modifier.widthIn(min = 56.dp).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(modifier = Modifier.width(CHARA_CELL_WIDTH).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             avatar(); Spacer(modifier = Modifier.height(4.dp)); texts(Alignment.CenterHorizontally)
         }
     }

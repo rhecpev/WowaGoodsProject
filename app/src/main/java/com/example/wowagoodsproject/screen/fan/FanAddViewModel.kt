@@ -7,6 +7,7 @@ import com.example.wowagoodsproject.component.GoodsStatus
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
+import com.example.wowagoodsproject.component.AppToast
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.wowagoodsproject.App
@@ -186,7 +187,7 @@ class FanAddViewModel : ViewModel() {
                 saveGoods(context)
                 true
             } catch (e: Exception) {
-                Toast.makeText(context, tr(R.string.common_save_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
+                AppToast.makeText(context, tr(R.string.common_save_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
                 false
             } finally {
                 _isSaving.value = false

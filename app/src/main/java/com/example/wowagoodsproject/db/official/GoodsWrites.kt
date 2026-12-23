@@ -45,7 +45,7 @@ suspend fun GoodsDao.modify(
 /**
  * 세트 굿즈의 보유 상태를 구성품에 맞춘다(수집제외를 뺀 구성품이 모두 보유면 보유, 아니면 미보유).
  */
-private suspend fun GoodsDao.syncSetStatus(series: String, memo: String) {
+internal suspend fun GoodsDao.syncSetStatus(series: String, memo: String) {
     if (memo.isEmpty()) return
     val allGoods = getBySeries(series)
     val set = allGoods.find { it.goodsCategory == CATEGORY_SET && it.goodsMemo == memo } ?: return
@@ -60,6 +60,19 @@ private suspend fun GoodsDao.syncSetStatus(series: String, memo: String) {
     }
 }
 
+/**
+ * '보유' 세트에 보유하지 않은 구성품(수집제외는 뺌)이 있으면 세트를 미보유로 바꾼다.
+ * 바꿨으면 세트와 없는 구성품을, 바꿀 것이 없으면 null 을 돌려준다.
+ */
+internal suspend fun GoodsDao.openIncompleteSet(series: String, memo: String): Pair<GoodsEntity, List<GoodsEntity>>? {
+    val same = getBySeries(series).filter { it.goodsMemo == memo }
+    val set = same.find { it.goodsCategory == CATEGORY_SET }?.takeIf { it.goodsStatus == GoodsStatus.GOTTEN.name } ?: return null
+    val missing = same.filter { it.goodsCategory != CATEGORY_SET && !it.goodsIsExcluded && it.goodsStatus != GoodsStatus.GOTTEN.name }
+    if (missing.isEmpty()) return null
+    syncSetStatus(series, memo)
+    return set to missing
+}
+
 /** 상태를 [status] 로 바꾸고, 구성품이면 세트 상태도 맞춘다. [info] 가 있으면 구매 정보도 적는다. */
 suspend fun GoodsDao.setStatus(id: Int, status: GoodsStatus, info: PurchaseInfo? = null) = undoableStatusChange(status, 1) {
     App.database.withTransaction {
@@ -67,6 +80,7 @@ suspend fun GoodsDao.setStatus(id: Int, status: GoodsStatus, info: PurchaseInfo?
             val changed = fresh.withStatus(status.name)
             if (info != null) changed.withPurchaseInfo(info) else changed
         } ?: return@withTransaction
+        if (status == GoodsStatus.NOT_GOTTEN) clearRemainingOrders(id)
         if (updated.goodsCategory != CATEGORY_SET) syncSetStatus(updated.goodsSeries, updated.goodsMemo)
     }
 }
@@ -75,6 +89,15 @@ suspend fun GoodsDao.setStatus(id: Int, status: GoodsStatus, info: PurchaseInfo?
 suspend fun GoodsDao.toggleGotten(id: Int) {
     val current = getByUid(id) ?: return
     setStatus(id, if (current.status == GoodsStatus.GOTTEN) GoodsStatus.NOT_GOTTEN else GoodsStatus.GOTTEN)
+}
+
+/**
+ * 미보유로 바꾼 굿즈에 남은 구매예정 줄을 모두 취소한다. 한 줄씩 [modify] 로 지워 되돌리기에도 모두 남는다.
+ */
+private suspend fun GoodsDao.clearRemainingOrders(id: Int) {
+    repeat(purchasesOf(id).size) {
+        modify(id) { it.withStatus(GoodsStatus.NOT_GOTTEN.name) }
+    }
 }
 
 /** 구매예정 ↔ 미보유. 구매예정이 아니면 구매예정으로 바꾼다. */
@@ -86,8 +109,9 @@ suspend fun GoodsDao.togglePending(id: Int) {
 /** 구매예정으로 바꾸면서(이미 구매예정이면 정보만) 구매 정보를 저장한다. */
 suspend fun GoodsDao.savePending(id: Int, info: PurchaseInfo) = setStatus(id, GoodsStatus.PENDING, info)
 
-suspend fun GoodsDao.setQuantity(id: Int, quantity: Int) {
-    modify(id) { it.copy(goodsQuantity = quantity) }
+/** [purchaseId] 를 넘기면 여러 구매예정 중 그 줄만 고친다(아래 함수들도 같다). null 이면 첫 줄 */
+suspend fun GoodsDao.setQuantity(id: Int, quantity: Int, purchaseId: Int? = null) {
+    modify(id, purchaseId = purchaseId) { it.copy(goodsQuantity = quantity) }
 }
 
 /** 구매 정보 일부만 고친다. [edit] 에서 null 인 칸은 그대로 둔다. */
@@ -96,8 +120,8 @@ suspend fun GoodsDao.applyPurchaseInfo(id: Int, edit: PurchaseInfoEdit) {
 }
 
 /** 배송 시작일을 적는다(빈 문자열이면 취소). [onlyNotStarted] 면 이미 배송 중인 굿즈는 그대로 둔다. */
-suspend fun GoodsDao.setShipping(id: Int, date: String, onlyNotStarted: Boolean = false) {
-    modify(id) { if (onlyNotStarted && it.goodsShippingDate.isNotEmpty()) it else it.copy(goodsShippingDate = date) }
+suspend fun GoodsDao.setShipping(id: Int, date: String, onlyNotStarted: Boolean = false, purchaseId: Int? = null) {
+    modify(id, purchaseId = purchaseId) { if (onlyNotStarted && it.goodsShippingDate.isNotEmpty()) it else it.copy(goodsShippingDate = date) }
 }
 
 /** 세트 구성품 + 세트 자신을 한 번에 같은 상태로 바꾼다. [info] 가 있으면 구성품에 구매 정보도 적는다. */
@@ -111,8 +135,10 @@ suspend fun GoodsDao.bulkSetStatus(setId: Int, status: GoodsStatus, info: Purcha
                     val changed = it.withStatus(status.name)
                     if (info != null) changed.withPurchaseInfo(info) else changed
                 }
+                if (status == GoodsStatus.NOT_GOTTEN) clearRemainingOrders(comp.goodsUid)
             }
         modify(set.goodsUid) { it.withStatus(status.name) }
+        if (status == GoodsStatus.NOT_GOTTEN) clearRemainingOrders(set.goodsUid)
     }
 }
 
@@ -144,6 +170,8 @@ suspend fun GoodsDao.applyStatus(ids: List<Int>, status: GoodsStatus, edit: Purc
             if (goods.goodsMemo.isNotEmpty()) touchedSetKeys += goods.goodsSeries to goods.goodsMemo
         }
 
+        if (status == GoodsStatus.NOT_GOTTEN) done.forEach { clearRemainingOrders(it) }
+
         // 직접 고른 세트는 위에서 이미 맞췄으니 건너뛴다.
         val explicitKeys = explicitSets.map { it.goodsSeries to it.goodsMemo }.toSet()
         (touchedSetKeys - explicitKeys).forEach { (series, memo) -> syncSetStatus(series, memo) }
@@ -153,15 +181,15 @@ suspend fun GoodsDao.applyStatus(ids: List<Int>, status: GoodsStatus, edit: Purc
 // ----- 추가 구매(3.6): 보유 굿즈를 더 사기로 한 것 -----
 
 /** 보유 굿즈의 추가 구매를 시작하거나(수량 1) 구매 정보를 고친다. 보유가 아니면 아무것도 하지 않는다. */
-suspend fun GoodsDao.saveExtraPurchase(id: Int, info: PurchaseInfo) {
-    modify(id) {
+suspend fun GoodsDao.saveExtraPurchase(id: Int, info: PurchaseInfo, purchaseId: Int? = null) {
+    modify(id, purchaseId = purchaseId) {
         if (it.status != GoodsStatus.GOTTEN) it
         else it.withPurchaseInfo(info).copy(goodsExtraQuantity = it.goodsExtraQuantity.coerceAtLeast(1))
     }
 }
 
-suspend fun GoodsDao.setExtraQuantity(id: Int, quantity: Int) {
-    modify(id) { if (it.goodsExtraQuantity > 0) it.copy(goodsExtraQuantity = quantity.coerceIn(1, MAX_GOODS_QUANTITY)) else it }
+suspend fun GoodsDao.setExtraQuantity(id: Int, quantity: Int, purchaseId: Int? = null) {
+    modify(id, purchaseId = purchaseId) { if (it.goodsExtraQuantity > 0) it.copy(goodsExtraQuantity = quantity.coerceIn(1, MAX_GOODS_QUANTITY)) else it }
 }
 
 /** 추가분을 받았다: 보유 수량에 더하고 추가 구매를 끝낸다. */
@@ -201,8 +229,8 @@ suspend fun GoodsDao.receiveExtra(id: Int) {
 }
 
 /** 추가 구매를 취소한다(보유는 그대로). */
-suspend fun GoodsDao.cancelExtra(id: Int) {
-    modify(id) { if (it.goodsExtraQuantity <= 0) it else it.copy(goodsExtraQuantity = 0, goodsShippingDate = "") }
+suspend fun GoodsDao.cancelExtra(id: Int, purchaseId: Int? = null) {
+    modify(id, purchaseId = purchaseId) { if (it.goodsExtraQuantity <= 0) it else it.copy(goodsExtraQuantity = 0, goodsShippingDate = "") }
 }
 
 /** 위시 표시를 켜거나 끈다(상태·수량·구매 정보는 그대로). 켜면 수집제외는 풀린다. 보유 굿즈에는 켤 수 없다. */

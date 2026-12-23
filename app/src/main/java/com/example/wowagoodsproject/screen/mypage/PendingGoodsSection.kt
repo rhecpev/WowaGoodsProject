@@ -41,6 +41,8 @@ import androidx.compose.foundation.text.TextAutoSize
 import coil.compose.rememberAsyncImagePainter
 import androidx.compose.ui.text.style.TextAlign
 import com.example.wowagoodsproject.component.BulkSelectionSummary
+import com.example.wowagoodsproject.component.CardRadius
+import com.example.wowagoodsproject.component.softCard
 import com.example.wowagoodsproject.component.GoodsItem
 import com.example.wowagoodsproject.component.SeriesBoundaryDivider
 import com.example.wowagoodsproject.component.chunkBySeries
@@ -192,96 +194,51 @@ fun PendingBulkSlot(bulk: PendingBulk, vertical: Boolean) {
         TextButton(onClick = if (bulk.allSelected) bulk.onClearSelection else bulk.onSelectAll) {
             ButtonLabel(if (bulk.allSelected) tr(R.string.multi_deselect_all) else tr(R.string.multi_select_all))
         }
-        PendingBulkStatusButtons(bulk, vertical = true)
-        PendingBulkActionButtons(bulk, buttonModifier = Modifier.fillMaxWidth())
+        PendingBulkActions(bulk, vertical = true)
     }
 }
 
+/** 일괄 변경 버튼 한 칸 */
+private class PendingBulkAction(val label: String, val color: Color, val enabled: Boolean, val onClick: () -> Unit)
+
 /**
- * 보유 / 미보유 일괄 변경. 다른 목록의 일괄 변경 줄([com.example.wowagoodsproject.component.BulkStatusBar])과
- * 같은 모양(박스 없는 상태 색 글자, 칸 사이 얇은 선)이다. 구매예정은 이미 그 상태라 뺀다.
+ * 미보유 · 보유 · 구매 정보 · 배송 시작. 다른 목록의 일괄 변경 줄([com.example.wowagoodsproject.component.BulkStatusBar])과
+ * 같은 모양(박스 없는 글자, 칸 사이 얇은 선)으로 한 줄에 놓는다. [vertical] 이면(가로 화면의 왼쪽 줄) 위아래로 쌓는다.
  */
 @Composable
-private fun PendingBulkStatusButtons(bulk: PendingBulk, vertical: Boolean) {
-    val buttons = listOf(GoodsStatus.GOTTEN, GoodsStatus.NOT_GOTTEN).map { it to statusLabel(it) }
+private fun PendingBulkActions(bulk: PendingBulk, vertical: Boolean) {
+    val picked = bulk.selectedCount > 0
+    val primary = MaterialTheme.colorScheme.primary
+    val actions = listOf(GoodsStatus.NOT_GOTTEN, GoodsStatus.GOTTEN).map { status ->
+        PendingBulkAction(statusLabel(status), statusColor(status), picked) { bulk.onSetStatus(status) }
+    } + listOf(
+        PendingBulkAction(tr(R.string.detail_purchase_info), primary, picked, bulk.onEditPurchase),
+        PendingBulkAction(tr(R.string.pending_start_shipping), primary, bulk.notShippedCount > 0, bulk.onStartShipping)
+    )
     if (vertical) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        buttons.forEach { (status, label) ->
-            LineActionButton(
-                label = label,
-                color = statusColor(status),
-                enabled = bulk.selectedCount > 0,
-                onClick = { bulk.onSetStatus(status) },
-                modifier = Modifier.fillMaxWidth()
-            )
+        actions.forEach { a ->
+            LineActionButton(label = a.label, color = a.color, enabled = a.enabled, onClick = a.onClick, modifier = Modifier.fillMaxWidth())
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
         return
     }
     Row(modifier = Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-        buttons.forEachIndexed { index, (status, label) ->
+        actions.forEachIndexed { index, a ->
             if (index > 0) {
                 VerticalDivider(modifier = Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
             }
-            LineActionButton(
-                label = label,
-                color = statusColor(status),
-                enabled = bulk.selectedCount > 0,
-                onClick = { bulk.onSetStatus(status) },
-                modifier = Modifier.weight(1f)
-            )
+            LineActionButton(label = a.label, color = a.color, enabled = a.enabled, onClick = a.onClick, modifier = Modifier.weight(1f))
         }
     }
 }
 
-/** 세로 화면에서 목록 바로 위에 두는 배송 시작 / 구매 정보 버튼 줄. 안내 줄은 [PendingBulkSlot] 이 맡는다. */
+/** 세로 화면에서 목록 바로 위에 두는 일괄 변경 버튼 한 줄. 안내 줄은 [PendingBulkSlot] 이 맡는다. */
 @Composable
 private fun PendingBulkButtons(bulk: PendingBulk) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
-            PendingBulkStatusButtons(bulk, vertical = false)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PendingBulkActionButtons(bulk, buttonModifier = Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-/** 배송 시작 / 구매 정보 버튼 두 개. 가로로 놓을지 세로로 쌓을지는 감싸는 쪽이 정한다. */
-@Composable
-private fun PendingBulkActionButtons(bulk: PendingBulk, buttonModifier: Modifier) {
-    TextButton(
-        onClick = bulk.onStartShipping,
-        enabled = bulk.notShippedCount > 0,
-        shape = ButtonShape,
-        contentPadding = PaddingValues(horizontal = 8.dp),
-        modifier = buttonModifier
-    ) {
-        Icon(
-            imageVector = Icons.Default.LocalShipping,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp)
-        )
-        Spacer(modifier = Modifier.width(6.dp))
-        ButtonLabel(tr(R.string.pending_start_shipping))
-    }
-    TextButton(
-        onClick = bulk.onEditPurchase,
-        enabled = bulk.selectedCount > 0,
-        shape = ButtonShape,
-        contentPadding = PaddingValues(horizontal = 8.dp),
-        modifier = buttonModifier
-    ) {
-        Icon(
-            imageVector = Icons.Default.CalendarMonth,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp)
-        )
-        Spacer(modifier = Modifier.width(6.dp))
-        ButtonLabel(tr(R.string.detail_purchase_info))
+    // 바탕을 칠하지 않고 다른 목록의 일괄 변경 줄처럼 둥근 카드로 묶는다
+    Box(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp).softCard(CardRadius.item)) {
+        PendingBulkActions(bulk, vertical = false)
     }
 }
 
@@ -478,7 +435,7 @@ private fun PendingPurchaseInfo(goods: GoodsItem, onToggleShipping: () -> Unit) 
             ),
             modifier = Modifier.height(24.dp)
         ) {
-            Icon(imageVector = Icons.Default.LocalShipping, contentDescription = null, modifier = Modifier.size(12.dp))
+            com.example.wowagoodsproject.component.ShippingIcon(shipping, 12.dp)
             Spacer(modifier = Modifier.width(4.dp))
             ButtonLabel(
                 if (shipping) tr(R.string.pending_filter_shipping) else tr(R.string.pending_start_shipping),

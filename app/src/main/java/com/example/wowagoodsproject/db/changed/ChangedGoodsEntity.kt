@@ -54,7 +54,9 @@ data class ChangedGoodsEntity(
     /** 변경된 굿즈 화면에서 다이얼로그를 열어 이 굿즈의 상태·수량 등을 고쳤는지(확인 표시) */
     val isChecked: Boolean = false,
     /** 사라진 굿즈의 번호(goodsUid, 3.6). 받은 기록을 연결한 굿즈로 옮길 때 쓴다. 0 이면 모른다(옛 기록). */
-    val oldUid: Int = 0
+    val oldUid: Int = 0,
+    /** 사라지기 직전에 위시였는지(3.9). 구매예정이면서 위시인 굿즈는 [oldStatus] 만으로 알 수 없다. */
+    val oldIsWish: Boolean = false
 ) {
     /** 대체 항목이 있어야 그 굿즈로 상태를 되돌릴 수 있다. */
     val canRestore: Boolean get() = canConnect && newSeries.isNotEmpty()

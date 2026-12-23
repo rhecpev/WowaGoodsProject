@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.component.withBottomOverlap
 import com.example.wowagoodsproject.i18n.DataTr
 
 import com.example.wowagoodsproject.i18n.tr
@@ -32,11 +33,9 @@ import com.example.wowagoodsproject.component.FilterDialogFrame
 import com.example.wowagoodsproject.component.FilterType
 import com.example.wowagoodsproject.component.GoodsDetailDialog
 import com.example.wowagoodsproject.component.GoodsStatus
-import com.example.wowagoodsproject.component.GridColumnsBar
 import com.example.wowagoodsproject.component.ListModeViewModel
 import com.example.wowagoodsproject.component.SearchField
 import com.example.wowagoodsproject.component.SidePanelLayout
-import com.example.wowagoodsproject.component.purchaseInfo
 import com.example.wowagoodsproject.component.rememberGoodsSelection
 import com.example.wowagoodsproject.component.rememberGridColumns
 import com.example.wowagoodsproject.db.betray.BetrayGoodsEntity
@@ -48,9 +47,6 @@ import com.example.wowagoodsproject.screen.search.FilterPicker
 import com.example.wowagoodsproject.screen.search.filterWords
 import com.example.wowagoodsproject.screen.search.resultSection
 import com.example.wowagoodsproject.screen.search.searchWords
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /*
  * 배신 굿즈 굿즈 검색. 명조 굿즈 검색(SearchScreen)과 같은 모양:
@@ -80,6 +76,9 @@ internal fun BetraySearch(
     val isGridMode by listMode.isGridMode.collectAsState()
     val gridColumns = rememberGridColumns(listMode, widthSizeClass)
     val isLandscape = widthSizeClass != WindowWidthSizeClass.Compact
+    // 태블릿은 왼쪽 한 칸에 캐릭터·카테고리·위시·상태를 세로로 쌓는다
+    val tabletPanel = com.example.wowagoodsproject.navigation.useFloatingNav()
+    val sideTabs = isLandscape || tabletPanel
     val selection = rememberGoodsSelection()
     BackHandler(enabled = selection.mode) { selection.exit() }
 
@@ -121,7 +120,8 @@ internal fun BetraySearch(
         textMatched.filter { it.hasChara(charaFilter) }.map { it.goodsCategory }.filter { it.isNotBlank() }.distinct().sorted()
     }
 
-    if (showCharaDialog) {
+    // 태블릿은 창 대신 단추 아래에 목록을 띄운다([CharaFilterDropdown])
+    if (showCharaDialog && !tabletPanel) {
         var search by remember { mutableStateOf("") }
         FilterDialogFrame(
             title = tr(R.string.common_character),
@@ -138,7 +138,7 @@ internal fun BetraySearch(
             )
         }
     }
-    if (showCategoryDialog) {
+    if (showCategoryDialog && !tabletPanel) {
         var search by remember { mutableStateOf("") }
         FilterDialogFrame(
             title = tr(R.string.common_category),
@@ -162,41 +162,9 @@ internal fun BetraySearch(
     // 상세: 상태를 바꾼 뒤에도 최신 값을 보이도록 id 로 다시 찾는다.
     goods.find { it.goodsId == selectedId }?.let { g ->
         GoodsDetailDialog(
-            official = false,
-            itemKey = com.example.wowagoodsproject.component.goodsIdentity(g),
-            imgPath = g.imgPath,
-            series = g.series,
-            chara = g.chara,
-            category = g.category,
-            price = g.price,
-            isGotten = g.isGotten,
-            goodsStatus = g.status,
-            isWish = g.isWish,
-            onToggleWish = { com.example.wowagoodsproject.db.toggleGoodsWish(g) },
-            isExcluded = g.isExcluded,
-            onToggleExcluded = { com.example.wowagoodsproject.db.toggleGoodsExcluded(g) },
-            extraPurchase = com.example.wowagoodsproject.db.extraPurchaseOf(g),
-            onSetStatus = { s -> com.example.wowagoodsproject.db.setGoodsStatus(g, s) },
-            isPending = g.status == GoodsStatus.PENDING,
-            memo = g.memo,
-            categoryTr = g.categoryTr,
-            memoTr = g.memoTr,
-            priceTr = g.priceTr,
+            goods = g,
             onDismiss = { selectedId = null },
-            onToggleGotten = { viewModel.toggleGotten(g) },
-            onSetPending = { viewModel.togglePending(g) },
-            onEdit = { BetrayEditRequest.goods.value = g },
-            onDelete = { viewModel.delete(g); selectedId = null },
-            onSeriesClick = { selectedId = null; onSeriesClick(g) },
-            purchaseInfo = g.purchaseInfo,
-            onSavePendingInfo = { info -> viewModel.savePending(g, info) },
-            shippingDate = g.shippingDate,
-            onToggleShipping = {
-                val today = SimpleDateFormat("yyyy-MM-dd", Locale.KOREA).format(Date())
-                viewModel.setShipping(g, if (g.shippingDate.isEmpty()) today else "")
-            },
-            quantity = g.quantity,
-            onQuantityChange = { q -> viewModel.setQuantity(g, q) }
+            onSeriesClick = { selectedId = null; onSeriesClick(g) }
         )
     }
 
@@ -221,7 +189,7 @@ internal fun BetraySearch(
             onClearSelection = { selection.clear() },
             onApply = { status, edit ->
                 viewModel.applyStatus(picked, status, edit)
-                selection.clear()
+                selection.exit()
             }
         )
         SearchField(
@@ -230,17 +198,18 @@ internal fun BetraySearch(
             placeholder = tr(R.string.goods_search_placeholder),
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)
         )
+        val charaPicker: @Composable (Modifier) -> Unit = { m ->
+            FilterPicker(label = tr(R.string.common_character), value = charaFilter, onClick = { showCharaDialog = true }, onClear = { charaFilter = null }, modifier = m, stacked = tabletPanel)
+        }
+        val categoryPicker: @Composable (Modifier) -> Unit = { m ->
+            FilterPicker(label = tr(R.string.common_category), value = categoryFilter, onClick = { showCategoryDialog = true }, onClear = { categoryFilter = null }, modifier = m, stacked = tabletPanel)
+        }
         SidePanelLayout(
-            sidePanel = isLandscape,
+            sidePanel = sideTabs,
+            panelWidth = if (tabletPanel) com.example.wowagoodsproject.component.SEARCH_PANEL_WIDTH else 124.dp,
             tabsWidth = PICKER_COLUMN_WIDTH,
-            tabs = {
-                val charaPicker: @Composable (Modifier) -> Unit = { m ->
-                    FilterPicker(label = tr(R.string.common_character), value = charaFilter, onClick = { showCharaDialog = true }, onClear = { charaFilter = null }, modifier = m)
-                }
-                val categoryPicker: @Composable (Modifier) -> Unit = { m ->
-                    FilterPicker(label = tr(R.string.common_category), value = categoryFilter, onClick = { showCategoryDialog = true }, onClear = { categoryFilter = null }, modifier = m)
-                }
-                if (isLandscape) {
+            tabs = if (tabletPanel) null else ({
+                if (sideTabs) {
                     Column(modifier = Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         charaPicker(Modifier.fillMaxWidth())
                         categoryPicker(Modifier.fillMaxWidth())
@@ -254,9 +223,30 @@ internal fun BetraySearch(
                         categoryPicker(Modifier.weight(1f))
                     }
                 }
-            },
+            }),
             panel = {
-                FilterBar(
+                if (tabletPanel) com.example.wowagoodsproject.component.SearchFilterPanel(
+                    filterType = statusFilter,
+                    onFilterChange = { statusFilter = it },
+                    goodsList = results,
+                    wishOnly = wishOnly,
+                    onWishOnlyChange = { wishOnly = it },
+                    selectionMode = selection.mode,
+                    chara = {
+                        com.example.wowagoodsproject.component.CharaFilterDropdown(
+                            expanded = showCharaDialog, onDismiss = { showCharaDialog = false },
+                            charas = charaChoices, selected = charaFilter, onSelect = { charaFilter = it }
+                        ) { charaPicker(Modifier.fillMaxWidth()) }
+                    },
+                    category = {
+                        com.example.wowagoodsproject.component.CategoryFilterDropdown(
+                            expanded = showCategoryDialog, onDismiss = { showCategoryDialog = false },
+                            categories = categoryChoices,
+                            scopeGoods = { textMatched.filter { it.hasChara(charaFilter) } },
+                            label = { DataTr.category(it, false) }, selected = categoryFilter, onSelect = { categoryFilter = it }
+                        ) { categoryPicker(Modifier.fillMaxWidth()) }
+                    }
+                ) else FilterBar(
                     filterType = statusFilter,
                     onFilterChange = { statusFilter = it },
                     wishOnly = wishOnly,
@@ -264,14 +254,16 @@ internal fun BetraySearch(
                     goodsList = results,
                     selectionMode = selection.mode,
                     onToggleSelection = { selection.toggleMode() },
-                    vertical = isLandscape,
-                    selectionContent = { BulkSelectionSlot(bulk, vertical = isLandscape) }
+                    vertical = sideTabs,
+                    selectionContent = { BulkSelectionSlot(bulk, vertical = sideTabs) }
                 )
             }
         ) {
-            GridColumnsBar(listMode, widthSizeClass)
             BulkStatusArea {
-                if (selection.mode && !isLandscape) BulkStatusButtons(bulk)
+                if (tabletPanel) com.example.wowagoodsproject.component.SelectionListHeader(
+                    selectionMode = selection.mode, onToggleSelection = { selection.toggleMode() }, bulk = bulk
+                )
+                if (selection.mode && !sideTabs) BulkStatusButtons(bulk)
                 when {
                     !hasFilter -> EmptyState(
                         icon = Icons.Default.Search,
@@ -290,7 +282,7 @@ internal fun BetraySearch(
                     // 그리드/리스트를 바꿔도 보던 굿즈 자리를 이어 가고, 보유 상태 필터를 바꾸면 맨 위에서 새로 시작한다
                     val stateOf = com.example.wowagoodsproject.component.rememberGroupedSwitchStates(listOf(groupedOfficial, groupedFan), isGridMode, gridColumns, titled = true, resetKey = statusFilter to wishOnly)
                     com.example.wowagoodsproject.component.GridListSwitch(isGridMode) { grid ->
-                        LazyColumn(modifier = Modifier.fillMaxSize(), state = stateOf(grid)) {
+                        LazyColumn(modifier = Modifier.fillMaxSize(), state = stateOf(grid), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp).withBottomOverlap()) {
                             val onClick: (BetrayGoodsEntity) -> Unit = { g ->
                                 if (selection.mode) selection.toggle(g.goodsId) else selectedId = if (selectedId == g.goodsId) null else g.goodsId
                             }

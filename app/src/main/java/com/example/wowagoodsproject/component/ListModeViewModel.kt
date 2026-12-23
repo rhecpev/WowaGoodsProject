@@ -3,6 +3,7 @@ package com.example.wowagoodsproject.component
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import com.example.wowagoodsproject.App
+import com.example.wowagoodsproject.navigation.usesFloatingNav
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -15,8 +16,8 @@ private object ListMode {
     private const val KEY_COLUMNS = "grid_columns_shared"
     private val prefs = App.appContext.getSharedPreferences("wowa_prefs", Context.MODE_PRIVATE)
 
-    // 화면마다 따로 저장하던 때(3.7 까지)의 값은 공식 굿즈 목록 것을 이어받는다
-    val isGridMode = MutableStateFlow(prefs.getBoolean(KEY_GRID, prefs.getBoolean("grid_mode_series", false)))
+    // 화면마다 따로 저장하던 때(3.7 까지)의 값은 공식 굿즈 목록 것을 이어받는다. 고른 적이 없으면 태블릿은 그리드, 휴대폰은 리스트
+    val isGridMode = MutableStateFlow(prefs.getBoolean(KEY_GRID, prefs.getBoolean("grid_mode_series", usesFloatingNav(App.appContext.resources.configuration))))
     val gridColumns = MutableStateFlow(prefs.getInt(KEY_COLUMNS, prefs.getInt("grid_columns_series", 0)))
 
     fun setGridMode(grid: Boolean) {

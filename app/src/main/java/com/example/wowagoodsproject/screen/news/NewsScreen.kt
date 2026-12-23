@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import com.example.wowagoodsproject.component.CardRadius
+import com.example.wowagoodsproject.component.rememberListPaging
 import com.example.wowagoodsproject.component.softCard
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -27,9 +28,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import android.widget.Toast
+import com.example.wowagoodsproject.component.AppToast
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -90,6 +92,7 @@ fun NewsScreen(
         (charaFilter == null || charaFilter in item.charaNames()) &&
                 (categoryFilter == null || item.newsCategory == categoryFilter)
     }
+    val paging = rememberListPaging(listState)
     var showClearDialog by remember { mutableStateOf(false) }
     val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()) }
 
@@ -98,7 +101,7 @@ fun NewsScreen(
 
     LaunchedEffect(message) {
         message?.let {
-            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            AppToast.makeText(context, it, Toast.LENGTH_SHORT).show()
             viewModel.consumeMessage()
         }
     }
@@ -184,7 +187,7 @@ fun NewsScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(filteredNews, key = { it.newsId }) { item ->
+                    items(filteredNews.take(paging.shown), key = { it.newsId }) { item ->
                         NewsCard(
                             news = item,
                             timeText = dateFormat.format(Date(item.newsTime)),
@@ -249,9 +252,9 @@ private fun NewsCard(
                 Spacer(modifier = Modifier.weight(1f))
                 IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        imageVector = Icons.Default.Check,
                         contentDescription = tr(R.string.news_delete),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = MaterialTheme.colorScheme.primary
                     )
                 }
             }

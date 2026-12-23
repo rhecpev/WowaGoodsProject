@@ -212,7 +212,11 @@ object DataTr {
         if (value.isEmpty()) return value
         t.price[value]?.let { return it }
         // "3만원" 은 숫자로 풀어 둔다. 기기 언어에 따라 숫자 모양이 바뀌지 않도록 로케일을 고정한다.
-        val v = MAN_WON.replace(value.trim()) { m -> String.format(java.util.Locale.ROOT, "%,d원", m.groupValues[1].toInt() * 10000) }
+        val v = MAN_WON.replace(value.trim()) { m ->
+            // 사용자가 적은 아주 큰 수는 넘치지 않게 그대로 둔다
+            m.groupValues[1].toLongOrNull()?.takeIf { it <= Long.MAX_VALUE / 10000 }
+                ?.let { String.format(java.util.Locale.ROOT, "%,d원", it * 10000) } ?: m.value
+        }
         val m = PRICE_NUMBER.find(v) ?: return value
         val number = m.groupValues[1].trim()
         val unit = m.groupValues[2].trim()

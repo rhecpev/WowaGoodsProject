@@ -178,6 +178,7 @@
     <string name="update_label_removed">%1$sグッズが元データから削除されました</string>
     <string name="update_goods_info_changed">グッズ情報が変更されました</string>
     <string name="update_label_status_reset">%1$sの状態がリセットされました</string>
+    <string name="update_set_opened">新しい構成品が追加されたため、セットが所持から未所持に変わりました</string>
     <string name="update_empty_file">%1$sが空のため同期をスキップします</string>
     <string name="update_missing_ids">goods.jsonに番号のないグッズが%1$d個あるため同期をスキップします</string>
     <string name="update_dup_ids">goods.jsonに番号が重複するグッズがあるため同期をスキップします: %1$s</string>
@@ -418,6 +419,8 @@
     <string name="import_series_photo_changed">写真が変わるシリーズがあります</string>
     <string name="import_now_list">現在: %1$s</string>
     <string name="import_file_list">ファイル: %1$s</string>
+    <string name="import_before">変更前</string>
+    <string name="import_after">変更後</string>
     <string name="import_fav_collection_rate">お気に入りキャラの収集率</string>
     <string name="import_new_genre_n">新ジャンル · グッズ%1$d個</string>
     <string name="import_goods_change_n">グッズ%1$d個 → %2$d個</string>
@@ -747,6 +750,14 @@
     <string name="home_fav_share">お気に入りキャラの収集状況</string>
     <string name="home_fav_include_excluded">収集除外も含める</string>
     <string name="home_new_series">新着</string>
+    <string name="home_layout_hint">カードを長押しして移動し、枠の点をドラッグして自由にサイズを変えられます</string>
+    <string name="home_wish_view">ホーム - ウィッシュグッズ表示</string>
+    <string name="home_wish_empty">ウィッシュグッズはまだありません。グッズのハートを押して追加できます</string>
+    <string name="view_mode_list">リスト</string>
+    <string name="view_mode_grid">グリッド</string>
+    <string name="home_sort_added">追加順</string>
+    <string name="home_sort_date">発売日順</string>
+    <string name="home_series_unread">未読</string>
     <string name="home_recent_series">最新シリーズ</string>
     <string name="home_fav_more">お気に入りキャラをもっと見る</string>
     <string name="home_fav_less">閉じる</string>
@@ -764,6 +775,10 @@
     <string name="restore_done">状態を戻しました</string>
     <string name="mypage_collection_status">収集状況</string>
     <string name="mypage_series_columns">公式 - 1行の個数</string>
+    <string name="grid_columns_setting">グッズグリッド - 1行の個数</string>
+    <string name="grid_columns_guide_title">1行の個数を変更できます</string>
+    <string name="grid_columns_guide_body">グリッド1行に表示するグッズの個数は、下のメニューからいつでも変更できます</string>
+    <string name="grid_columns_guide_change">個数を変更</string>
     <string name="series_columns_title">1行に表示するシリーズ</string>
     <string name="series_columns_n">1行に%1$d個</string>
     <string name="common_preview">プレビュー</string>

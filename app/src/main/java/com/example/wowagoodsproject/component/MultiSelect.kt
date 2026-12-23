@@ -37,29 +37,46 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.wowagoodsproject.ui.theme.AppStyles
 
-/** 다중 선택 모드를 켜고 끄는 버튼. 켜져 있으면 강조 색으로 채운다. */
+/**
+ * 다중 선택 모드를 켜고 끄는 큰 버튼(아이콘 + 글자). 켜져 있으면 아이콘이 강조색이 된다.
+ * [vertical] 이면(가로 화면의 왼쪽 줄) 왼쪽에 맞추고, 좁으면 글자를 두 줄까지 쓴다.
+ */
 @Composable
 fun MultiSelectToggle(
     selectionMode: Boolean,
     onToggle: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    vertical: Boolean = false
 ) {
-    // 선 탭 옆에 두므로 배경 없는 아이콘만 둔다. 켜지면 아이콘이 강조색이 된다.
-    IconToggleButton(
-        checked = selectionMode,
-        onCheckedChange = { onToggle() },
-        modifier = modifier.size(40.dp),
-        colors = IconButtonDefaults.iconToggleButtonColors(
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            checkedContentColor = MaterialTheme.colorScheme.primary
-        )
+    Row(
+        modifier = modifier
+            .clickable(role = Role.Button, onClick = onToggle)
+            .padding(horizontal = if (vertical) 8.dp else 12.dp, vertical = 10.dp),
+        horizontalArrangement = if (vertical) Arrangement.Start else Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = Icons.Default.Checklist,
-            contentDescription = if (selectionMode) tr(R.string.multi_end) else tr(R.string.multi_start),
+            Icons.Default.Checklist,
+            contentDescription = null,
+            tint = if (selectionMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp)
         )
+        ButtonLabel(
+            tr(if (selectionMode) R.string.multi_end else R.string.multi_start),
+            modifier = Modifier.padding(start = 8.dp),
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = if (vertical) 2 else 1
+        )
     }
+}
+
+/** 상태 필터 아래 카드 줄: 다중 선택 버튼 하나가 줄 전체를 쓴다(위시 버튼이 없는 화면). */
+@Composable
+fun MultiSelectCard(selectionMode: Boolean, onToggle: () -> Unit) {
+    MultiSelectToggle(
+        selectionMode, onToggle,
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).softCard(CardRadius.item)
+    )
 }
 
 /**
@@ -83,7 +100,9 @@ fun BulkStatusBar(
     onApply: (GoodsStatus, PurchaseInfoEdit?) -> Unit,
     vertical: Boolean = false,
     showSummary: Boolean = true,
-    embedded: Boolean = false
+    embedded: Boolean = false,
+    /** 버튼 카드의 좌우 바깥 여백 */
+    sidePadding: androidx.compose.ui.unit.Dp = 8.dp
 ) {
     var showPurchaseDialog by remember { mutableStateOf(false) }
     val count = selectedItems.size
@@ -192,40 +211,36 @@ fun BulkStatusBar(
         return
     }
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        Column(modifier = Modifier.padding(bottom = 8.dp)) {
-            if (showSummary) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    BulkSelectionSummary(count, allSelected, onSelectAll, onClearSelection)
-                }
-            }
-            // 상태별 동작은 세로선으로 나눈다.
-            // 다섯 칸이 좁으므로 바깥 여백은 줄이고, 칸 안에 여백을 두어 글자가 세로선에 붙지 않게 한다.
+    // 바탕은 칠하지 않는다(화면 바탕 위에 흰 띠처럼 떠 보인다)
+    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+        if (showSummary) {
             Row(
-                modifier = Modifier.padding(horizontal = 8.dp).softCard(CardRadius.item).height(IntrinsicSize.Min),
+                modifier = Modifier.padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                statusButtons.forEachIndexed { index, action ->
-                    if (index > 0) {
-                        VerticalDivider(
-                            modifier = Modifier.padding(vertical = 10.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant
-                        )
-                    }
-                    LineActionButton(
-                        label = action.label,
-                        color = action.color,
-                        enabled = action.enabled,
-                        onClick = action.onClick,
-                        modifier = Modifier.weight(1f)
+                BulkSelectionSummary(count, allSelected, onSelectAll, onClearSelection)
+            }
+        }
+        // 상태별 동작은 세로선으로 나눈다.
+        // 다섯 칸이 좁으므로 바깥 여백은 줄이고, 칸 안에 여백을 두어 글자가 세로선에 붙지 않게 한다.
+        Row(
+            modifier = Modifier.padding(horizontal = sidePadding).softCard(CardRadius.item).height(IntrinsicSize.Min),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            statusButtons.forEachIndexed { index, action ->
+                if (index > 0) {
+                    VerticalDivider(
+                        modifier = Modifier.padding(vertical = 10.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant
                     )
                 }
+                LineActionButton(
+                    label = action.label,
+                    color = action.color,
+                    enabled = action.enabled,
+                    onClick = action.onClick,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }
@@ -310,6 +325,10 @@ fun RowScope.BulkSelectionSummary(
     onSelectAll: () -> Unit,
     onClearSelection: () -> Unit
 ) {
+    // 전체 선택 버튼이 왼쪽, 안내 문구가 오른쪽
+    TextButton(onClick = if (allSelected) onClearSelection else onSelectAll) {
+        ButtonLabel(if (allSelected) tr(R.string.multi_deselect_all) else tr(R.string.multi_select_all))
+    }
     Text(
         text = if (count > 0) tr(R.string.multi_n_selected, count) else tr(R.string.multi_tap_to_select),
         style = MaterialTheme.typography.labelLarge,
@@ -317,11 +336,9 @@ fun RowScope.BulkSelectionSummary(
         color = if (count > 0) MaterialTheme.colorScheme.primary
         else MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
-        modifier = Modifier.weight(1f)
+        textAlign = androidx.compose.ui.text.style.TextAlign.End,
+        modifier = Modifier.weight(1f).padding(end = 8.dp)
     )
-    TextButton(onClick = if (allSelected) onClearSelection else onSelectAll) {
-        ButtonLabel(if (allSelected) tr(R.string.multi_deselect_all) else tr(R.string.multi_select_all))
-    }
 }
 
 /**
@@ -365,14 +382,15 @@ fun BulkSelectionSlot(bulk: BulkSelection, vertical: Boolean) {
 
 /** 세로 화면에서 목록 바로 위에 두는 보유·미보유·구매예정 버튼 줄. 안내 줄은 [BulkSelectionSlot] 이 맡는다. */
 @Composable
-fun BulkStatusButtons(bulk: BulkSelection) {
+fun BulkStatusButtons(bulk: BulkSelection, sidePadding: androidx.compose.ui.unit.Dp = 8.dp) {
     BulkStatusBar(
         selectedItems = bulk.selectedItems,
         allSelected = bulk.allSelected,
         onSelectAll = bulk.onSelectAll,
         onClearSelection = bulk.onClearSelection,
         onApply = bulk.onApply,
-        showSummary = false
+        showSummary = false,
+        sidePadding = sidePadding
     )
 }
 

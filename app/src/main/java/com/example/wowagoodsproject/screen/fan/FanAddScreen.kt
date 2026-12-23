@@ -91,7 +91,7 @@ fun FanAddScreen(
         val editMissing by viewModel.editMissing.collectAsState()
         LaunchedEffect(editMissing) {
             if (editMissing) {
-                android.widget.Toast.makeText(context, tr(R.string.fan_deleted_cannot_edit), android.widget.Toast.LENGTH_SHORT).show()
+                com.example.wowagoodsproject.component.AppToast.makeText(context, tr(R.string.fan_deleted_cannot_edit), android.widget.Toast.LENGTH_SHORT).show()
                 onNavigateBack()
             }
         }

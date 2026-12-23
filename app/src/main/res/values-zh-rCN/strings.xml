@@ -178,6 +178,7 @@
     <string name="update_label_removed">%1$s周边已从原始数据中删除</string>
     <string name="update_goods_info_changed">周边信息已变更</string>
     <string name="update_label_status_reset">%1$s状态已重置</string>
+    <string name="update_set_opened">套装新增了组成周边，已从已拥有变为未拥有</string>
     <string name="update_empty_file">%1$s为空，跳过同步</string>
     <string name="update_missing_ids">goods.json中有%1$d个周边没有编号，跳过同步</string>
     <string name="update_dup_ids">goods.json中有重复编号，跳过同步：%1$s</string>
@@ -418,6 +419,8 @@
     <string name="import_series_photo_changed">有系列的图片会变化</string>
     <string name="import_now_list">当前：%1$s</string>
     <string name="import_file_list">文件：%1$s</string>
+    <string name="import_before">之前</string>
+    <string name="import_after">之后</string>
     <string name="import_fav_collection_rate">收藏角色收集率</string>
     <string name="import_new_genre_n">新圈子 · %1$d个周边</string>
     <string name="import_goods_change_n">周边%1$d个 → %2$d个</string>
@@ -747,6 +750,14 @@
     <string name="home_fav_share">喜爱角色收集情况</string>
     <string name="home_fav_include_excluded">包含不收集项目</string>
     <string name="home_new_series">新消息</string>
+    <string name="home_layout_hint">长按卡片拖动位置，拖动边框上的圆点可自由调整大小</string>
+    <string name="home_wish_view">首页 - 心愿周边显示</string>
+    <string name="home_wish_empty">还没有心愿周边。点击周边上的爱心即可添加</string>
+    <string name="view_mode_list">列表</string>
+    <string name="view_mode_grid">网格</string>
+    <string name="home_sort_added">按添加</string>
+    <string name="home_sort_date">按日期</string>
+    <string name="home_series_unread">未读</string>
     <string name="home_recent_series">最新系列</string>
     <string name="home_fav_more">显示更多喜爱角色</string>
     <string name="home_fav_less">收起</string>
@@ -764,6 +775,10 @@
     <string name="restore_done">已恢复状态</string>
     <string name="mypage_collection_status">收集情况</string>
     <string name="mypage_series_columns">官方 - 每行数量</string>
+    <string name="grid_columns_setting">周边网格 - 每行数量</string>
+    <string name="grid_columns_guide_title">可以更改每行数量</string>
+    <string name="grid_columns_guide_body">网格每行显示的周边数量可随时在以下菜单中更改</string>
+    <string name="grid_columns_guide_change">更改数量</string>
     <string name="series_columns_title">每行显示的系列</string>
     <string name="series_columns_n">每行%1$d个</string>
     <string name="common_preview">预览</string>

@@ -14,6 +14,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.widget.Toast
+import com.example.wowagoodsproject.component.AppToast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
@@ -178,7 +179,7 @@ internal fun rememberPhotoLaunch(onPicked: (Uri) -> Unit): PhotoLaunch {
         cameraLauncher.launch(uri)
     }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) launchCamera() else Toast.makeText(context, tr(R.string.camera_permission), Toast.LENGTH_SHORT).show()
+        if (granted) launchCamera() else AppToast.makeText(context, tr(R.string.camera_permission), Toast.LENGTH_SHORT).show()
     }
     // URL: 주소를 받아 사진을 내려받고, 카메라·갤러리로 고른 것처럼 넘긴다.
     var showUrl by remember { mutableStateOf(false) }

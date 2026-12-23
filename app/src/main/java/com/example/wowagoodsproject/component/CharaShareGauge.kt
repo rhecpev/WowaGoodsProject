@@ -82,7 +82,9 @@ fun CharaShareGauge(
     /** 끄면 막대만 그린다(홈: 범례 대신 선호 캐릭터 수집률 줄을 아래에 둔다) */
     showLegend: Boolean = true,
     /** 켜면 범례를 가로 3칸 고정의 작은 칸(이름 / 개수 · %)으로, '기타' 칸 이름은 etc */
-    compactLegend: Boolean = false
+    compactLegend: Boolean = false,
+    /** 켜면 작은 범례를 2칸으로 놓고 줄 사이를 고르게 벌려 주어진 높이를 채운다(태블릿 마이페이지) */
+    fillHeight: Boolean = false
 ) {
     if (shares.total == 0) return
     // '기타'는 회색이면 미보유·수집제외(회색)처럼 보여, 상태 색(초록·빨강·파랑·분홍·회색)과 겹치지 않는 갈색 톤을 쓴다.
@@ -93,7 +95,7 @@ fun CharaShareGauge(
             )
     fun percent(count: Int) = (count * 100f / shares.total).let { if (it < 1f && count > 0) "<1" else "${it.toInt()}" }
 
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth().then(if (fillHeight) Modifier.fillMaxHeight() else Modifier)) {
         // 구간 사이 1dp 틈으로 이웃한 비슷한 색도 갈라 보이게 한다.
         Row(verticalAlignment = Alignment.CenterVertically) {
         Row(
@@ -120,7 +122,10 @@ fun CharaShareGauge(
         Spacer(modifier = Modifier.height(8.dp))
         if (compactLegend) {
             // 1 2 3 / 4 5 etc: 칸 너비를 같게 3칸 고정
-            EqualWidthGrid(minCellWidth = 1.dp, maxColumns = 3, horizontalGap = 10.dp, verticalGap = 8.dp) {
+            EqualWidthGrid(
+                minCellWidth = 1.dp, maxColumns = if (fillHeight) 2 else 3, horizontalGap = 10.dp, verticalGap = 8.dp,
+                modifier = if (fillHeight) Modifier.weight(1f) else Modifier
+            ) {
                 segments.forEach { (name, count, color) ->
                     val isOthers = shares.othersCount > 0 && name == shares.othersLabel && shares.top.none { it.name == name }
                     CompactLegendCell(
@@ -165,6 +170,7 @@ fun CharaShareGauge(
 
 /**
  * 자식들을 같은 너비의 칸으로 줄 지어 놓는다. 칸 수 = 폭 / [minCellWidth] (1~[maxColumns]).
+ * 높이가 정해져 있으면 남는 높이를 줄마다 고르게 나눈다.
  * 폭을 모르는 측정(무한 폭)에서는 2칸으로 본다. 기본 측정 정책이라 IntrinsicSize 측정에도 쓸 수 있다.
  */
 @Composable
@@ -173,9 +179,10 @@ private fun EqualWidthGrid(
     maxColumns: Int,
     horizontalGap: Dp,
     verticalGap: Dp,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    Layout(content = content, modifier = Modifier.fillMaxWidth()) { measurables, constraints ->
+    Layout(content = content, modifier = modifier.fillMaxWidth()) { measurables, constraints ->
         val hGap = horizontalGap.roundToPx()
         val vGap = verticalGap.roundToPx()
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else minCellWidth.roundToPx() * 2
@@ -185,13 +192,14 @@ private fun EqualWidthGrid(
         val rows = placeables.chunked(columns)
         val rowHeights = rows.map { row -> row.maxOf { it.height } }
         val height = rowHeights.sum() + vGap * (rows.size - 1).coerceAtLeast(0)
-        layout(width, height) {
-            var y = 0
+        val extra = (constraints.minHeight - height).coerceAtLeast(0) / rows.size.coerceAtLeast(1)
+        layout(width, height.coerceAtLeast(constraints.minHeight)) {
+            var y = extra / 2
             rows.forEachIndexed { r, row ->
                 row.forEachIndexed { c, p ->
                     p.placeRelative(c * (cellWidth + hGap), y + (rowHeights[r] - p.height) / 2)
                 }
-                y += rowHeights[r] + vGap
+                y += rowHeights[r] + vGap + extra
             }
         }
     }

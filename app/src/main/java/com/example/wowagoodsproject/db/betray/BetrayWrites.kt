@@ -47,9 +47,12 @@ suspend fun BetrayDao.modify(
 /** 상태를 [status] 로 바꾼다. [info] 가 있으면 구매 정보도 적는다. */
 suspend fun BetrayDao.setStatus(id: Int, status: GoodsStatus, info: PurchaseInfo? = null) {
     undoableStatusChange(status, 1) {
-        modify(id) { fresh ->
-            val changed = fresh.withStatus(status)
-            if (info != null) changed.withPurchaseInfo(info) else changed
+        App.betrayDatabase.withTransaction {
+            modify(id) { fresh ->
+                val changed = fresh.withStatus(status)
+                if (info != null) changed.withPurchaseInfo(info) else changed
+            }
+            if (status == GoodsStatus.NOT_GOTTEN) clearRemainingOrders(id)
         }
     }
 }
@@ -58,6 +61,15 @@ suspend fun BetrayDao.setStatus(id: Int, status: GoodsStatus, info: PurchaseInfo
 suspend fun BetrayDao.toggleGotten(id: Int) {
     val current = goodsById(id) ?: return
     setStatus(id, if (current.status == GoodsStatus.GOTTEN) GoodsStatus.NOT_GOTTEN else GoodsStatus.GOTTEN)
+}
+
+/**
+ * 미보유로 바꾼 굿즈에 남은 구매예정 줄을 모두 취소한다. 한 줄씩 [modify] 로 지워 되돌리기에도 모두 남는다.
+ */
+private suspend fun BetrayDao.clearRemainingOrders(id: Int) {
+    repeat(purchasesOf(id).size) {
+        modify(id) { it.withStatus(GoodsStatus.NOT_GOTTEN) }
+    }
 }
 
 /** 구매예정 ↔ 미보유 */
@@ -69,13 +81,13 @@ suspend fun BetrayDao.togglePending(id: Int) {
 /** 구매예정으로 바꾸면서(이미 구매예정이면 정보만) 구매 정보를 저장한다. */
 suspend fun BetrayDao.savePending(id: Int, info: PurchaseInfo) = setStatus(id, GoodsStatus.PENDING, info)
 
-suspend fun BetrayDao.setQuantity(id: Int, quantity: Int) {
-    modify(id) { it.copy(goodsQuantity = quantity.coerceIn(1, 99)) }
+suspend fun BetrayDao.setQuantity(id: Int, quantity: Int, purchaseId: Int? = null) {
+    modify(id, purchaseId = purchaseId) { it.copy(goodsQuantity = quantity.coerceIn(1, 99)) }
 }
 
 /** 배송 시작일을 적는다(빈 문자열이면 취소). */
-suspend fun BetrayDao.setShipping(id: Int, date: String) {
-    modify(id) { if (it.isPendingPurchase) it.copy(goodsShippingDate = date) else it }
+suspend fun BetrayDao.setShipping(id: Int, date: String, purchaseId: Int? = null) {
+    modify(id, purchaseId = purchaseId) { if (it.isPendingPurchase) it.copy(goodsShippingDate = date) else it }
 }
 
 /** 여러 굿즈의 상태를 한 번에 바꾼다(다중 선택 일괄 변경). */
@@ -86,6 +98,7 @@ suspend fun BetrayDao.applyStatus(ids: List<Int>, status: GoodsStatus, edit: Pur
                 val changed = fresh.withStatus(status)
                 if (edit != null) changed.withPurchaseInfo(edit.applyTo(fresh.purchaseInfo)) else changed
             }
+            if (status == GoodsStatus.NOT_GOTTEN) clearRemainingOrders(id)
         }
     }
 }
@@ -279,15 +292,15 @@ suspend fun BetrayDao.deleteSeriesWithImages(genreId: Int, name: String) {
 
 // ----- 추가 구매(3.6): 규칙은 공식 굿즈(GoodsWrites.kt)와 같다 -----
 
-suspend fun BetrayDao.saveExtraPurchase(id: Int, info: PurchaseInfo) {
-    modify(id) {
+suspend fun BetrayDao.saveExtraPurchase(id: Int, info: PurchaseInfo, purchaseId: Int? = null) {
+    modify(id, purchaseId = purchaseId) {
         if (it.status != GoodsStatus.GOTTEN) it
         else it.withPurchaseInfo(info).copy(goodsExtraQuantity = it.goodsExtraQuantity.coerceAtLeast(1))
     }
 }
 
-suspend fun BetrayDao.setExtraQuantity(id: Int, quantity: Int) {
-    modify(id) { if (it.goodsExtraQuantity > 0) it.copy(goodsExtraQuantity = quantity.coerceIn(1, com.example.wowagoodsproject.component.MAX_GOODS_QUANTITY)) else it }
+suspend fun BetrayDao.setExtraQuantity(id: Int, quantity: Int, purchaseId: Int? = null) {
+    modify(id, purchaseId = purchaseId) { if (it.goodsExtraQuantity > 0) it.copy(goodsExtraQuantity = quantity.coerceIn(1, com.example.wowagoodsproject.component.MAX_GOODS_QUANTITY)) else it }
 }
 
 suspend fun BetrayDao.finishOrder(order: BetrayGoodsEntity, status: GoodsStatus) {
@@ -324,8 +337,8 @@ suspend fun BetrayDao.receiveExtra(id: Int) {
     finishOrder(goods, GoodsStatus.GOTTEN)
 }
 
-suspend fun BetrayDao.cancelExtra(id: Int) {
-    modify(id) { if (it.goodsExtraQuantity <= 0) it else it.copy(goodsExtraQuantity = 0, goodsShippingDate = "") }
+suspend fun BetrayDao.cancelExtra(id: Int, purchaseId: Int? = null) {
+    modify(id, purchaseId = purchaseId) { if (it.goodsExtraQuantity <= 0) it else it.copy(goodsExtraQuantity = 0, goodsShippingDate = "") }
 }
 
 /**

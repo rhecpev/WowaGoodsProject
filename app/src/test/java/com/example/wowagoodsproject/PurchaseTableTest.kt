@@ -320,7 +320,7 @@ class PurchaseTableTest {
             "INSERT INTO tb_changed_goods ($cols) VALUES (3,1,'s','a','부채','','','','PENDING','','','','','','','',1,'샵','','','',1,0,0,1)",
             "INSERT INTO tb_changed_goods ($cols) VALUES (4,1,'s','a','컵','','','','GOTTEN','','','','','','','',1,'','','','',0,0,0,0)")
         val db = androidx.room.Room.databaseBuilder(context, cls, "c4")
-            .addMigrations(com.example.wowagoodsproject.db.changed.ChangedGoodsDatabase.MIGRATION_4_5).build()
+            .addMigrations(com.example.wowagoodsproject.db.changed.ChangedGoodsDatabase.MIGRATION_4_5, com.example.wowagoodsproject.db.changed.ChangedGoodsDatabase.MIGRATION_5_6).build()
         val dao = db.changedGoodsDao()
         val rows = dao.allPurchases().map { listOf(it.changedId, it.purchaseStore, it.quantity, it.isReceived, it.shippingDate) }
         // 1: 구매예정 → 구매예정, 2: 구매 정보 있는 보유 → 받은 구매, 3: 이미 되돌림 → 없음, 4: 정보 없는 보유 → 없음

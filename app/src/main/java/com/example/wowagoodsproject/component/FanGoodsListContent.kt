@@ -70,7 +70,7 @@ private fun FanGoodsListBody(
         if (grid) {
             // 시리즈가 바뀌면 새 줄에서 시작해 줄 사이에 구분선을 넣는다.
             val rows = remember(goods, gridColumns) { chunkBySeries(goods, gridColumns) }
-            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
+            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding.withBottomOverlap()) {
                 itemsIndexed(rows) { rowIndex, rowItems ->
                     if (isSeriesStartRow(rows, rowIndex)) SeriesBoundaryDivider()
                     Row(modifier = Modifier.fillMaxWidth()) {
@@ -91,7 +91,7 @@ private fun FanGoodsListBody(
                                     priceTr = item.priceTr,
                                     quantity = item.quantity,
                                     selected = selectedIds?.let { item.fanGoodsId in it },
-                                    wish = item.isWish,
+                                    wish = item.isWish, itemKey = item.fanGoodsId,
                                         onToggleWish = onToggleWish?.let { w -> { w(item) } },
                                     onClick = { onGoodsClick(item) }
                                 )
@@ -104,7 +104,7 @@ private fun FanGoodsListBody(
                 }
             }
         } else {
-            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
+            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding.withBottomOverlap()) {
                 itemsIndexed(goods) { index, item ->
                     GoodsListItem(
                         official = false,
@@ -121,7 +121,7 @@ private fun FanGoodsListBody(
                         priceTr = item.priceTr,
                         quantity = item.quantity,
                         selected = selectedIds?.let { item.fanGoodsId in it },
-                        wish = item.isWish,
+                        wish = item.isWish, itemKey = item.fanGoodsId,
                                         onToggleWish = onToggleWish?.let { w -> { w(item) } },
                         onClick = { onGoodsClick(item) }
                     )

@@ -47,6 +47,7 @@ fun SubTabLayout(
                     .width(VERTICAL_TAB_WIDTH)
                     .fillMaxHeight()
                     .verticalScroll(rememberScrollState())
+                    .bottomOverlapPadding()
             ) {
                 SubTabStrip(tabs, selectedIndex, onSelect, vertical = true, tabTextStyle = tabTextStyle, alerts = alerts)
             }
@@ -187,6 +188,7 @@ fun SidePanelLayout(
                     .width(panelWidth)
                     .fillMaxHeight()
                     .verticalScroll(rememberScrollState())
+                    .bottomOverlapPadding()
             ) { panel() }
             VerticalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
             if (tabs != null) {
@@ -195,6 +197,7 @@ fun SidePanelLayout(
                         .width(tabsWidth)
                         .fillMaxHeight()
                         .verticalScroll(rememberScrollState())
+                    .bottomOverlapPadding()
                 ) { tabs() }
                 VerticalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
             }
@@ -210,6 +213,9 @@ fun SidePanelLayout(
 }
 
 private val SIDE_PANEL_WIDTH = 124.dp
+
+/** 태블릿 검색의 왼쪽 칸(캐릭터·카테고리·상태·위시) 폭 */
+val SEARCH_PANEL_WIDTH = 180.dp
 
 private val VERTICAL_TAB_WIDTH = 88.dp
 

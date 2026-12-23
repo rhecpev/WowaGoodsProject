@@ -146,13 +146,14 @@ private fun <T : GoodsItem> GoodsListContentBody(
         empty()
         return
     }
+    GridColumnsGuideTrigger(isGridMode)
     @Suppress("NAME_SHADOWING")
     val goods = if (groupBySeries) remember(goods, dateOf, androidx.compose.ui.platform.LocalConfiguration.current.locales, WuwaSeriesDates.official, WuwaSeriesDates.fan) {
         // 발매일(배신은 시리즈 정보가 늦게 온다)이나 앱 언어(시리즈명 정렬)가 바뀌면 다시 묶는다
         groupBySeries(goods, dateOf)
     } else goods
 
-    // 한 줄 개수 슬라이더를 끄는 동안은 목록을 그대로 두고, 한 값에 [GRID_COLUMNS_SETTLE_MS] 동안 머물면 그 개수로 한 번만 전환한다.
+    // 한 줄 개수가 잇따라 바뀌는 동안은 목록을 그대로 두고, 한 값에 [GRID_COLUMNS_SETTLE_MS] 동안 머물면 그 개수로 한 번만 전환한다.
     // (빠르게 여러 칸을 넘기면 전환 애니메이션이 겹쳐 버벅인다)
     val requestedColumns = gridColumns
     val settledColumns = remember { mutableIntStateOf(requestedColumns) }
@@ -253,7 +254,7 @@ private fun <T : GoodsItem> GoodsListContentBody(
             if (grid) {
               Box(modifier = Modifier.fillMaxSize()) {
                 val gridState = stateOf(shown)
-                LazyColumn(modifier = Modifier.fillMaxSize(), state = gridState, contentPadding = contentPadding) {
+                LazyColumn(modifier = Modifier.fillMaxSize(), state = gridState, contentPadding = contentPadding.withBottomOverlap()) {
                     itemsIndexed(shownRows) { rowIndex, rowItems ->
                         if (isSeriesStartRow(shownRows, rowIndex)) SeriesBoundaryDivider()
                         if (groupBySeries && (rowIndex == 0 || isSeriesStartRow(shownRows, rowIndex))) {
@@ -286,7 +287,7 @@ private fun <T : GoodsItem> GoodsListContentBody(
                                         showSeries = !groupBySeries,
                                         official = official(item),
                                         footer = gridFooter?.let { f -> { f(item) } },
-                                        wish = item.isWish,
+                                        wish = item.isWish, itemKey = idOf(item),
                                         onToggleWish = onToggleWish?.let { w -> { w(item) } },
                                         onClick = { onGoodsClick(item) }
                                     )
@@ -304,7 +305,7 @@ private fun <T : GoodsItem> GoodsListContentBody(
             } else {
               Box(modifier = Modifier.fillMaxSize()) {
                 val listOnlyState = stateOf(shown)
-                LazyColumn(modifier = Modifier.fillMaxSize(), state = listOnlyState, contentPadding = contentPadding) {
+                LazyColumn(modifier = Modifier.fillMaxSize(), state = listOnlyState, contentPadding = contentPadding.withBottomOverlap()) {
                     itemsIndexed(goods) { index, item ->
                         if (groupBySeries && (index == 0 || isSeriesStart(goods, index))) {
                             SeriesGroupHeader(item.series, dateOf(item), official(item), fan = isFanKind(item))
@@ -329,7 +330,7 @@ private fun <T : GoodsItem> GoodsListContentBody(
                                 showSeries = !groupBySeries,
                                 official = official(item),
                                 trailing = listTrailing?.let { t -> { t(item) } },
-                                wish = item.isWish,
+                                wish = item.isWish, itemKey = idOf(item),
                                         onToggleWish = onToggleWish?.let { w -> { w(item) } },
                                 onClick = { onGoodsClick(item) }
                             )

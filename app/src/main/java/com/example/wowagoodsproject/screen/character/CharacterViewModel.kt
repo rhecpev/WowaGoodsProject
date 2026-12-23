@@ -5,11 +5,7 @@ import com.example.wowagoodsproject.component.hasChara
 import com.example.wowagoodsproject.component.charaCollection
 import androidx.room.withTransaction
 
-import com.example.wowagoodsproject.db.fan.setQuantity
 import com.example.wowagoodsproject.db.fan.applyStatus
-import com.example.wowagoodsproject.db.fan.savePending
-import com.example.wowagoodsproject.db.fan.togglePending
-import com.example.wowagoodsproject.db.fan.toggleGotten
 import com.example.wowagoodsproject.db.official.setQuantity
 import com.example.wowagoodsproject.db.official.applyStatus
 import com.example.wowagoodsproject.db.official.savePending
@@ -166,10 +162,6 @@ class CharacterViewModel : ViewModel() {
         viewModelScope.launch { App.database.goodsDao().savePending(goods.goodsUid, info) }
     }
 
-    fun saveFanPendingInfo(goods: FanGoodsEntity, info: PurchaseInfo) {
-        viewModelScope.launch { App.fanDatabase.fanGoodsDao().savePending(goods.fanGoodsId, info) }
-    }
-
     /** 다중 선택한 굿즈를 한 번에 같은 상태로 바꾼다. [edit] 는 구매예정일 때 입력한 구매 정보. */
     fun applyOfficialStatus(targets: List<GoodsEntity>, status: GoodsStatus, edit: PurchaseInfoEdit? = null) {
         viewModelScope.launch { App.database.goodsDao().applyStatus(targets.map { it.goodsUid }, status, edit) }
@@ -181,18 +173,6 @@ class CharacterViewModel : ViewModel() {
 
     fun setOfficialQuantity(goods: GoodsEntity, quantity: Int) {
         viewModelScope.launch { App.database.goodsDao().setQuantity(goods.goodsUid, quantity) }
-    }
-
-    fun setFanQuantity(goods: FanGoodsEntity, quantity: Int) {
-        viewModelScope.launch { App.fanDatabase.fanGoodsDao().setQuantity(goods.fanGoodsId, quantity) }
-    }
-
-    fun toggleFanGotten(goods: FanGoodsEntity) {
-        viewModelScope.launch { App.fanDatabase.fanGoodsDao().toggleGotten(goods.fanGoodsId) }
-    }
-
-    fun setFanPending(goods: FanGoodsEntity) {
-        viewModelScope.launch { App.fanDatabase.fanGoodsDao().togglePending(goods.fanGoodsId) }
     }
 
     /** 세트 구성품 + 세트 자신을 한 번에 같은 상태로 바꾼다. [info] 가 있으면 구성품에 구매 정보도 적는다. */

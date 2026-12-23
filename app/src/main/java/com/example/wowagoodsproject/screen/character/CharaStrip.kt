@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.character
 
+import com.example.wowagoodsproject.component.withBottomOverlap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -85,7 +86,7 @@ internal fun CharaStrip(
     }
     // 끝 흐리기보다 바깥에 그려 선은 흐려지지 않게 한다
     val outline = Modifier.tabOutline(state, selectedName, lineColor, vertical, lineOverflow)
-    if (vertical) LazyColumn(modifier = modifier.width(CHARA_STRIP_WIDTH).then(outline), state = state, contentPadding = PaddingValues(vertical = TAB_FLARE), content = content)
+    if (vertical) LazyColumn(modifier = modifier.width(CHARA_STRIP_WIDTH).then(outline), state = state, contentPadding = PaddingValues(vertical = TAB_FLARE).withBottomOverlap(), content = content)
     else LazyRow(modifier = modifier.fillMaxWidth().then(outline).horizontalEdgeFade(state), state = state, contentPadding = PaddingValues(horizontal = TAB_FLARE), content = content)
 }
 

@@ -4,6 +4,7 @@ import com.example.wowagoodsproject.i18n.tr
 
 import android.content.Context
 import android.widget.Toast
+import com.example.wowagoodsproject.component.AppToast
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.CancellationException
@@ -41,6 +42,6 @@ class UpdateWorker(
     }
 
     private suspend fun showToast(msg: String) = withContext(Dispatchers.Main) {
-        Toast.makeText(applicationContext, msg, Toast.LENGTH_SHORT).show()
+        AppToast.makeText(applicationContext, msg, Toast.LENGTH_SHORT).show()
     }
 }

@@ -133,9 +133,8 @@ internal fun isWideLayout(): Boolean {
     return c.screenWidthDp > c.screenHeightDp
 }
 
-/** 가로 화면에서 창 제목·닫기를 왼쪽 단계 칸이 그리도록 넘겨 준다(세로는 null: 창이 맨 위에 그린다) */
-private class WizardChrome(val title: String, val onDismiss: () -> Unit)
-private val LocalWizardChrome = staticCompositionLocalOf<WizardChrome?> { null }
+/** 가로 화면에서 창 제목을 왼쪽 단계 칸이 그리도록 넘겨 준다(세로는 null: 창이 맨 위에 그린다) */
+private val LocalWizardTitle = staticCompositionLocalOf<String?> { null }
 
 /** 단계식 확인을 띄우는 전체 화면 창 */
 @Composable
@@ -157,7 +156,7 @@ internal fun WizardScreen(
                     .fillMaxSize()
                     .systemBarsPadding()
                     .imePadding()
-                    .padding(start = 20.dp, end = 20.dp, bottom = 16.dp, top = if (wide) 12.dp else 0.dp)
+                    .padding(start = 20.dp, end = if (wide) 60.dp else 20.dp, bottom = 16.dp, top = if (wide) 12.dp else 0.dp)
             ) {
                 if (!wide) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
@@ -166,29 +165,30 @@ internal fun WizardScreen(
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                 }
-                // 가로 화면: 제목·닫기는 단계 틀의 왼쪽 칸이 그린다(내용이 높이를 다 쓰게).
-                CompositionLocalProvider(LocalWizardChrome provides if (wide) WizardChrome(title, onDismiss) else null) {
+                // 가로 화면: 제목은 단계 틀의 왼쪽 칸이 그린다(내용이 높이를 다 쓰게).
+                CompositionLocalProvider(LocalWizardTitle provides if (wide) title else null) {
                     content()
                 }
+            }
+            // 가로 화면의 닫기는 화면 오른쪽 위. 내용은 위에서 오른쪽 여백을 넓혀 비켜 둔다
+            if (wide) Box(modifier = Modifier.fillMaxSize().systemBarsPadding().padding(top = 4.dp, end = 8.dp), contentAlignment = Alignment.TopEnd) {
+                IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, tint = MaterialTheme.colorScheme.primary, contentDescription = tr(R.string.common_close)) }
             }
         }
     }
 }
 
-/** 가로 화면에서 단계 틀 없이 내용만 보일 때(세는 중 등) 제목과 닫기. 세로에서는 아무것도 그리지 않는다. */
+/** 가로 화면에서 단계 틀 없이 내용만 보일 때(세는 중 등) 제목. 세로에서는 아무것도 그리지 않는다. */
 @Composable
 internal fun WizardWideHeader() {
-    val chrome = LocalWizardChrome.current ?: return
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(chrome.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        IconButton(onClick = chrome.onDismiss) { Icon(Icons.Default.Close, tint = MaterialTheme.colorScheme.primary, contentDescription = tr(R.string.common_close)) }
-    }
+    val title = LocalWizardTitle.current ?: return
+    Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
 }
 
 /**
  * 단계 틀
  * - 세로: 위에 '단계 이름 · n/전체'와 진행 막대, 가운데 [content], 아래 [이전] [다음/마지막 단추].
- * - 가로: 왼쪽 칸에 창 제목·닫기, 세로 단계 목록(지난 단계는 체크, 지금 단계는 강조, 지난 단계를 누르면 돌아감),
+ * - 가로: 왼쪽 칸에 창 제목, 세로 단계 목록(지난 단계는 체크, 지금 단계는 강조, 지난 단계를 누르면 돌아감),
  *   맨 아래 [이전] [다음]. 오른쪽은 [content] 가 높이를 전부 쓴다.
  * @param nextEnabled 이 단계에서 다음(또는 마지막 단추)을 누를 수 있는지
  */
@@ -206,15 +206,12 @@ internal fun ColumnScope.WizardFrame(
     // 뒤로 가기는 이전 단계로. 첫 단계에서만 창을 닫는다.
     BackHandler(enabled = step > 0) { onStep(step - 1) }
     val last = step == steps.lastIndex
-    val chrome = LocalWizardChrome.current
-    if (chrome != null) {
+    val wideTitle = LocalWizardTitle.current
+    if (wideTitle != null) {
         val railWidth = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 1000) 260.dp else 210.dp
         Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
             Column(modifier = Modifier.width(railWidth).fillMaxHeight()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(chrome.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, modifier = Modifier.weight(1f))
-                    IconButton(onClick = chrome.onDismiss) { Icon(Icons.Default.Close, tint = MaterialTheme.colorScheme.primary, contentDescription = tr(R.string.common_close)) }
-                }
+                Text(wideTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, modifier = Modifier.padding(vertical = 8.dp))
                 Spacer(modifier = Modifier.height(8.dp))
                 Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                     steps.forEachIndexed { i, name -> WizardRailStep(i, name, current = i == step, done = i < step, onClick = if (i < step) ({ onStep(i) }) else null) }

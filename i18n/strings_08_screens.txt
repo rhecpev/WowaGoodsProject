@@ -56,6 +56,14 @@ home_see_all | 전체 보기 | See all | すべて見る | 查看全部
 home_fav_share | 선호 캐릭터 수집 현황 | Favorite characters' collection | お気に入りキャラの収集状況 | 喜爱角色收集情况
 home_fav_include_excluded | 수집제외 항목 포함 | Include excluded items | 収集除外も含める | 包含不收集项目
 home_new_series | 새소식 | What's new | 新着 | 新消息
+home_layout_hint | 카드를 길게 눌러 끌어 옮기고, 테두리의 점을 끌어 크기를 자유롭게 바꾸세요 | Hold a card and drag to move it. Drag a dot on its border to resize it freely | カードを長押しして移動し、枠の点をドラッグして自由にサイズを変えられます | 长按卡片拖动位置，拖动边框上的圆点可自由调整大小
+home_wish_view | 홈 - 위시 굿즈 보기 | Home - Wishlist view | ホーム - ウィッシュグッズ表示 | 首页 - 心愿周边显示
+home_wish_empty | 아직 위시 굿즈가 없어요. 굿즈의 하트를 눌러 추가해 보세요 | No wishlist goods yet. Tap the heart on goods to add them | ウィッシュグッズはまだありません。グッズのハートを押して追加できます | 还没有心愿周边。点击周边上的爱心即可添加
+view_mode_list | 리스트 | List | リスト | 列表
+view_mode_grid | 그리드 | Grid | グリッド | 网格
+home_sort_added | 추가순 | Added | 追加順 | 按添加
+home_sort_date | 날짜순 | Release | 発売日順 | 按日期
+home_series_unread | 안 읽음 | Unread | 未読 | 未读
 home_recent_series | 최신 시리즈 | Latest series | 最新シリーズ | 最新系列
 home_fav_more | 선호 캐릭터 더 보기 | Show more favorites | お気に入りキャラをもっと見る | 显示更多喜爱角色
 home_fav_less | 접기 | Show less | 閉じる | 收起
@@ -73,6 +81,10 @@ restore_no_target | 대상 굿즈를 찾을 수 없습니다 | Goods not found |
 restore_done | 상태를 되돌렸습니다 | Status restored | 状態を戻しました | 已恢复状态
 mypage_collection_status | 수집 현황 | Collection status | 収集状況 | 收集情况
 mypage_series_columns | 공식 - 한 줄 개수 | Official - per row | 公式 - 1行の個数 | 官方 - 每行数量
+grid_columns_setting | 굿즈 그리드 - 한 줄 개수 | Goods grid - per row | グッズグリッド - 1行の個数 | 周边网格 - 每行数量
+grid_columns_guide_title | 한 줄 개수를 바꿀 수 있어요 | Choose how many per row | 1行の個数を変更できます | 可以更改每行数量
+grid_columns_guide_body | 그리드 한 줄에 보이는 굿즈 개수는 아래 메뉴에서 언제든 바꿀 수 있어요 | You can change how many goods the grid shows per row anytime here: | グリッド1行に表示するグッズの個数は、下のメニューからいつでも変更できます | 网格每行显示的周边数量可随时在以下菜单中更改
+grid_columns_guide_change | 개수 바꾸기 | Change | 個数を変更 | 更改数量
 series_columns_title | 한 줄에 보이는 시리즈 | Series shown per row | 1行に表示するシリーズ | 每行显示的系列
 series_columns_n | 한 줄에 %1$d개 | %1$d per row | 1行に%1$d個 | 每行%1$d个
 common_preview | 미리보기 | Preview | プレビュー | 预览
@@ -84,3 +96,5 @@ fav_chara_hint | 손잡이를 좌우로 끌면 선호가 바뀌고, 위아래로
 fav_chara_empty | 선호 캐릭터가 없습니다 | No favorite characters | お気に入りキャラがいません | 没有收藏角色
 fav_chara_drag | %1$s 옮기기 | Move %1$s | %1$sを移動 | 移动%1$s
 chara_touch_hint | 캐릭터를 터치하세요 | Tap a character | キャラをタップしてください | 请点击角色
+import_before | 이전 | Before | 変更前 | 之前
+import_after | 이후 | After | 変更後 | 之后

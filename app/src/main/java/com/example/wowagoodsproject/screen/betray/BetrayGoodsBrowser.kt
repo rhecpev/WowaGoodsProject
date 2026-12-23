@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.component.withBottomOverlap
 import com.example.wowagoodsproject.component.displayStatus
 import com.example.wowagoodsproject.component.seriesGroupedItems
 import com.example.wowagoodsproject.component.isPendingPurchase
@@ -8,6 +9,7 @@ import com.example.wowagoodsproject.R
 
 import com.example.wowagoodsproject.component.GridListSwitch
 import android.widget.Toast
+import com.example.wowagoodsproject.component.AppToast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -29,7 +31,6 @@ import com.example.wowagoodsproject.component.ActiveFilterChips
 import com.example.wowagoodsproject.component.BulkSelection
 import com.example.wowagoodsproject.component.BulkSelectionSlot
 import com.example.wowagoodsproject.component.BulkStatusArea
-import com.example.wowagoodsproject.component.swipeToChangeTab
 import com.example.wowagoodsproject.component.BulkStatusButtons
 import com.example.wowagoodsproject.component.EmptyState
 import com.example.wowagoodsproject.component.FilterBar
@@ -39,7 +40,6 @@ import com.example.wowagoodsproject.component.GoodsFilterDialog
 import com.example.wowagoodsproject.component.GoodsGridItem
 import com.example.wowagoodsproject.component.GoodsListItem
 import com.example.wowagoodsproject.component.GoodsStatus
-import com.example.wowagoodsproject.component.GridColumnsBar
 import com.example.wowagoodsproject.component.ListModeViewModel
 import com.example.wowagoodsproject.component.SeriesBoundaryDivider
 import com.example.wowagoodsproject.component.SidePanelLayout
@@ -48,7 +48,6 @@ import com.example.wowagoodsproject.component.chunkBySeries
 import com.example.wowagoodsproject.component.hasChara
 import com.example.wowagoodsproject.component.isSeriesStart
 import com.example.wowagoodsproject.component.isSeriesStartRow
-import com.example.wowagoodsproject.component.purchaseInfo
 import com.example.wowagoodsproject.component.filterPendingInfo
 import com.example.wowagoodsproject.component.rememberGoodsSelection
 import com.example.wowagoodsproject.component.rememberGridColumns
@@ -65,7 +64,7 @@ import java.util.Locale
  * 굿즈를 누르면 같은 상세 팝업이 뜬다.
  *
  * @param goods 이 화면이 보여 줄 굿즈(시리즈·캐릭터 등으로 이미 거른 것)
- * @param tabs 공식/2차창작 같은 세부 탭. 있으면 필터 줄 위에 둔다.
+ * @param kindChoice 공식·비공식 고르기. 있으면 필터 창에 둔다.
  */
 @Composable
 fun BetrayGoodsBrowser(
@@ -77,9 +76,7 @@ fun BetrayGoodsBrowser(
     emptyTitle: String,
     onBack: (() -> Unit)? = null,
     subtitle: String? = null,
-    tabs: (@Composable () -> Unit)? = null,
-    /** [tabs] 를 좌우로 밀어 바꾸기(명조와 같다): (지금 탭, 탭 수, 바꾸기). 다중 선택 중에는 막는다 */
-    tabSwipe: Triple<Int, Int, (Int) -> Unit>? = null,
+    kindChoice: com.example.wowagoodsproject.component.KindChoice? = null,
     /** 시리즈 칸을 고를 수 있게 할지(이미 한 시리즈만 보는 화면은 false) */
     showSeriesFilter: Boolean = true,
     /** 목록 위에 둘 머리말(시리즈 사진·이름 등) */
@@ -105,6 +102,10 @@ fun BetrayGoodsBrowser(
     val isGridMode by listModeViewModel.isGridMode.collectAsState()
     val gridColumns = rememberGridColumns(listModeViewModel, widthSizeClass)
     val isLandscape = widthSizeClass != WindowWidthSizeClass.Compact
+    // 태블릿은 검색 탭처럼 필터를 목록 왼쪽 칸에 쌓는다
+    val tabletPanel = com.example.wowagoodsproject.navigation.useFloatingNav()
+    // 낮은 휴대폰 가로 화면만 세부 탭·필터를 왼쪽 세로 줄로 세운다
+    val sideTabs = isLandscape && !tabletPanel
 
     var filterType by remember { mutableStateOf(FilterType.ALL) }
     var wishOnly by remember { mutableStateOf(false) }
@@ -114,6 +115,13 @@ fun BetrayGoodsBrowser(
     var seriesFilter by remember { mutableStateOf<String?>(null) }
     var showFilter by remember { mutableStateOf(false) }
     var selectedId by remember { mutableStateOf<Int?>(null) }
+    // 구매예정 목록에서 연 구매 줄(한 굿즈에 구매예정이 여럿일 수 있다). 0 이면 굿즈로 연 것
+    var selectedOrder by remember { mutableIntStateOf(0) }
+    val openOrder: (BetrayGoodsEntity) -> Unit = {
+        val same = selectedId == it.goodsId && selectedOrder == it.goodsPurchaseId
+        selectedId = if (same) null else it.goodsId
+        selectedOrder = it.goodsPurchaseId
+    }
     val selection = rememberGoodsSelection()
     BackHandler(enabled = selection.mode) { selection.exit() }
     // 구매예정 달력은 목록 위에 한 겹 더 여는 화면(명조 마이페이지와 같다). 뒤로 가기는 달력만 닫고 목록으로.
@@ -156,70 +164,40 @@ fun BetrayGoodsBrowser(
         val req = openRequest ?: return@LaunchedEffect
         if (goods.any { it.goodsId == req.goodsId }) {
             selectedId = req.goodsId
+            selectedOrder = 0
             BetrayOpenRequest.goods.value = null
         }
     }
 
     // 상세 팝업은 상태를 바꾼 뒤에도 최신 값을 보이도록 id 로 다시 찾는다.
-    allGoods.find { it.goodsId == selectedId }?.let { g ->
+    val selectedGoods = pendingOrders.find { selectedOrder != 0 && it.goodsPurchaseId == selectedOrder && it.goodsId == selectedId }
+        ?: allGoods.find { it.goodsId == selectedId }
+    selectedGoods?.let { g ->
         GoodsDetailDialog(
-            official = false,
-            itemKey = com.example.wowagoodsproject.component.goodsIdentity(g),
-            imgPath = g.imgPath,
-            series = g.series,
-            chara = g.chara,
-            category = g.category,
-            price = g.price,
-            isGotten = g.isGotten,
-            goodsStatus = g.status,
-            isWish = g.isWish,
-            onToggleWish = { com.example.wowagoodsproject.db.toggleGoodsWish(g) },
-            isExcluded = g.isExcluded,
-            onToggleExcluded = { com.example.wowagoodsproject.db.toggleGoodsExcluded(g) },
-            extraPurchase = com.example.wowagoodsproject.db.extraPurchaseOf(g),
-            onSetStatus = { s -> com.example.wowagoodsproject.db.setGoodsStatus(g, s) },
-            isPending = g.status == GoodsStatus.PENDING,
-            memo = g.memo,
-            categoryTr = g.categoryTr,
-            memoTr = g.memoTr,
-            priceTr = g.priceTr,
+            goods = g,
             onDismiss = { selectedId = null },
-            onToggleGotten = { viewModel.toggleGotten(g) },
-            onSetPending = { viewModel.togglePending(g) },
-            onEdit = { BetrayEditRequest.goods.value = g },
-            onDelete = { viewModel.delete(g); selectedId = null },
-            onSeriesClick = { selectedId = null; onSeriesClick(g) },
-            purchaseInfo = g.purchaseInfo,
-            onSavePendingInfo = { info -> viewModel.savePending(g, info) },
-            shippingDate = g.shippingDate,
-            onToggleShipping = {
-                val today = SimpleDateFormat("yyyy-MM-dd", Locale.KOREA).format(Date())
-                viewModel.setShipping(g, if (g.shippingDate.isEmpty()) today else "")
-            },
-            quantity = g.quantity,
-            onQuantityChange = { q -> viewModel.setQuantity(g, q) }
+            onSeriesClick = { selectedId = null; onSeriesClick(g) }
         )
     }
 
-    if (showFilter) {
-        val charas = remember(goods, favorites) { betrayCharas(goods, favorites) }
-        GoodsFilterDialog(
-            widthSizeClass = widthSizeClass,
-            charaList = charas.mapIndexed { i, c -> c.asCharaEntity(i + 1) },
-            categoryList = goods.map { it.goodsCategory }.filter { it.isNotBlank() }.distinct().sorted(),
-            selectedCharaFilter = charaFilter,
-            selectedCategoryFilter = categoryFilter,
-            onCharaSelect = { charaFilter = it },
-            onCategorySelect = { categoryFilter = it },
-            onClearFilter = { charaFilter = null; categoryFilter = null; seriesFilter = null },
-            onDismiss = { showFilter = false },
-            seriesList = if (showSeriesFilter) goods.map { seriesKey(it) }.distinct().sorted() else emptyList(),
-            selectedSeriesFilter = seriesFilter,
-            onSeriesSelect = if (showSeriesFilter) ({ seriesFilter = it }) else null,
-            scopeGoods = goods,
-            useSeriesDb = false
-        )
-    }
+    // 휴대폰은 필터 창, 태블릿은 목록 왼쪽 칸이 같은 필터를 쓴다
+    val charas = remember(goods, favorites) { betrayCharas(goods, favorites) }
+    val filterSpec = com.example.wowagoodsproject.component.GoodsFilterSpec(
+        charaList = charas.mapIndexed { i, c -> c.asCharaEntity(i + 1) },
+        categoryList = goods.map { it.goodsCategory }.filter { it.isNotBlank() }.distinct().sorted(),
+        selectedChara = charaFilter,
+        selectedCategory = categoryFilter,
+        onChara = { charaFilter = it },
+        onCategory = { categoryFilter = it },
+        onClear = { charaFilter = null; categoryFilter = null; seriesFilter = null },
+        seriesList = if (showSeriesFilter) goods.map { seriesKey(it) }.distinct().sorted() else emptyList(),
+        selectedSeries = seriesFilter,
+        onSeries = if (showSeriesFilter) ({ seriesFilter = it }) else null,
+        scopeGoods = { goods },
+        useSeriesDb = false,
+        kindChoice = kindChoice?.lockedIf(selection.mode)
+    )
+    if (showFilter) GoodsFilterDialog(filterSpec, widthSizeClass, onDismiss = { showFilter = false })
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopBar(
@@ -227,11 +205,11 @@ fun BetrayGoodsBrowser(
             subtitle = subtitle,
             onBack = if (calendarMode) ({ calendarMode = false }) else onBack,
             actions = {
-                TopBarAction(
+                if (!tabletPanel || calendarMode) TopBarAction(
                     icon = Icons.Default.FilterList,
                     contentDescription = tr(R.string.common_filter),
                     onClick = { showFilter = true },
-                    active = charaFilter != null || categoryFilter != null || seriesFilter != null
+                    active = charaFilter != null || categoryFilter != null || seriesFilter != null || kindChoice?.isFan == true
                 )
                 if (pendingMode) {
                     TopBarAction(
@@ -255,13 +233,14 @@ fun BetrayGoodsBrowser(
             }
         )
         header?.invoke()
-        ActiveFilterChips(
+        if (!tabletPanel || calendarMode) ActiveFilterChips(
             filters = listOfNotNull(
+                filterSpec.kindChoice?.activeFilter(),
                 charaFilter?.let { ActiveFilter(it) { charaFilter = null } },
                 seriesFilter?.let { ActiveFilter(it) { seriesFilter = null } },
                 categoryFilter?.let { ActiveFilter(it) { categoryFilter = null } }
             ),
-            onClearAll = { charaFilter = null; categoryFilter = null; seriesFilter = null }
+            onClearAll = { filterSpec.kindChoice?.reset(); charaFilter = null; categoryFilter = null; seriesFilter = null }
         )
 
         val picked = selection.visible(shown) { if (pendingMode) it.goodsPurchaseId else it.goodsId }
@@ -272,7 +251,7 @@ fun BetrayGoodsBrowser(
             onClearSelection = { selection.clear() },
             onApply = { status, edit ->
                 viewModel.applyStatus(picked, status, edit)
-                selection.clear()
+                selection.exit()
             }
         )
         val today = { SimpleDateFormat("yyyy-MM-dd", Locale.KOREA).format(Date()) }
@@ -285,40 +264,46 @@ fun BetrayGoodsBrowser(
             onApply = { edit ->
                 viewModel.applyPendingListInfo(picked, edit)
                 selection.clear()
-                Toast.makeText(context, tr(R.string.mypage_purchase_applied), Toast.LENGTH_SHORT).show()
+                AppToast.makeText(context, tr(R.string.mypage_purchase_applied), Toast.LENGTH_SHORT).show()
             },
             onStartShipping = {
                 // 이미 배송 중인 굿즈는 시작일을 그대로 두고, 배송 전인 것만 오늘로 시작한다.
                 val d = today()
                 picked.forEach { viewModel.shipOrder(it, d, onlyNotStarted = true) }
                 selection.clear()
-                Toast.makeText(context, tr(R.string.mypage_shipping_marked), Toast.LENGTH_SHORT).show()
+                AppToast.makeText(context, tr(R.string.mypage_shipping_marked), Toast.LENGTH_SHORT).show()
             },
             onSetStatus = { status ->
                 viewModel.applyPendingListStatus(picked, status)
-                selection.clear()
+                selection.exit()
             }
         )
         if (calendarMode) {
             com.example.wowagoodsproject.screen.mypage.PendingCalendar(
                 items = scopedPending,
                 isLandscape = isLandscape,
-                onOpenGoods = { g -> (g as? BetrayGoodsEntity)?.let { selectedId = if (selectedId == it.goodsId) null else it.goodsId } }
+                onOpenGoods = { g -> (g as? BetrayGoodsEntity)?.let(openOrder) }
             )
             return@Column
         }
         SidePanelLayout(
-            sidePanel = isLandscape,
-            tabs = tabs,
+            sidePanel = sideTabs || tabletPanel,
+            panelWidth = if (tabletPanel) com.example.wowagoodsproject.component.SEARCH_PANEL_WIDTH else 124.dp,
             panel = {
-                if (pendingMode) com.example.wowagoodsproject.component.PendingInfoFilterBar(
+                if (tabletPanel) com.example.wowagoodsproject.component.GoodsFilterPanel(
+                    spec = filterSpec,
+                    selectionMode = selection.mode,
+                    options = if (pendingMode) com.example.wowagoodsproject.component.pendingPanelOptions(pendingInfoFilter, { pendingInfoFilter = it }, scopedPending)
+                    else com.example.wowagoodsproject.component.statusPanelOptions(filterType, { filterType = it }, scoped),
+                    wish = if (pendingMode) null else com.example.wowagoodsproject.component.wishPanelOption(wishOnly, { wishOnly = it }, scoped)
+                ) else if (pendingMode) com.example.wowagoodsproject.component.PendingInfoFilterBar(
                     selected = pendingInfoFilter,
                     onSelect = { pendingInfoFilter = it },
                     goodsList = scopedPending,
                     selectionMode = selection.mode,
                     onToggleSelection = { selection.toggleMode() },
-                    vertical = isLandscape,
-                    selectionContent = { com.example.wowagoodsproject.screen.mypage.PendingBulkSlot(pendingBulk, vertical = isLandscape) }
+                    vertical = sideTabs,
+                    selectionContent = { com.example.wowagoodsproject.screen.mypage.PendingBulkSlot(pendingBulk, vertical = sideTabs) }
                 ) else FilterBar(
                     filterType = filterType,
                     onFilterChange = { filterType = it },
@@ -327,40 +312,41 @@ fun BetrayGoodsBrowser(
                     goodsList = scoped,
                     selectionMode = selection.mode,
                     onToggleSelection = { selection.toggleMode() },
-                    vertical = isLandscape,
-                    selectionContent = { BulkSelectionSlot(bulk, vertical = isLandscape) }
+                    vertical = sideTabs,
+                    selectionContent = { BulkSelectionSlot(bulk, vertical = sideTabs) }
                 )
             }
         ) {
-            GridColumnsBar(listModeViewModel, widthSizeClass)
             if (pendingMode) {
+                if (tabletPanel) com.example.wowagoodsproject.component.SelectionListHeader(
+                    selection.mode, { selection.toggleMode() },
+                    pendingBulk.selectedCount, pendingBulk.allSelected, pendingBulk.onSelectAll, pendingBulk.onClearSelection
+                )
                 com.example.wowagoodsproject.screen.mypage.PendingGoodsList(
                     items = shown,
                     selectionMode = selection.mode,
                     isSelected = { (it as? BetrayGoodsEntity)?.goodsPurchaseId in selection.ids },
                     onToggle = { g -> (g as? BetrayGoodsEntity)?.let { selection.toggle(it.goodsPurchaseId) } },
                     bulk = pendingBulk,
-                    showBulkButtons = !isLandscape,
+                    showBulkButtons = !sideTabs,
                     isGridMode = isGridMode,
                     gridColumns = gridColumns,
                     isFiltered = pendingInfoFilter != null || charaFilter != null || categoryFilter != null || seriesFilter != null,
                     onToggleShipping = { g ->
                         (g as? BetrayGoodsEntity)?.let { viewModel.shipOrder(it, if (it.shippingDate.isEmpty()) today() else "") }
                     },
-                    onOpenGoods = { g -> (g as? BetrayGoodsEntity)?.let { selectedId = if (selectedId == it.goodsId) null else it.goodsId } },
+                    onOpenGoods = { g -> (g as? BetrayGoodsEntity)?.let(openOrder) },
                     dateOf = seriesDateOf
                 )
                 return@SidePanelLayout
             }
             Box(
-                modifier = Modifier.fillMaxSize().then(
-                    tabSwipe?.let { (index, count, onSelect) ->
-                        Modifier.swipeToChangeTab(index, count) { if (!selection.mode) onSelect(it) }
-                    } ?: Modifier
-                )
+                modifier = Modifier.fillMaxSize()
             ) {
                 BulkStatusArea {
-                    if (selection.mode && !isLandscape) BulkStatusButtons(bulk)
+                    if (tabletPanel) com.example.wowagoodsproject.component.SelectionListHeader(
+                        selectionMode = selection.mode, onToggleSelection = { selection.toggleMode() }, bulk = bulk
+                    ) else if (selection.mode && !sideTabs) BulkStatusButtons(bulk)
                     // 보유 상태 필터를 바꾸면 목록을 맨 위에서 새로 시작한다(전 필터의 스크롤 위치가 남지 않게)
                     key(filterType, pendingInfoFilter, wishOnly) { BetrayGoodsList(
                         goods = shown,
@@ -370,7 +356,7 @@ fun BetrayGoodsBrowser(
                         gridColumns = gridColumns,
                         emptyTitle = if (goods.isEmpty()) emptyTitle else tr(R.string.betray_no_match),
                         selectedIds = if (selection.mode) selection.ids else null,
-                        onClick = { if (selection.mode) selection.toggle(it.goodsId) else selectedId = if (selectedId == it.goodsId) null else it.goodsId }
+                        onClick = { if (selection.mode) selection.toggle(it.goodsId) else { selectedOrder = 0; selectedId = if (selectedId == it.goodsId) null else it.goodsId } }
                     ) }
                 }
             }
@@ -412,7 +398,7 @@ fun BetrayGoodsList(
     GridListSwitch(isGridMode) { grid ->
         if (grid) {
             val rows = remember(goods, gridColumns) { chunkBySeries(goods, gridColumns) }
-            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = padding) {
+            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = padding.withBottomOverlap()) {
                 itemsIndexed(rows) { rowIndex, rowItems ->
                     if (isSeriesStartRow(rows, rowIndex)) SeriesBoundaryDivider()
                     Row(modifier = Modifier.fillMaxWidth()) {
@@ -424,7 +410,7 @@ fun BetrayGoodsList(
                                     category = item.category, price = item.price, isGotten = item.isGotten,
                                     gottenStatus = item.displayStatus(), memo = item.memo, quantity = item.quantity,
                                     selected = selectedIds?.let { item.goodsId in it },
-                                    wish = item.isWish,
+                                    wish = item.isWish, itemKey = item.goodsId,
                                     onToggleWish = { com.example.wowagoodsproject.db.toggleGoodsWish(item) },
                                     onClick = { onClick(item) }
                                 )
@@ -435,7 +421,7 @@ fun BetrayGoodsList(
                 }
             }
         } else {
-            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = padding) {
+            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = padding.withBottomOverlap()) {
                 itemsIndexed(goods, key = { _, g -> g.goodsId }) { index, item ->
                     GoodsListItem(
                         official = false,
@@ -443,7 +429,7 @@ fun BetrayGoodsList(
                         category = item.category, price = item.price, isGotten = item.isGotten,
                         gottenStatus = item.displayStatus(), memo = item.memo, quantity = item.quantity,
                         selected = selectedIds?.let { item.goodsId in it },
-                        wish = item.isWish,
+                        wish = item.isWish, itemKey = item.goodsId,
                         onToggleWish = { com.example.wowagoodsproject.db.toggleGoodsWish(item) },
                         onClick = { onClick(item) }
                     )

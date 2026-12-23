@@ -244,7 +244,11 @@ val ButtonShape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
 val ItemShape = androidx.compose.foundation.shape.RoundedCornerShape(CardRadius.item)
 val DialogShape = androidx.compose.foundation.shape.RoundedCornerShape(CardRadius.group)
 val SheetShape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = CardRadius.group, topEnd = CardRadius.group)
-val PanelShape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = CardRadius.group, bottomStart = CardRadius.group)
+/** 화면 오른쪽에 뜨는 창: 바깥쪽(오른쪽) 모서리만 둥글게. 다른 화면과 맞닿는 안쪽은 직각 */
+val RightPanelShape = androidx.compose.foundation.shape.RoundedCornerShape(topEnd = CardRadius.group, bottomEnd = CardRadius.group)
+
+/** 화면 왼쪽에 뜨는 창(세트 구성품 목록·태블릿 홈의 위시 상세): 바깥쪽(왼쪽) 모서리만 둥글게 */
+val LeftPanelShape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = CardRadius.group, bottomStart = CardRadius.group)
 
 @Composable
 fun cardBorder() = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))

@@ -190,6 +190,8 @@ class SeriesViewModel : ViewModel() {
 
     fun selectSeries(series: SeriesEntity) {
         _selectedSeries.value = series
+        // 어디서 열었든 본 시리즈는 새소식 빨간 점에서 뺀다
+        if (!series.seriesIsRead) viewModelScope.launch { App.seriesDatabase.seriesDao().markRead(series.seriesId) }
         // 앞서 연 시리즈의 굿즈가 늦게 읽혀 지금 시리즈 목록을 덮지 않게 이전 읽기를 취소한다.
         loadGoodsJob?.cancel()
         loadGoodsJob = viewModelScope.launch {

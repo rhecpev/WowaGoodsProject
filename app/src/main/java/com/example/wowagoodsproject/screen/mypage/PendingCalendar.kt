@@ -1,5 +1,7 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.component.withBottomOverlap
+import com.example.wowagoodsproject.component.bottomOverlapPadding
 import com.example.wowagoodsproject.component.ButtonShape
 import com.example.wowagoodsproject.component.softCard
 import com.example.wowagoodsproject.component.SectionHeader
@@ -102,7 +104,7 @@ fun PendingCalendar(
     modifier: Modifier = Modifier
 ) {
     val events = remember(items) { pendingEventsByDate(items) }
-    val today = remember { todayString() }
+    val today by remember { todayFlow() }.collectAsState(remember { todayString() })
     var month by rememberSaveable(stateSaver = monthSaver) { mutableStateOf(CalendarMonth.today()) }
     var selected by rememberSaveable { mutableStateOf(today) }
     val receiveColor = eventColor(PendingEventKind.RECEIVE)
@@ -151,7 +153,7 @@ fun PendingCalendar(
 
     if (isLandscape) {
         Row(modifier = modifier.fillMaxSize().padding(horizontal = AppStyles.paddingLarge)) {
-            calendar(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 8.dp))
+            calendar(Modifier.weight(1f).verticalScroll(rememberScrollState()).bottomOverlapPadding().padding(vertical = 8.dp))
             VerticalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
             dayList(Modifier.weight(1f))
         }
@@ -196,7 +198,7 @@ private fun DayEventList(
             )
             return@Column
         }
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp).withBottomOverlap()) {
             items(events) { event ->
                 EventRow(event, overdue = event.kind == PendingEventKind.RECEIVE && date < today, onClick = { onOpenGoods(event.goods) })
             }

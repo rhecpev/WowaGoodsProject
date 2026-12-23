@@ -17,8 +17,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -39,8 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -83,32 +79,12 @@ internal fun SetGoodsPortraitBody(
     modifier: Modifier = Modifier
 ) {
     var wheelOpen by remember(selected?.goodsUid) { mutableStateOf(false) }
-    var bodyAt by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var wheelAt by remember { mutableStateOf<LayoutCoordinates?>(null) }
     BackHandler(enabled = wheelOpen) { wheelOpen = false }
 
     Column(
         modifier = modifier
-            .onGloballyPositioned { bodyAt = it }
-            // 휠이 펼쳐져 있으면 바깥을 누를 때 바꾸지 않고 접기만 한다.
-            .pointerInput(wheelOpen) {
-                if (!wheelOpen) return@pointerInput
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    val body = bodyAt?.takeIf { it.isAttached }
-                    val wheel = wheelAt?.takeIf { it.isAttached }
-                    if (body != null && wheel != null) {
-                        val rest = body.localBoundingBoxOf(wheel, clipBounds = false)
-                        val extra = 30.dp.toPx()
-                        val inside = down.position.x in rest.left..rest.right &&
-                            down.position.y in (rest.top - extra)..(rest.bottom + extra)
-                        if (!inside) {
-                            down.consume()
-                            wheelOpen = false
-                        }
-                    }
-                }
-            }
+            .closeWheelOnOutsideTap(wheelOpen, { wheelAt }) { wheelOpen = false }
     ) {
         ComponentIconRow(components, selected?.goodsUid, highlightChara, highlightCategory, onSelect)
         Spacer(modifier = Modifier.height(12.dp))

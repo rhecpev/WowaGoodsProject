@@ -60,9 +60,12 @@ suspend fun FanGoodsDao.modify(
 
 suspend fun FanGoodsDao.setStatus(id: Int, status: GoodsStatus, info: PurchaseInfo? = null) {
     undoableStatusChange(status, 1) {
-        modify(id) { fresh ->
-            val changed = fresh.withStatus(status.name)
-            if (info != null) changed.withPurchaseInfo(info) else changed
+        App.fanDatabase.withTransaction {
+            modify(id) { fresh ->
+                val changed = fresh.withStatus(status.name)
+                if (info != null) changed.withPurchaseInfo(info) else changed
+            }
+            if (status == GoodsStatus.NOT_GOTTEN) clearRemainingOrders(id)
         }
     }
 }
@@ -71,6 +74,15 @@ suspend fun FanGoodsDao.setStatus(id: Int, status: GoodsStatus, info: PurchaseIn
 suspend fun FanGoodsDao.toggleGotten(id: Int) {
     val current = getById(id) ?: return
     setStatus(id, if (current.status == GoodsStatus.GOTTEN) GoodsStatus.NOT_GOTTEN else GoodsStatus.GOTTEN)
+}
+
+/**
+ * 미보유로 바꾼 굿즈에 남은 구매예정 줄을 모두 취소한다. 한 줄씩 [modify] 로 지워 되돌리기에도 모두 남는다.
+ */
+private suspend fun FanGoodsDao.clearRemainingOrders(id: Int) {
+    repeat(purchasesOf(id).size) {
+        modify(id) { it.withStatus(GoodsStatus.NOT_GOTTEN.name) }
+    }
 }
 
 /** 구매예정 ↔ 미보유. 구매예정이 아니면 구매예정으로 바꾼다. */
@@ -82,8 +94,8 @@ suspend fun FanGoodsDao.togglePending(id: Int) {
 /** 구매예정으로 바꾸면서(이미 구매예정이면 정보만) 구매 정보를 저장한다. */
 suspend fun FanGoodsDao.savePending(id: Int, info: PurchaseInfo) = setStatus(id, GoodsStatus.PENDING, info)
 
-suspend fun FanGoodsDao.setQuantity(id: Int, quantity: Int) {
-    modify(id) { it.copy(fanGoodsQuantity = quantity) }
+suspend fun FanGoodsDao.setQuantity(id: Int, quantity: Int, purchaseId: Int? = null) {
+    modify(id, purchaseId = purchaseId) { it.copy(fanGoodsQuantity = quantity) }
 }
 
 /** 구매 정보 일부만 고친다. [edit] 에서 null 인 칸은 그대로 둔다. */
@@ -92,8 +104,8 @@ suspend fun FanGoodsDao.applyPurchaseInfo(id: Int, edit: PurchaseInfoEdit) {
 }
 
 /** 배송 시작일을 적는다(빈 문자열이면 취소). [onlyNotStarted] 면 이미 배송 중인 굿즈는 그대로 둔다. */
-suspend fun FanGoodsDao.setShipping(id: Int, date: String, onlyNotStarted: Boolean = false) {
-    modify(id) { if (onlyNotStarted && it.fanGoodsShippingDate.isNotEmpty()) it else it.copy(fanGoodsShippingDate = date) }
+suspend fun FanGoodsDao.setShipping(id: Int, date: String, onlyNotStarted: Boolean = false, purchaseId: Int? = null) {
+    modify(id, purchaseId = purchaseId) { if (onlyNotStarted && it.fanGoodsShippingDate.isNotEmpty()) it else it.copy(fanGoodsShippingDate = date) }
 }
 
 /**
@@ -107,21 +119,22 @@ suspend fun FanGoodsDao.applyStatus(ids: List<Int>, status: GoodsStatus, edit: P
                 val changed = fresh.withStatus(status.name)
                 if (edit != null) changed.withPurchaseInfo(edit.applyTo(fresh.purchaseInfo)) else changed
             }
+            if (status == GoodsStatus.NOT_GOTTEN) clearRemainingOrders(id)
         }
     }
 }
 
 // ----- 추가 구매(3.6): 규칙은 공식 굿즈(GoodsWrites.kt)와 같다 -----
 
-suspend fun FanGoodsDao.saveExtraPurchase(id: Int, info: PurchaseInfo) {
-    modify(id) {
+suspend fun FanGoodsDao.saveExtraPurchase(id: Int, info: PurchaseInfo, purchaseId: Int? = null) {
+    modify(id, purchaseId = purchaseId) {
         if (it.status != GoodsStatus.GOTTEN) it
         else it.withPurchaseInfo(info).copy(fanGoodsExtraQuantity = it.fanGoodsExtraQuantity.coerceAtLeast(1))
     }
 }
 
-suspend fun FanGoodsDao.setExtraQuantity(id: Int, quantity: Int) {
-    modify(id) { if (it.fanGoodsExtraQuantity > 0) it.copy(fanGoodsExtraQuantity = quantity.coerceIn(1, com.example.wowagoodsproject.component.MAX_GOODS_QUANTITY)) else it }
+suspend fun FanGoodsDao.setExtraQuantity(id: Int, quantity: Int, purchaseId: Int? = null) {
+    modify(id, purchaseId = purchaseId) { if (it.fanGoodsExtraQuantity > 0) it.copy(fanGoodsExtraQuantity = quantity.coerceIn(1, com.example.wowagoodsproject.component.MAX_GOODS_QUANTITY)) else it }
 }
 
 suspend fun FanGoodsDao.finishOrder(order: FanGoodsEntity, status: GoodsStatus) {
@@ -158,8 +171,8 @@ suspend fun FanGoodsDao.receiveExtra(id: Int) {
     finishOrder(goods, GoodsStatus.GOTTEN)
 }
 
-suspend fun FanGoodsDao.cancelExtra(id: Int) {
-    modify(id) { if (it.fanGoodsExtraQuantity <= 0) it else it.copy(fanGoodsExtraQuantity = 0, fanGoodsShippingDate = "") }
+suspend fun FanGoodsDao.cancelExtra(id: Int, purchaseId: Int? = null) {
+    modify(id, purchaseId = purchaseId) { if (it.fanGoodsExtraQuantity <= 0) it else it.copy(fanGoodsExtraQuantity = 0, fanGoodsShippingDate = "") }
 }
 
 /** 위시 표시를 켜거나 끈다(상태·수량·구매 정보는 그대로). 켜면 수집제외는 풀린다. 보유 굿즈에는 켤 수 없다. */

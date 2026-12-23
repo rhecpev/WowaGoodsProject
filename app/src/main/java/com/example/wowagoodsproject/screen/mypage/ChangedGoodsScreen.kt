@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.mypage
 
+import com.example.wowagoodsproject.component.withBottomOverlap
 import com.example.wowagoodsproject.component.ButtonLabel
 import com.example.wowagoodsproject.component.AppAlertDialog
 import com.example.wowagoodsproject.component.ButtonShape
@@ -9,6 +10,7 @@ import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
 
 import android.widget.Toast
+import com.example.wowagoodsproject.component.AppToast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -22,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChangeCircle
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,6 +40,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.rememberAsyncImagePainter
 import com.example.wowagoodsproject.component.EmptyState
 import com.example.wowagoodsproject.component.CardRadius
+import com.example.wowagoodsproject.component.rememberListPaging
 import com.example.wowagoodsproject.component.softCard
 import com.example.wowagoodsproject.component.GoodsDetailDialog
 import com.example.wowagoodsproject.component.GoodsStatus
@@ -46,11 +50,10 @@ import com.example.wowagoodsproject.component.SetGoodsDetailDialog
 import com.example.wowagoodsproject.component.encodeGoodsImagePath
 import com.example.wowagoodsproject.component.displayStatus
 import com.example.wowagoodsproject.component.PickerSplitBody
-import com.example.wowagoodsproject.component.findSetGoods
 import com.example.wowagoodsproject.component.getSetComponents
-import com.example.wowagoodsproject.component.purchaseInfo
 import com.example.wowagoodsproject.db.official.GoodsEntity
 import com.example.wowagoodsproject.navigation.TopBar
+import com.example.wowagoodsproject.navigation.TopBarAction
 import com.example.wowagoodsproject.ui.theme.AppStyles
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -92,11 +95,12 @@ fun ChangedGoodsScreen(
 
     LaunchedEffect(message) {
         message?.let {
-            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            AppToast.makeText(context, it, Toast.LENGTH_SHORT).show()
             viewModel.consumeMessage()
         }
     }
 
+    val paging = rememberListPaging(listState)
     val scope = rememberCoroutineScope()
     ChangedGoodsDialogs(
         viewModel = viewModel,
@@ -105,7 +109,7 @@ fun ChangedGoodsScreen(
         // 그 굿즈의 기록이 목록에 있으면 그 자리로 옮긴다
         onShowInList = { goods ->
             val index = filteredItems.indexOfFirst { it.current?.goodsUid == goods.goodsUid }
-            if (index >= 0) scope.launch { listState.animateScrollToItem(index) }
+            if (index >= 0) scope.launch { paging.scrollTo(index) }
         }
     )
 
@@ -183,7 +187,11 @@ fun ChangedGoodsScreen(
                     TextButton(onClick = { showClearCheckedDialog = true }) { ButtonLabel(tr(R.string.changed_clear_checked)) }
                 }
                 if (items.isNotEmpty()) {
-                    TextButton(onClick = { showClearDialog = true }) { ButtonLabel(tr(R.string.common_delete_all)) }
+                    TopBarAction(
+                        icon = Icons.Default.Delete,
+                        contentDescription = tr(R.string.common_delete_all),
+                        onClick = { showClearDialog = true }
+                    )
                 }
             }
         )
@@ -214,10 +222,10 @@ fun ChangedGoodsScreen(
                 modifier = Modifier.fillMaxSize(),
                 state = listState,
                 // 홈·공식 목록과 같은 둥근 카드를 간격을 두고 쌓는다
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp).withBottomOverlap(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(filteredItems, key = { it.record.changedId }) { item ->
+                items(filteredItems.take(paging.shown), key = { it.record.changedId }) { item ->
                     ChangedGoodsCard(
                         item = item,
                         timeText = dateFormat.format(Date(item.record.changedTime)),
@@ -442,56 +450,22 @@ private fun ChangedGoodsDialogs(
     }
 
     openedGoods?.let { goods ->
-        val parentSet = findSetGoods(goods, seriesGoods)
-        val setComponents = parentSet?.let { getSetComponents(it, seriesGoods) } ?: emptyList()
         GoodsDetailDialog(
-            itemKey = com.example.wowagoodsproject.component.goodsIdentity(goods),
-            imgPath = goods.imgPath,
-            series = goods.series,
-            chara = goods.chara,
-            category = goods.category,
-            price = goods.price,
-            isGotten = goods.isGotten,
-            goodsStatus = goods.status,
-            isWish = goods.isWish,
-            onToggleWish = { com.example.wowagoodsproject.db.toggleGoodsWish(goods) },
-            isExcluded = goods.isExcluded,
-            onToggleExcluded = { com.example.wowagoodsproject.db.toggleGoodsExcluded(goods) },
-            extraPurchase = com.example.wowagoodsproject.db.extraPurchaseOf(goods),
-            // 이 화면은 상태를 바꾸면 처리로 넘기고 상세를 닫는다(아래 옛 토글과 같게)
-            onSetStatus = { s -> viewModel.setStatus(goods, s); viewModel.dismissGoods() },
-            isPending = goods.status == GoodsStatus.PENDING,
-            memo = goods.goodsMemo,
-            categoryTr = goods.categoryTr,
-            memoTr = goods.memoTr,
-            priceTr = goods.priceTr,
-            setGoods = parentSet,
-            setComponentTotal = setComponents.size,
-            setComponentGotten = setComponents.count { it.isGotten },
-            onSetClick = {
-                setDialogComponent = goods
-                selectedSetGoods = parentSet
+            goods = goods,
+            setScope = seriesGoods,
+            onSetClick = { component, set ->
+                setDialogComponent = component
+                selectedSetGoods = set
             },
             onDismiss = { viewModel.dismissGoods() },
-            onToggleGotten = {
-                viewModel.toggleGotten(goods)
-                viewModel.dismissGoods()
-            },
-            onSetPending = {
-                viewModel.togglePending(goods)
-                viewModel.dismissGoods()
-            },
-            purchaseInfo = goods.purchaseInfo,
-            shippingDate = goods.shippingDate,
-            onToggleShipping = { viewModel.toggleShipping(goods) },
-            quantity = goods.quantity,
-            onQuantityChange = { viewModel.setQuantity(goods, it) },
+            // 이 화면의 쓰기는 기록에 확인 표시도 남긴다. 상태를 바꾸면 처리로 넘기고 상세를 닫는다.
+            onSetStatus = { s -> viewModel.setStatus(goods, s); viewModel.dismissGoods() },
             onSavePendingInfo = { info ->
                 viewModel.savePending(goods, info)
                 viewModel.dismissGoods()
             },
-            onDelete = {},
-            showDelete = false,
+            onQuantityChange = { viewModel.setQuantity(goods, it) },
+            onToggleShipping = { viewModel.toggleShipping(goods) },
             onSeriesClick = {
                 viewModel.dismissGoods()
                 onSeriesClick(goods)
@@ -508,6 +482,7 @@ private fun ChangedGoodsDialogs(
             onDismiss = { selectedSetGoods = null; setDialogComponent = null },
             onToggleGotten = { component -> viewModel.toggleGotten(component) },
             onSetStatus = { component, s -> viewModel.setStatus(component, s) },
+            onToggleShipping = { component -> viewModel.toggleShipping(component) },
             onSetPending = { component -> viewModel.togglePending(component) },
             onBulkSetStatus = { status ->
                 viewModel.bulkSetStatus(setGoods, components, status)

@@ -63,6 +63,7 @@ fun GridListSwitch(
     modifier: Modifier = Modifier,
     content: @Composable (grid: Boolean) -> Unit
 ) {
+    GridColumnsGuideTrigger(isGridMode)
     AnimatedContent(
         targetState = isGridMode,
         modifier = modifier,

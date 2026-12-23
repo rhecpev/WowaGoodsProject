@@ -27,7 +27,7 @@ private val TAB_ICON_SIZE = 24.dp
 
 /**
  * 하단 탭 아이콘. 명조·배신 굿즈 하단 탭이 같이 쓴다.
- * [iconRes] 가 있으면 그 그림(선만 있는 그림이라 선택/미선택 색이 그대로 입혀진다), 없으면 머티리얼 아이콘.
+ * [iconRes] 가 있으면 상태에 맞는 그림에 탭 색을 입히고, 없으면 머티리얼 아이콘을 쓴다.
  */
 @Composable
 fun TabIcon(selected: Boolean, selectedIcon: ImageVector, unselectedIcon: ImageVector, @DrawableRes iconRes: Int? = null) {

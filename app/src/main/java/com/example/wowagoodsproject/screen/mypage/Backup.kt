@@ -15,6 +15,8 @@ import com.example.wowagoodsproject.db.betray.usedImagePaths
 import com.example.wowagoodsproject.db.betray.withStatus
 import com.example.wowagoodsproject.db.character.CharaEntity
 import com.example.wowagoodsproject.App
+import com.example.wowagoodsproject.PendingGoodsNotifier
+import com.example.wowagoodsproject.UpdateManager
 import com.example.wowagoodsproject.component.GoodsStatus
 import com.example.wowagoodsproject.component.goodsStatusOf
 import com.example.wowagoodsproject.db.fan.FanGoodsEntity
@@ -25,6 +27,7 @@ import com.example.wowagoodsproject.db.official.withStatus
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -57,6 +60,44 @@ import java.util.zip.ZipOutputStream
  * - 3.6: 구매예정·받은 기록 목록(goodsPurchases·goodsHistory 등)과 purchase_history.json·changed_goods.json.
  *   자세한 규칙은 BackupPurchases.kt. 예전 칸도 늘 채워 옛 앱·웹이 그대로 읽는다.
  */
+
+/** 백업 안 목록(JSON)·사진 하나의 최대 크기. 압축을 풀면 터무니없이 커지는 파일로 메모리·저장 공간이 넘치지 않게 한다. */
+internal const val MAX_JSON_BYTES = 32L * 1024 * 1024
+internal const val MAX_PHOTO_BYTES = 100L * 1024 * 1024
+
+/** 끝까지 [out] 에 옮긴다. [max] 를 넘으면 멈추고 false */
+internal fun InputStream.copyLimited(out: java.io.OutputStream, max: Long): Boolean {
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    var total = 0L
+    while (true) {
+        val n = read(buffer)
+        if (n < 0) return true
+        total += n
+        if (total > max) return false
+        out.write(buffer, 0, n)
+    }
+}
+
+/** 끝까지 읽는다. [max] 를 넘으면 null */
+internal fun InputStream.readLimited(max: Long): ByteArray? =
+    java.io.ByteArrayOutputStream().let { out -> if (copyLimited(out, max)) out.toByteArray() else null }
+
+/** 백업 안 목록 하나를 글로 읽는다. 너무 크면 깨진 파일로 본다. */
+internal fun InputStream.readBackupJson(name: String): String =
+    readLimited(MAX_JSON_BYTES)?.toString(Charsets.UTF_8) ?: throw IllegalStateException(tr(R.string.import_corrupted, name))
+
+private fun sameContent(a: File, b: File): Boolean {
+    if (!a.isFile || !b.isFile || a.length() != b.length()) return false
+    a.inputStream().buffered().use { x ->
+        b.inputStream().buffered().use { y ->
+            while (true) {
+                val c = x.read()
+                if (c != y.read()) return false
+                if (c < 0) return true
+            }
+        }
+    }
+}
 
 /**
  * 백업 파일에 담기는 공식 굿즈 한 줄.
@@ -805,7 +846,7 @@ object BackupZip {
     /**
      * [input] 의 백업을 불러온다. 사진은 [filesDir] 에 푼다.
      * JSON 을 모두 읽고 확인한 뒤에야 DB 를 바꾸므로, 백업이 깨져 있으면 아무것도 바뀌지 않는다.
-     * 공식 굿즈·2차창작·선호 캐릭터는 각각 한 트랜잭션으로 바꾼다.
+     * DB 마다 한 트랜잭션으로 바꾸고, 도중에 멈추면 [RestoreRollback] 이 모든 DB 를 불러오기 전으로 되돌린다.
      */
     suspend fun restore(
         input: InputStream,
@@ -817,11 +858,25 @@ object BackupZip {
         // 사진은 먼저 임시 폴더에 풀고, 백업을 모두 확인한 뒤에 앱 폴더로 옮긴다.
         // 깨진 백업이라 멈추면 풀어 둔 사진도 남기지 않는다.
         val staging = File(filesDir, STAGING).apply { deleteRecursively(); mkdirs() }
+        // 앱 폴더로 옮긴 사진. 도중에 실패하면 아무 기록도 쓰지 않는 것은 지운다.
+        val movedPhotos = mutableListOf<String>()
         try {
-            restoreWith(input, filesDir, staging, onProgress, parts)
+            UpdateManager.withoutUpdate { restoreWith(input, filesDir, staging, onProgress, parts, movedPhotos) }
+        } catch (e: Throwable) {
+            withContext(NonCancellable) {
+                // 못 되돌렸으면 다음에 켤 때 되돌리므로 사진은 그대로 둔다
+                runCatching { RestoreRollback.rollback(); deleteUnusedPhotos(filesDir, movedPhotos) }
+            }
+            throw e
         } finally {
             staging.deleteRecursively()
         }
+    }
+
+    private suspend fun deleteUnusedPhotos(filesDir: File, names: List<String>) {
+        if (names.isEmpty()) return
+        val used = com.example.wowagoodsproject.db.allUsedImagePaths().map { File(it).name }.toSet()
+        names.filter { it !in used }.forEach { File(filesDir, it).delete() }
     }
 
     private suspend fun restoreWith(
@@ -829,7 +884,8 @@ object BackupZip {
         filesDir: File,
         staging: File,
         onProgress: (Float) -> Unit,
-        parts: RestoreParts
+        parts: RestoreParts,
+        movedPhotos: MutableList<String>
     ): RestoreReport = withContext(Dispatchers.IO) {
         var fanJson: String? = null
         var officialJson: String? = null
@@ -851,16 +907,17 @@ object BackupZip {
                         // 경로는 버리고 파일 이름만 써서, zip 안의 "../" 같은 경로로 앱 폴더 밖에 쓰지 않게 한다.
                         // 사진을 메모리에 모아 두지 않고 바로 파일로 써서, 사진이 많아도 메모리가 넘치지 않는다.
                         if (name != "." && name != ".." && name != STAGING) {
-                            File(staging, name).outputStream().use { zip.copyTo(it) }
+                            val fits = File(staging, name).outputStream().use { zip.copyLimited(it, MAX_PHOTO_BYTES) }
+                            if (!fits) throw IllegalStateException(tr(R.string.import_corrupted, name))
                         }
                     }
-                    name == FAN -> fanJson = zip.bufferedReader().readText()
-                    name == OFFICIAL -> officialJson = zip.bufferedReader().readText()
-                    name == FAVORITES -> favoriteJson = zip.bufferedReader().readText()
-                    name == BETRAY -> betrayJson = zip.bufferedReader().readText()
-                    name == FAN_SERIES -> fanSeriesJson = zip.bufferedReader().readText()
-                    name == HISTORY -> historyJson = zip.bufferedReader().readText()
-                    name == CHANGED -> changedJson = zip.bufferedReader().readText()
+                    name == FAN -> fanJson = zip.readBackupJson(name)
+                    name == OFFICIAL -> officialJson = zip.readBackupJson(name)
+                    name == FAVORITES -> favoriteJson = zip.readBackupJson(name)
+                    name == BETRAY -> betrayJson = zip.readBackupJson(name)
+                    name == FAN_SERIES -> fanSeriesJson = zip.readBackupJson(name)
+                    name == HISTORY -> historyJson = zip.readBackupJson(name)
+                    name == CHANGED -> changedJson = zip.readBackupJson(name)
                 }
                 zip.closeEntry()
                 entry = zip.nextEntry
@@ -929,13 +986,16 @@ object BackupZip {
 
         // 되살릴 것이 하나도 없는 백업(옛 버전에서 아무것도 보유하지 않은 채 만든 것 등)은 지금 기록을 지우기만 한다.
         // 지울 것이 있으면 불러오지 않는다. 백업에 들어 있는 부분만 바뀌므로 그 부분만 본다.
-        val bringsNothing = officialBackups.orEmpty().none { it.isOwned } &&
+        val bringsNothing = officialBackups.orEmpty().none { it.needsRestore } &&
             fanBackups.isNullOrEmpty() && favorites.isNullOrEmpty() && betray?.hasData != true &&
             fanSeriesBackups.isNullOrEmpty()
         if (bringsNothing) {
             val wouldErase =
-                (officialBackups != null && App.database.goodsDao().getAll().any { it.goodsStatus != GoodsStatus.NOT_GOTTEN.name }) ||
-                    (fanBackups != null && App.fanDatabase.fanGoodsDao().getAll().isNotEmpty()) ||
+                (officialBackups != null && App.database.goodsDao().let { dao ->
+                    dao.getAll().any { it.goodsStatus != GoodsStatus.NOT_GOTTEN.name || it.goodsIsWish || it.goodsIsExcluded } ||
+                        dao.allHist().isNotEmpty()
+                }) ||
+                    (fanBackups != null && App.fanDatabase.fanGoodsDao().let { it.getAll().isNotEmpty() || it.allHist().isNotEmpty() }) ||
                     (fanSeriesBackups != null && App.fanDatabase.fanGoodsDao().allSeries().isNotEmpty()) ||
                     (favorites != null && App.charaDatabase.charaDao().getAll().any { it.charaIsFavorite }) ||
                     // 합치기(일부 장르) 백업은 파일에 있는 장르만 바꾸므로 지울 것이 없다.
@@ -948,9 +1008,9 @@ object BackupZip {
         // 보고서용: 바꾸기 직전 상태
         val beforeSnapshot = runCatching { ImportSnapshot.take() }.getOrNull()
 
-        // 확인을 마쳤으니 풀어 둔 사진을 앱 폴더로 옮긴다. 같은 이름이 있으면 백업 것으로 바꾼다.
-        // 일부만 불러올 때는 고른 부분이 쓰는 사진만 옮긴다. 고르지 않은 부분의 사진이 같은 이름의
-        // 기기 사진(그대로 두어야 할 기록이 쓰는 것)을 덮어쓰지 않게 한다.
+        // 확인을 마쳤으니 풀어 둔 사진을 앱 폴더로 옮긴다. 이름은 같은데 내용이 다른 기기 사진이 있으면
+        // 덮어쓰지 않고 새 이름으로 둔다(다른 굿즈가 쓰는 사진일 수 있다). 바뀐 이름은 [renamed] 에 적는다.
+        // 일부만 불러올 때는 고른 부분이 쓰는 사진만 옮긴다.
         val wantedPhotos: Set<String>? = if (parts == RestoreParts.ALL) null else buildSet {
             fun addPath(path: String?) { path?.takeIf { it.isNotBlank() }?.let { add(File(it).name) } }
             fanBackups?.forEach { addPath(it.fanGoodsImgPath) }
@@ -962,22 +1022,33 @@ object BackupZip {
                 b.series.orEmpty().forEach { addPath(it?.seriesImgPath); addPath(it?.seriesIconPath) }
             }
         }
-        val movedPhotos = mutableListOf<String>()
+        val renamed = mutableMapOf<String, String>()
         staging.listFiles()?.filter { wantedPhotos == null || it.name in wantedPhotos }?.forEach { photo ->
-            val target = File(filesDir, photo.name)
-            if (!photo.renameTo(target)) photo.copyTo(target, overwrite = true)
-            movedPhotos += photo.name
+            var target = File(filesDir, photo.name)
+            if (target.exists()) {
+                if (sameContent(photo, target)) return@forEach
+                val ext = photo.extension.let { if (it.isEmpty()) "" else ".$it" }
+                target = File(filesDir, "restored_${java.util.UUID.randomUUID()}$ext")
+                renamed[photo.name] = target.name
+            }
+            movedPhotos += target.name
+            if (!photo.renameTo(target)) photo.copyTo(target)
+        }
+        /** 백업에 적힌 사진 경로 → 이 기기에 푼 경로 */
+        fun localPhoto(path: String?): String {
+            if (path.isNullOrEmpty()) return ""
+            val name = File(path).name
+            return File(filesDir, renamed[name] ?: name).absolutePath
         }
 
         // 바뀌기 전 사진은 모든 부분을 다 쓴 뒤에 한 번에 지운다. 부분마다 지우면 뒤 부분(시리즈·배신 굿즈)이
         // 아직 들어가기 전이라, 뒤에서 쓸 사진을 '아무도 안 씀'으로 보고 지울 수 있다.
         val staleImages = mutableListOf<String>()
+        RestoreRollback.begin()
         fanBackups?.let { backups ->
             // 2차창작은 통째로 바꾸므로 파일 안에서만 겹치지 않으면 번호를 그대로 쓴다.
             val entities = withKeptIds(backups.map { backup ->
-                val oldPath = backup.fanGoodsImgPath.orEmpty()
-                val newPath = if (oldPath.isNotEmpty()) File(filesDir, File(oldPath).name).absolutePath else ""
-                backup to backup.toEntity(newPath)
+                backup to backup.toEntity(localPhoto(backup.fanGoodsImgPath))
             }, emptySet(), { it.second.fanGoodsId }, { (b, g), id -> b to g.copy(fanGoodsId = id) })
             val dao = App.fanDatabase.fanGoodsDao()
             val oldImages = dao.getAll().map { it.fanGoodsImgPath }
@@ -1002,9 +1073,8 @@ object BackupZip {
         var fanSeriesCount: Int? = null
         fanSeriesBackups?.let { backups ->
             // 파일이 있으면 2차창작 시리즈를 파일 것으로 바꾼다(없는 예전 백업이면 그대로 둔다).
-            fun restored(path: String?) = path.orEmpty().let { p -> if (p.isNotEmpty()) File(filesDir, File(p).name).absolutePath else "" }
             val entities = backups.filter { !it.seriesNm.isNullOrBlank() }
-                .map { com.example.wowagoodsproject.db.fan.FanSeriesEntity(clipImported(it.seriesNm!!.trim()), restored(it.seriesImgPath), restored(it.seriesIconPath), it.seriesDate.orEmpty().trim()) }
+                .map { com.example.wowagoodsproject.db.fan.FanSeriesEntity(clipImported(it.seriesNm!!.trim()), localPhoto(it.seriesImgPath), localPhoto(it.seriesIconPath), it.seriesDate.orEmpty().trim()) }
                 // 앱은 대소문자만 다른 시리즈 이름을 따로 두지 않는다(saveSeries 와 같은 기준).
                 .distinctBy { it.seriesNm.lowercase() }
             val dao = App.fanDatabase.fanGoodsDao()
@@ -1053,12 +1123,20 @@ object BackupZip {
                 val ids = mutableSetOf<Int>()
                 App.changedGoodsDatabase.withTransaction {
                     changedDao.deleteAll()
-                    records.forEach { r ->
-                        val keep = (r.changedId ?: 0).takeIf { it > 0 && ids.add(it) } ?: 0
+                    // 기록 번호가 새로 매겨지므로 옮기던 표시도 버린다
+                    App.database.goodsDao().deleteAllConnects()
+                    // 번호를 지키는 줄을 먼저 넣는다. 새 번호를 받는 줄이 뒤에 올 번호를 먼저 차지하지 않게.
+                    val (kept, fresh) = records.map { r -> ((r.changedId ?: 0).takeIf { it > 0 && ids.add(it) } ?: 0) to r }
+                        .partition { it.first > 0 }
+                    (kept + fresh).forEach { (keep, r) ->
                         val id = changedDao.insert(r.toEntity().copy(changedId = keep)).toInt()
                         changedDao.insertPurchases(r.purchaseEntities(id))
                     }
                 }
+                // 다른 기기의 백업이면 이 기기 소식의 번호가 엉뚱한 기록을 가리킨다. 소식과 기록은 같은 시각에 만들어지므로 시각이 다르면 끊는다.
+                val timeById = changedDao.getAll().associate { it.changedId to it.changedTime }
+                val newsDao = App.newsDatabase.newsDao()
+                newsDao.getLinked().filter { timeById[it.newsChangedId] != it.newsTime }.forEach { newsDao.unlinkChanged(it.newsId) }
             }
         }
         onProgress(0.92f)
@@ -1087,13 +1165,11 @@ object BackupZip {
             val genres = backup.genres.orEmpty().filterNotNull()
                 .filter { (it.genreId ?: 0) > 0 }.distinctBy { it.genreId }
                 .map {
-                    fun restored(path: String?) = path.orEmpty().let { p -> if (p.isNotEmpty()) File(filesDir, File(p).name).absolutePath else "" }
-                    BetrayGenreEntity(it.genreId!!, clipImported(it.genreNm.orEmpty()), it.genreOrder ?: 0, restored(it.genreImgPath), restored(it.genreIconPath))
+                    BetrayGenreEntity(it.genreId!!, clipImported(it.genreNm.orEmpty()), it.genreOrder ?: 0, localPhoto(it.genreImgPath), localPhoto(it.genreIconPath))
                 }
             val genreIds = genres.map { it.genreId }.toSet()
             val goods = backup.goods.orEmpty().filterNotNull().filter { it.genreId in genreIds }.map { g ->
-                val oldPath = g.goodsImgPath.orEmpty()
-                g to g.toEntity(if (oldPath.isNotEmpty()) File(filesDir, File(oldPath).name).absolutePath else "")
+                g to g.toEntity(localPhoto(g.goodsImgPath))
             }
             val favs = backup.favorites.orEmpty().filterNotNull()
                 .filter { it.genreId in genreIds && !it.charaNm.isNullOrBlank() }
@@ -1103,16 +1179,14 @@ object BackupZip {
             val charas = backup.charas.orEmpty().filterNotNull()
                 .filter { it.genreId in genreIds && !it.charaNm.isNullOrBlank() && !it.charaNm.contains(',') }
                 .map {
-                    val p = it.charaImgPath.orEmpty()
-                    BetrayCharaEntity(it.genreId!!, clipImported(it.charaNm!!.trim()), if (p.isNotEmpty()) File(filesDir, File(p).name).absolutePath else "")
+                    BetrayCharaEntity(it.genreId!!, clipImported(it.charaNm!!.trim()), localPhoto(it.charaImgPath))
                 }
                 .distinctBy { it.genreId to it.charaNm }
             // 등록한 시리즈. 이 칸이 없는 예전 백업이면 비어 있다.
             val series = backup.series.orEmpty().filterNotNull()
                 .filter { it.genreId in genreIds && !it.seriesNm.isNullOrBlank() }
                 .map {
-                    fun restored(path: String?) = path.orEmpty().let { p -> if (p.isNotEmpty()) File(filesDir, File(p).name).absolutePath else "" }
-                    com.example.wowagoodsproject.db.betray.BetraySeriesEntity(it.genreId!!, clipImported(it.seriesNm!!.trim()), restored(it.seriesImgPath), restored(it.seriesIconPath), it.seriesDate.orEmpty().trim())
+                    com.example.wowagoodsproject.db.betray.BetraySeriesEntity(it.genreId!!, clipImported(it.seriesNm!!.trim()), localPhoto(it.seriesImgPath), localPhoto(it.seriesIconPath), it.seriesDate.orEmpty().trim())
                 }
                 .distinctBy { it.genreId to it.seriesNm }
             val dao = App.betrayDatabase.betrayDao()
@@ -1189,12 +1263,12 @@ object BackupZip {
             betrayCount = goods.size
             betrayGenreNames = genres.map { it.genreNm.trim() }
         }
+        // 여기까지 오면 다 바뀐 것이다. 옛 사진은 되돌릴 일이 없어진 뒤에 지운다.
+        RestoreRollback.finish()
         App.fanDatabase.fanGoodsDao().deleteUnusedImages(staleImages)
         // 일부 항목만 불러왔으면, 고르지 않은 부분의 사진처럼 옮겼지만 아무도 쓰지 않는 사진은 남기지 않는다.
-        if (parts != RestoreParts.ALL) {
-            val usedNames = com.example.wowagoodsproject.db.allUsedImagePaths().map { File(it).name }.toSet()
-            movedPhotos.filter { it !in usedNames }.forEach { File(filesDir, it).delete() }
-        }
+        if (parts != RestoreParts.ALL) deleteUnusedPhotos(filesDir, movedPhotos)
+        PendingGoodsNotifier.keepAcrossRestore(App.appContext)
         onProgress(1f)
 
         RestoreReport(

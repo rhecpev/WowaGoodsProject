@@ -51,6 +51,12 @@ object ChangeText {
     /** (상태) 상태가 초기화되었습니다 */
     fun reset(status: String) = enc("reset", status)
 
+    /** 새 구성품이 생겨 세트가 보유에서 미보유로 바뀌었습니다 */
+    val setOpened: String get() = enc("setOpened")
+
+    /** 세트에서 아직 없는 구성품 한 줄(캐릭터 · 카테고리) */
+    fun setMissing(chara: String, category: String) = enc("setMissing", chara, category)
+
     /** 굿즈 정보가 변경되었습니다 */
     val info: String get() = enc("info")
 
@@ -84,6 +90,8 @@ object ChangeText {
                 "kept" -> tr(R.string.update_label_status_kept, status(a[0]))
                 "removed" -> tr(R.string.update_label_removed, status(a[0]))
                 "reset" -> tr(R.string.update_label_status_reset, status(a[0]))
+                "setOpened" -> tr(R.string.update_set_opened)
+                "setMissing" -> listOf(DataTr.chara(a[0]), DataTr.category(a[1])).filter { it.isNotBlank() }.joinToString(" · ")
                 "info" -> tr(R.string.update_goods_info_changed)
                 "logName" -> tr(Log.valueOf(a[0]).res, value(Field.valueOf(a[1]), a[2]))
                 "logGoods" -> tr(

@@ -14,7 +14,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.wowagoodsproject.App
 import com.example.wowagoodsproject.component.GoodsStatus
-import com.example.wowagoodsproject.component.PurchaseInfo
 import com.example.wowagoodsproject.component.PurchaseInfoEdit
 import com.example.wowagoodsproject.db.betray.BetrayCharaEntity
 import com.example.wowagoodsproject.db.betray.BetrayFavoriteEntity
@@ -24,15 +23,9 @@ import com.example.wowagoodsproject.db.betray.applyStatus
 import com.example.wowagoodsproject.db.betray.applyPendingListStatus
 import com.example.wowagoodsproject.db.betray.applyPendingListInfo
 import com.example.wowagoodsproject.db.betray.deleteGenreWithGoods
-import com.example.wowagoodsproject.db.betray.deleteWithImage
 import com.example.wowagoodsproject.db.betray.deleteSeriesWithImages
 import com.example.wowagoodsproject.db.betray.reorderFavorites
-import com.example.wowagoodsproject.db.betray.savePending
-import com.example.wowagoodsproject.db.betray.setQuantity
-import com.example.wowagoodsproject.db.betray.setShipping
 import com.example.wowagoodsproject.db.betray.toggleFavorite
-import com.example.wowagoodsproject.db.betray.toggleGotten
-import com.example.wowagoodsproject.db.betray.togglePending
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -40,6 +33,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import android.widget.Toast
+import com.example.wowagoodsproject.component.AppToast
 import com.example.wowagoodsproject.screen.mypage.BackupExport
 import com.example.wowagoodsproject.screen.mypage.ExportPreview
 import com.example.wowagoodsproject.screen.mypage.ExportSelection
@@ -119,10 +113,10 @@ class BetrayGenresViewModel : ViewModel() {
                     }
                 }
                 if (plan.section(com.example.wowagoodsproject.screen.mypage.ImportPart.BETRAY) == null) {
-                    android.widget.Toast.makeText(App.appContext, tr(R.string.betray_no_genre_in_file), android.widget.Toast.LENGTH_LONG).show()
+                    com.example.wowagoodsproject.component.AppToast.makeText(App.appContext, tr(R.string.betray_no_genre_in_file), android.widget.Toast.LENGTH_LONG).show()
                 } else _restorePlan.value = uri to plan
             } catch (e: Exception) {
-                android.widget.Toast.makeText(App.appContext, tr(R.string.betray_restore_failed, e.message.orEmpty()), android.widget.Toast.LENGTH_LONG).show()
+                com.example.wowagoodsproject.component.AppToast.makeText(App.appContext, tr(R.string.betray_restore_failed, e.message.orEmpty()), android.widget.Toast.LENGTH_LONG).show()
             } finally {
                 _inspectProgress.value = null
             }
@@ -149,7 +143,7 @@ class BetrayGenresViewModel : ViewModel() {
                 com.example.wowagoodsproject.screen.mypage.ImportResultBus.show(report)
                 refresh()
             } catch (e: Exception) {
-                android.widget.Toast.makeText(App.appContext, tr(R.string.betray_restore_failed, e.message.orEmpty()), android.widget.Toast.LENGTH_LONG).show()
+                com.example.wowagoodsproject.component.AppToast.makeText(App.appContext, tr(R.string.betray_restore_failed, e.message.orEmpty()), android.widget.Toast.LENGTH_LONG).show()
             } finally {
                 _isRestoring.value = false
             }
@@ -202,11 +196,6 @@ class BetrayViewModel(val genreId: Int) : ViewModel() {
     val charas: StateFlow<List<BetrayCharaEntity>> = dao.charasFlow(genreId)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    fun toggleGotten(g: BetrayGoodsEntity) = launch { dao.toggleGotten(g.goodsId) }
-    fun togglePending(g: BetrayGoodsEntity) = launch { dao.togglePending(g.goodsId) }
-    fun savePending(g: BetrayGoodsEntity, info: PurchaseInfo) = launch { dao.savePending(g.goodsId, info) }
-    fun setQuantity(g: BetrayGoodsEntity, q: Int) = launch { dao.setQuantity(g.goodsId, q) }
-    fun setShipping(g: BetrayGoodsEntity, date: String) = launch { dao.setShipping(g.goodsId, date) }
     /** 구매예정 목록의 일괄 변경: 추가 구매 중인 보유 굿즈는 받음·취소로 다룬다 */
     fun applyPendingListStatus(targets: List<BetrayGoodsEntity>, status: GoodsStatus) =
         launch { undoableStatusChange(status, targets.size) { targets.forEach { dao.finishOrder(it, status) } } }
@@ -217,7 +206,6 @@ class BetrayViewModel(val genreId: Int) : ViewModel() {
         launch { dao.shipOrder(goods.goodsPurchaseId, date, onlyNotStarted) }
     fun applyStatus(targets: List<BetrayGoodsEntity>, status: GoodsStatus, edit: PurchaseInfoEdit?) =
         launch { dao.applyStatus(targets.map { it.goodsId }, status, edit) }
-    fun delete(g: BetrayGoodsEntity) = launch { dao.deleteWithImage(g) }
     fun toggleFavorite(charaNm: String) = launch { dao.toggleFavorite(genreId, charaNm) }
     fun reorderFavorites(names: List<String>) = launch { dao.reorderFavorites(genreId, names) }
     // ── 이 장르만 추출 ──
@@ -243,9 +231,9 @@ class BetrayViewModel(val genreId: Int) : ViewModel() {
             try {
                 // 파일 이름: wuwaGoods_버전_날짜_장르이름.zip
                 val written = BackupExport.export(context, ExportSelection.genreOnly(genreId)) { _exportProgress.value = it }
-                Toast.makeText(App.appContext, com.example.wowagoodsproject.screen.mypage.exportDoneMessage(written), Toast.LENGTH_LONG).show()
+                AppToast.makeText(App.appContext, com.example.wowagoodsproject.screen.mypage.exportDoneMessage(written), Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
-                Toast.makeText(App.appContext, tr(R.string.mypage_export_failed, e.message.orEmpty()), Toast.LENGTH_SHORT).show()
+                AppToast.makeText(App.appContext, tr(R.string.mypage_export_failed, e.message.orEmpty()), Toast.LENGTH_SHORT).show()
             } finally {
                 _isExporting.value = false
             }
@@ -280,7 +268,7 @@ class BetrayViewModel(val genreId: Int) : ViewModel() {
                 }
                 _importPlan.value = uri to plan
             } catch (e: Exception) {
-                Toast.makeText(App.appContext, tr(R.string.mypage_import_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
+                AppToast.makeText(App.appContext, tr(R.string.mypage_import_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             } finally {
                 _importInspect.value = null
             }
@@ -306,7 +294,7 @@ class BetrayViewModel(val genreId: Int) : ViewModel() {
                 }
                 com.example.wowagoodsproject.screen.mypage.ImportResultBus.show(report)
             } catch (e: Exception) {
-                Toast.makeText(App.appContext, tr(R.string.mypage_import_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
+                AppToast.makeText(App.appContext, tr(R.string.mypage_import_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             } finally {
                 _isImporting.value = false
             }

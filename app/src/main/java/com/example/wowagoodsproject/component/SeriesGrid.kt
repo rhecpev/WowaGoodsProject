@@ -107,6 +107,23 @@ fun SeriesCompactCard(
     }
 }
 
+/** 세로형 카드를 그릴 수 있는 가장 좁은 칸. 이보다 좁으면 사진 위주의 작은 카드로 바꾼다 */
+private val FULL_CARD_MIN_WIDTH = 200.dp
+
+/**
+ * 한 줄에 여러 개 놓는 시리즈 카드 한 칸(공식·비공식 공통).
+ * 태블릿은 칸이 넉넉하면 세로 화면과 같은 카드(위 사진, 아래 이름·날짜·등장 캐릭터), 휴대폰이나 좁은 칸은 [SeriesCompactCard].
+ * @param info 세로형 카드의 이름 아래 글. null 이면 날짜와 보유 수
+ */
+@Composable
+fun SeriesGridCard(card: SeriesCard, columns: Int, onClick: () -> Unit, info: String? = null, compactInfo: String = info ?: card.latest) {
+    val tablet = com.example.wowagoodsproject.navigation.useFloatingNav()
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        if (tablet && maxWidth >= FULL_CARD_MIN_WIDTH) SeriesListCard(card, isLandscape = false, onClick = onClick, info = info, inGrid = true)
+        else SeriesCompactCard(title = seriesCardLabel(card.name), info = compactInfo, image = seriesImageModel(card.cover), columns = columns, onClick = onClick)
+    }
+}
+
 /** [items] 를 [columns] 개씩 한 줄로 놓는다(마지막 줄 빈칸은 비워 둔다). */
 @Composable
 fun <T> SeriesGridRow(items: List<T>, columns: Int, card: @Composable (T) -> Unit) {

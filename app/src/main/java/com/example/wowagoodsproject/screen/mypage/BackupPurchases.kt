@@ -163,7 +163,8 @@ data class ChangedGoodsBackup(
     val isChecked: Boolean? = null,
     val oldUid: Int? = null,
     /** 걸려 있던 구매(hist_error) */
-    val purchases: List<ChangedPurchaseBackup?>? = null
+    val purchases: List<ChangedPurchaseBackup?>? = null,
+    val oldIsWish: Boolean? = null
 ) {
     data class ChangedPurchaseBackup(
         val purchaseStore: String? = null,
@@ -182,7 +183,9 @@ data class ChangedGoodsBackup(
         newPrice = newPrice.orEmpty(), newMemo = newMemo.orEmpty(), newUrl = newUrl.orEmpty(),
         changedDetail = changedDetail.orEmpty(), oldQuantity = (oldQuantity ?: 1).coerceAtLeast(1),
         isRestored = isRestored == true, statusKept = statusKept == true, newUid = newUid ?: 0,
-        isChecked = isChecked == true, oldUid = oldUid ?: 0
+        isChecked = isChecked == true, oldUid = oldUid ?: 0,
+        // 이 칸이 없는 옛 백업은 상태로만 안다
+        oldIsWish = oldIsWish ?: (oldStatus == com.example.wowagoodsproject.component.LEGACY_WISH_STATUS)
     )
 
     fun purchaseEntities(id: Int) = purchases.orEmpty().filterNotNull().map {
@@ -199,7 +202,8 @@ data class ChangedGoodsBackup(
             r.newSeries, r.newChara, r.newCategory, r.newPrice, r.newMemo, r.newUrl, r.changedDetail, r.oldQuantity,
             r.isRestored, r.statusKept, r.newUid, r.isChecked, r.oldUid,
             purchases.map { ChangedPurchaseBackup(it.purchaseStore, it.purchaseDate, it.receiveDate, it.shippingDate, it.quantity, it.isReceived) }
-                .takeIf { it.isNotEmpty() }
+                .takeIf { it.isNotEmpty() },
+            r.oldIsWish
         )
     }
 }

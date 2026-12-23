@@ -161,7 +161,8 @@ fun ReorderBar(
     onReset: (() -> Unit)?,
     onCancel: () -> Unit,
     onSave: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hint: String = tr(R.string.order_edit_hint)
 ) {
     // 첫 설정 단계에서는 '이전 · 다음'
     val inSetup = com.example.wowagoodsproject.LocalInSetup.current
@@ -174,7 +175,7 @@ fun ReorderBar(
         androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(
-            text = tr(R.string.order_edit_hint),
+            text = hint,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

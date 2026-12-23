@@ -37,10 +37,11 @@ fun showListWishHeart(status: GottenStatus, wish: Boolean): Boolean = wish || st
  * 굿즈 칸(사진 구석)·리스트 줄·굿즈 상세·세트 창이 같이 쓴다. 누르면 [com.example.wowagoodsproject.db.toggleGoodsWish].
  */
 @Composable
-fun WishHeart(on: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier, size: Dp = 22.dp, readOnly: Boolean = false, enabled: Boolean = true) {
+fun WishHeart(on: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier, size: Dp = 22.dp, readOnly: Boolean = false, enabled: Boolean = true, itemKey: Any? = null) {
     // 누르자마자 바뀌어 보이게 먼저 반영하고, DB 값이 돌아오면([on] 이 바뀌면) 그 값으로 맞춘다.
     // (목록은 DB 가 바뀐 뒤 굿즈 수천 개를 다시 읽고 정렬해서야 새 값이 와, 기다리면 한 박자 늦게 보였다)
-    var shown by androidx.compose.runtime.remember(on) { androidx.compose.runtime.mutableStateOf(on) }
+    // 목록 칸은 다른 굿즈가 이어 쓰므로 [itemKey] 가 바뀌어도 새로 시작한다(위시 필터에서 하트를 끄면 당겨진 굿즈가 꺼져 보였다).
+    var shown by androidx.compose.runtime.remember(on, itemKey) { androidx.compose.runtime.mutableStateOf(on) }
     @Suppress("NAME_SHADOWING") val on = shown
     // 보유 굿즈는 위시를 켤 수 없다([enabled] false): 반투명하게 두고 누르지 못한다(켜져 있으면 끌 수는 있다)
     val locked = !enabled && !on

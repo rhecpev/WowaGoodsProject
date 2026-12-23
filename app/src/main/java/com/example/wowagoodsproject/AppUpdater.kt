@@ -15,6 +15,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
+import com.example.wowagoodsproject.component.AppToast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -248,11 +249,13 @@ object AppUpdater {
     private val _resumeTick = MutableStateFlow(0)
     val resumeTick: StateFlow<Int> = _resumeTick
     fun onResume() {
-        awaitingReturn = false
+        sentAt = 0L
         _resumeTick.value++
     }
-    /** 데이터를 새 앱으로 넘기고 아직 이 앱으로 돌아오지 않았는지 */
-    @Volatile private var awaitingReturn = false
+    /** 데이터를 새 앱으로 넘긴 시각(켜진 뒤 ms). 이 앱으로 돌아오면 0 */
+    @Volatile private var sentAt = 0L
+    /** 분할 화면에서는 돌아와도 onResume 이 오지 않으므로 이만큼 지나면 다시 보낼 수 있게 한다 */
+    private const val RESEND_AFTER_MS = 30_000L
 
     /** 플레이 스토어의 앱 페이지([id], 기본은 이 앱)를 연다. 플레이 스토어 앱을 못 열면 웹 페이지로 연다. */
     fun openStorePage(context: Context, id: String = context.packageName) {
@@ -345,7 +348,7 @@ object AppUpdater {
                 if (r.isNewer) _state.value = stateFor(context, r)
                 else {
                     _state.value = State.Idle
-                    if (toastIfLatest) Toast.makeText(context, tr(R.string.appupd_latest_toast, BuildConfig.VERSION_NAME), Toast.LENGTH_SHORT).show()
+                    if (toastIfLatest) AppToast.makeText(context, tr(R.string.appupd_latest_toast, BuildConfig.VERSION_NAME), Toast.LENGTH_SHORT).show()
                 }
             } catch (e: CancellationException) {
                 // 화면을 떠나 확인이 취소된 것은 실패가 아니다. 알리지 않고 멈춘다.
@@ -353,7 +356,7 @@ object AppUpdater {
                 throw e
             } catch (e: Exception) {
                 _state.value = State.Idle
-                Toast.makeText(context, tr(R.string.appupd_check_failed, e.message ?: tr(R.string.appupd_check_internet)), Toast.LENGTH_LONG).show()
+                AppToast.makeText(context, tr(R.string.appupd_check_failed, e.message ?: tr(R.string.appupd_check_internet)), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -505,13 +508,13 @@ object AppUpdater {
         val context = activityContext.applicationContext
         if (_state.value is State.Exporting) return
         // 새 앱으로 넘긴 뒤 이 앱으로 돌아오기 전까지는 다시 보내지 않는다(새 앱이 아직 앞 파일을 읽고 있다).
-        if (awaitingReturn) return
+        if (sentAt != 0L && android.os.SystemClock.elapsedRealtime() - sentAt < RESEND_AFTER_MS) return
         // 새 앱이 깔려 있어도 옮기기를 받는 기능이 없는 예전 버전(플레이 3.2 등)이면 보내지 않고 업데이트부터 안내한다.
         // 받는 쪽 필터가 content 주소를 요구하니 가짜 content 주소로 찾는다(주소 없이 type 만 주면 맞지 않는다).
         val probe = Intent(ACTION_IMPORT_BACKUP).setPackage(NEW_PACKAGE)
             .setDataAndType(Uri.parse("content://${context.packageName}.provider/probe.zip"), "application/zip")
         if (context.packageManager.resolveActivity(probe, 0) == null) {
-            Toast.makeText(context, tr(R.string.migrate_new_app_outdated), Toast.LENGTH_LONG).show()
+            AppToast.makeText(context, tr(R.string.migrate_new_app_outdated), Toast.LENGTH_LONG).show()
             return
         }
         val back = _state.value
@@ -530,15 +533,15 @@ object AppUpdater {
                     .setDataAndType(uri, "application/zip")
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
                 context.startActivity(intent)
-                awaitingReturn = true
+                sentAt = android.os.SystemClock.elapsedRealtime()
                 _state.value = State.Idle
-                Toast.makeText(context, tr(R.string.migrate_sent), Toast.LENGTH_LONG).show()
+                AppToast.makeText(context, tr(R.string.migrate_sent), Toast.LENGTH_LONG).show()
             } catch (e: CancellationException) {
                 _state.value = back
                 throw e
             } catch (e: Exception) {
                 _state.value = back
-                Toast.makeText(context, tr(R.string.migrate_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
+                AppToast.makeText(context, tr(R.string.migrate_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             }
         }
     }

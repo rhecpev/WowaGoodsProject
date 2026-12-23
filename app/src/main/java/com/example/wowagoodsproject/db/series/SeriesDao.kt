@@ -19,6 +19,13 @@ interface SeriesDao {
     @Update
     suspend fun update(series: SeriesEntity)
 
+    /** 안 읽은 새소식 수(홈 제목 · 하단 메뉴의 빨간 점) */
+    @Query("SELECT COUNT(*) FROM tb_series WHERE seriesIsRead = 0")
+    fun unreadCountFlow(): kotlinx.coroutines.flow.Flow<Int>
+
+    @Query("UPDATE tb_series SET seriesIsRead = 1 WHERE seriesId = :id")
+    suspend fun markRead(id: Int)
+
     @Delete
     suspend fun delete(series: SeriesEntity)
 

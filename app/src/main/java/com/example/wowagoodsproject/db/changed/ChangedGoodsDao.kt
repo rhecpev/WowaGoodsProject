@@ -12,6 +12,9 @@ interface ChangedGoodsDao {
     @Query("SELECT * FROM tb_changed_goods ORDER BY changedTime DESC, changedId DESC")
     fun getAllFlow(): Flow<List<ChangedGoodsEntity>>
 
+    @Query("SELECT * FROM tb_changed_goods ORDER BY changedId")
+    suspend fun getAll(): List<ChangedGoodsEntity>
+
     @Query("SELECT * FROM tb_changed_goods WHERE isRestored = 0 ORDER BY changedTime DESC, changedId DESC")
     fun getPendingFlow(): Flow<List<ChangedGoodsEntity>>
 

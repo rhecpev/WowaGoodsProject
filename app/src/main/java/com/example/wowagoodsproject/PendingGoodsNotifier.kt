@@ -213,6 +213,24 @@ object PendingGoodsNotifier {
         }
     }
 
+    /**
+     * 백업을 불러오면 구매예정 줄이 새 번호를 받아, 주문별로 남긴 '알림 받지 않기'·알린 기록이 풀린다.
+     * 주문 번호를 뺀 예전 형식 키를 함께 남겨 두면 다음 확인 때 새 번호로 옮겨진다([checkAndNotify]).
+     */
+    internal fun keepAcrossRestore(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        fun legacy(key: String): String? = key.split(":").takeIf { it.size == 5 }?.dropLast(1)?.joinToString(":")
+        val muted = prefs.getStringSet(KEY_MUTED, emptySet()).orEmpty()
+        val slots = prefs.getStringSet(KEY_NOTIFIED_SLOTS, emptySet()).orEmpty()
+        prefs.edit()
+            .putStringSet(KEY_MUTED, muted.mapTo(mutableSetOf()) { legacy(it) ?: it })
+            .putStringSet(KEY_NOTIFIED_SLOTS, slots.mapTo(mutableSetOf()) { entry ->
+                val key = entry.substringBefore("|")
+                legacy(key)?.let { "$it|${entry.substringAfter("|")}" } ?: entry
+            })
+            .apply()
+    }
+
     /** 알림의 "이 굿즈 알림 받지 않기" 를 눌렀을 때 */
     internal fun mute(context: Context, key: String, notificationId: Int) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -300,9 +318,15 @@ class PendingGoodsWorker(
     context: Context,
     params: WorkerParameters
 ) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result = try {
         PendingGoodsNotifier.checkAndNotify(applicationContext)
-        return Result.success()
+        DailySchedule.markPendingChecked(applicationContext)
+        Result.success()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        android.util.Log.w("PendingGoodsWorker", "구매예정 확인 실패: ${e.message}")
+        if (runAttemptCount < 3) Result.retry() else Result.failure()
     }
 }
 

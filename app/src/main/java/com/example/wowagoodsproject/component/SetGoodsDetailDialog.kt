@@ -75,7 +75,9 @@ fun SetGoodsDetailDialog(
     /** 구성품 큰 사진의 오른쪽 위 단추: 부르는 쪽이 세트를 닫고 그 구성품을 굿즈 상세로 띄운다. null 이면 단추를 두지 않는다. */
     onOpenDetail: ((GoodsEntity) -> Unit)? = null,
     /** 구성품 상세의 상태 줄(수집제외 포함)이 상태를 바로 적는다. */
-    onSetStatus: (GoodsEntity, GoodsStatus) -> Unit = { g, s -> com.example.wowagoodsproject.db.setGoodsStatus(g, s) }
+    onSetStatus: (GoodsEntity, GoodsStatus) -> Unit = { g, s -> com.example.wowagoodsproject.db.setGoodsStatus(g, s) },
+    /** 구성품의 배송 시작 ↔ 취소 */
+    onToggleShipping: (GoodsEntity) -> Unit = { com.example.wowagoodsproject.db.toggleGoodsShipping(it) }
 ){
     // 구매 정보를 받는 중인 대상. 구성품 하나면 그 굿즈, 일괄 변경이면 null 인 채로 bulkPending 이 켜진다.
     var pendingTarget by remember { mutableStateOf<GoodsEntity?>(null) }
@@ -214,34 +216,12 @@ fun SetGoodsDetailDialog(
         val comp = currentComponent
         if (comp != null) {
             GoodsDetailDialog(
-                itemKey = goodsIdentity(comp),
-                imgPath = comp.imgPath,
-                series = comp.series,
-                chara = comp.chara,
-                category = comp.category,
-                price = comp.price,
-                isGotten = comp.isGotten,
-                goodsStatus = comp.status,
-                isWish = comp.isWish,
-                onToggleWish = { com.example.wowagoodsproject.db.toggleGoodsWish(comp) },
-                isExcluded = comp.isExcluded,
-                onToggleExcluded = { com.example.wowagoodsproject.db.toggleGoodsExcluded(comp) },
-                extraPurchase = com.example.wowagoodsproject.db.extraPurchaseOf(comp),
-                onSetStatus = { s -> onSetStatus(comp, s) },
-                isPending = comp.status == GoodsStatus.PENDING,
-                memo = comp.goodsMemo,
-                categoryTr = comp.categoryTr,
-                memoTr = comp.memoTr,
-                priceTr = comp.priceTr,
+                goods = comp,
                 onDismiss = onDismiss,
-                onToggleGotten = { onToggleGotten(comp) },
-                onSetPending = { onSetPending(comp) },
-                onDelete = {},
-                showDelete = false,
-                purchaseInfo = comp.purchaseInfo,
-                onSavePendingInfo = onSavePendingInfo?.let { save -> { info -> save(comp, info) } },
-                quantity = comp.quantity,
-                onQuantityChange = onQuantityChange?.let { change -> { q -> change(comp, q) } },
+                onSetStatus = { s -> onSetStatus(comp, s) },
+                onSavePendingInfo = { info -> onSavePendingInfo?.invoke(comp, info) ?: com.example.wowagoodsproject.db.saveGoodsPending(comp, info) },
+                onQuantityChange = { q -> onQuantityChange?.invoke(comp, q) ?: com.example.wowagoodsproject.db.setGoodsQuantity(comp, q) },
+                onToggleShipping = { onToggleShipping(comp) },
                 onSeriesClick = { onSeriesClick?.invoke(comp) }
             )
         } else {
@@ -338,7 +318,8 @@ fun SetGoodsDetailDialog(
                                             onEditPurchase = if (onSavePendingInfo != null) {
                                                 { pendingTarget = currentComponent }
                                             } else null,
-                                            onQuantityChange = onQuantityChange?.let { change -> { q -> change(currentComponent, q) } }
+                                            onQuantityChange = onQuantityChange?.let { change -> { q -> change(currentComponent, q) } },
+                                            onToggleShipping = { onToggleShipping(currentComponent) }
                                         )
                                     }
                                 } else {
@@ -554,7 +535,9 @@ private fun SelectedComponentDetail(
     /** 구매예정 구성품의 구매 정보 고치기. null 이면 수정 버튼 없이 보여 주기만 한다. */
     onEditPurchase: (() -> Unit)? = null,
     /** 이 구성품의 보유 수량 바꾸기. 미보유이거나 null 이면 수량 칸을 두지 않는다. */
-    onQuantityChange: ((Int) -> Unit)? = null
+    onQuantityChange: ((Int) -> Unit)? = null,
+    /** 구매예정 구성품의 배송 시작 ↔ 취소 */
+    onToggleShipping: () -> Unit
 ) {
     val model = goodsImageModel(comp.imgPath)
     // 누르자마자 숫자가 바뀌어 보이게 먼저 반영하고, DB 값이 돌아오면 그 값으로 맞춘다(굿즈 상세와 같은 방식).
@@ -578,17 +561,23 @@ private fun SelectedComponentDetail(
         // 가로 화면: 보유 상태 버튼은 감싸는 칸 맨 아래에 따로 고정해 둔다(여기서는 그리지 않는다).
         // 위시 하트는 굿즈 상세처럼 종류 이름 바로 옆
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = comp.categoryLabel(),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false)
-            )
-            WishHeart(on = shownWish, onToggle = toggleWish, enabled = comp.status != GoodsStatus.GOTTEN)
-            ExcludeToggle(on = shownExcluded, enabled = canExclude, onToggle = toggleExcluded)
+            Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = comp.categoryLabel(),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                WishHeart(on = shownWish, onToggle = toggleWish, enabled = comp.status != GoodsStatus.GOTTEN)
+                ExcludeToggle(on = shownExcluded, enabled = canExclude, onToggle = toggleExcluded)
+            }
+            if (comp.status == GoodsStatus.PENDING) {
+                Spacer(modifier = Modifier.width(12.dp))
+                ShippingToggleBox(shippingDate = comp.shippingDate, onToggle = onToggleShipping)
+            }
         }
         Spacer(modifier = Modifier.height(8.dp))
         ComponentPhoto(

@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.navigation
 
+import androidx.compose.ui.draw.shadow
 import com.example.wowagoodsproject.component.pageBackground
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
@@ -10,6 +11,7 @@ import kotlinx.coroutines.flow.first
 import com.example.wowagoodsproject.App
 import android.content.res.Configuration
 import android.widget.Toast
+import com.example.wowagoodsproject.component.AppToast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.add
 import com.example.wowagoodsproject.component.pageBase
@@ -118,14 +120,22 @@ fun MainScreen(
     val myPageCurrentSection by myPageViewModel.currentSection.collectAsState()
     val unreadNewsCount by myPageViewModel.unreadNewsCount.collectAsState()
     val myPageNeedsAttention by myPageViewModel.needsAttention.collectAsState()
+    // 홈 탭: 안 읽은 새소식(시리즈) · 마이페이지 탭: 안 읽은 알림이나 확인할 것이 있을 때 빨간 점
+    val unreadSeriesCount by remember { App.seriesDatabase.seriesDao().unreadCountFlow() }.collectAsState(0)
+    fun navBadge(item: BottomNavItem): Boolean = when (item.route) {
+        BottomNavItem.Home.route -> unreadSeriesCount > 0
+        BottomNavItem.MyPage.route -> unreadNewsCount > 0 || myPageNeedsAttention
+        else -> false
+    }
     // 하단(가로 화면은 왼쪽) 메뉴를 숨기는 화면들. 캐릭터의 굿즈 화면에서는 공식 시리즈 화면처럼 메뉴를 남겨 둔다.
     // 홈 화면 순서를 바꾸는 동안에도 숨긴다(그 자리에 저장·취소 줄이 온다)
     val homeReordering by com.example.wowagoodsproject.screen.home.HomeSectionOrder.editing.collectAsState()
     val seriesColumnsEditing by com.example.wowagoodsproject.component.SeriesColumns.editing.collectAsState()
+    val homeWishViewEditing by com.example.wowagoodsproject.screen.home.HomeWishDisplay.editing.collectAsState()
     // 순서·개수 바꾸기는 그 화면에서만 숨긴다. 떠나는 화면까지 숨기면 옮겨 가기 전에 늘어나 들썩인다.
     fun hidesNav(route: String?): Boolean = when (route) {
         null -> false
-        BottomNavItem.Home.route -> homeReordering
+        BottomNavItem.Home.route -> homeReordering || homeWishViewEditing
         BottomNavItem.Series.route -> seriesColumnsEditing
         BottomNavItem.MyPage.route -> myPageCurrentSection != null
         BottomNavItem.FanArt.route, "detail_order", "favorite_chara", "patch_notes", "news", "betray" -> true
@@ -137,6 +147,13 @@ fun MainScreen(
     // 본문 크기가 바뀌면 NavHost 가 크기를 서서히 맞추면서 화면이 위아래로 들썩인다.
     var navBarPadding by remember { mutableStateOf(0.dp) }
     var systemBarPadding by remember { mutableStateOf(0.dp) }
+    // 태블릿의 떠 있는 메뉴가 덮는 높이(시스템 줄 포함). 0 보다 크면 본문은 비우지 않고 화면 끝까지 그린다
+    var navOverlap by remember { mutableStateOf(0.dp) }
+    // 태블릿 홈의 위시 상세 칸: 왼쪽에 열리면 -1, 오른쪽이면 1, 닫히면 0. 떠 있는 메뉴를 비어 있는 쪽 절반으로 옮긴다
+    var homePaneSide by remember { mutableIntStateOf(0) }
+    // 홈 위시 굿즈 상세. 홈 탭을 다시 누르면 닫을 수 있게 여기서 들고 있는다
+    val homeWishDetail: com.example.wowagoodsproject.component.GoodsDetailViewModel =
+        androidx.lifecycle.viewmodel.compose.viewModel(key = "homeWishDetail")
     // 하단 메뉴 바탕은 본문 아래쪽 바탕과 같은 색으로 깔고, 위쪽 그림자로만 갈라 보이게 한다.
     val navBackground = MaterialTheme.colorScheme.pageBase
     val navSelected = MaterialTheme.colorScheme.primary
@@ -158,6 +175,7 @@ fun MainScreen(
     var charaReturnRoute by remember { mutableStateOf<String?>(null) }
     fun resetTab(route: String) {
         when (route) {
+            BottomNavItem.Home.route -> homeWishDetail.dismissDialog()
             // 굿즈 화면에서 걸어 둔 필터가 다음에 여는 시리즈·캐릭터에 남지 않게 함께 푼다.
             BottomNavItem.Series.route -> {
                 seriesViewModel.clearSelectedSeries()
@@ -202,6 +220,23 @@ fun MainScreen(
         else action()
     }
 
+    /**
+     * 탭을 옮긴다. 탭 위에 띄운 화면(변경된 굿즈·소식 등)은 먼저 닫는다.
+     * 띄운 채로 옮기면 그 탭 상태에 함께 저장돼, 나중에 그 탭을 열 때 그 화면이 다시 위에 뜬다.
+     */
+    fun moveToTab(route: String) {
+        while (navController.currentDestination?.route in SUB_ROUTES) {
+            if (!navController.popBackStack()) break
+        }
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
     /** 지금 화면을 돌아갈 곳으로 적는다. 시리즈 화면 자체이거나 기억할 수 없는 화면이면 null */
     fun currentOrigin(): ReturnTarget? {
         val cur = navController.currentDestination?.route ?: return null
@@ -215,13 +250,7 @@ fun MainScreen(
 
     /** 기억해 둔 화면으로 돌아간다. 그 탭의 상태(연 캐릭터·목록·필터)는 비우지 않는다. */
     fun returnTo(target: ReturnTarget) {
-        navController.navigate(target.tab) {
-            popUpTo(navController.graph.findStartDestination().id) {
-                saveState = true
-            }
-            launchSingleTop = true
-            restoreState = true
-        }
+        moveToTab(target.tab)
         target.sub?.let { sub ->
             if (navController.currentDestination?.route != sub) navController.navigate(sub) { launchSingleTop = true }
         }
@@ -229,19 +258,10 @@ fun MainScreen(
 
     fun navigateToSeries(seriesName: String) {
         val origin = currentOrigin()
-        // 비공식·소식·변경된 굿즈 화면을 띄운 채로 탭을 옮기면 그 탭 상태에 화면까지 저장돼,
-        // 나중에 그 탭을 누를 때 그 화면이 다시 열린다. 먼저 닫고 옮긴 뒤, 돌아올 때 다시 연다.
-        origin?.sub?.let { navController.popBackStack(it, inclusive = true) }
         // 공식 탭에서 예전에 걸어 둔 굿즈 필터가 새로 여는 시리즈에 남지 않게 푼다.
         filterViewModel.setFilter(FilterType.ALL)
         filterViewModel.clearGoodsFilter()
-        navController.navigate(BottomNavItem.Series.route) {
-            popUpTo(navController.graph.findStartDestination().id) {
-                saveState = true
-            }
-            launchSingleTop = true
-            restoreState = true
-        }
+        moveToTab(BottomNavItem.Series.route)
         val series = seriesViewModel.seriesList.value.find { it.seriesNm == seriesName }
         series?.let { seriesViewModel.selectSeries(it) }
         // 시리즈 화면 안에서 다른 시리즈로 옮긴 경우는 처음 들어온 곳을 그대로 둔다.
@@ -262,13 +282,7 @@ fun MainScreen(
         // 떠나는 탭이면 화면이 치워진 뒤, 같은 탭이면 바로 비운다.
         fun clear(screen: String, action: () -> Unit) = if (route != screen) afterLeaving(screen, action) else action()
         clear(BottomNavItem.MyPage.route) { myPageViewModel.setSection(null); myPageViewModel.clearGoodsFilters() }
-        navController.navigate(route) {
-            popUpTo(navController.graph.findStartDestination().id) {
-                saveState = true
-            }
-            launchSingleTop = true
-            restoreState = true
-        }
+        moveToTab(route)
     }
 
     /** 비공식 탭의 [seriesName] 시리즈를 연다(다른 탭에서 비공식 굿즈의 시리즈 이름을 눌렀을 때). */
@@ -308,7 +322,7 @@ fun MainScreen(
     fun openGoodsFrom(focus: GoodsFocus) {
         if (seriesViewModel.seriesList.value.none { it.seriesNm == focus.series }) {
             // 원본 데이터에서 시리즈가 없어진 경우. 기록은 그대로 남는다.
-            Toast.makeText(context, tr(R.string.series_not_found), Toast.LENGTH_SHORT).show()
+            AppToast.makeText(context, tr(R.string.series_not_found), Toast.LENGTH_SHORT).show()
             return
         }
         navigateToSeries(focus.series)
@@ -419,7 +433,18 @@ fun MainScreen(
                 enterTransition = enterTransition, exitTransition = exitTransition,
                 popEnterTransition = popEnterTransition, popExitTransition = popExitTransition
             ) { entry ->
-                Box(Modifier.fillMaxSize().padding(bottom = if (currentHidesNav(route)) systemBarPadding else navBarPadding)) { content(entry) }
+                val underNav = !currentHidesNav(route) && navOverlap > 0.dp
+                val bottom = when {
+                    underNav -> 0.dp
+                    currentHidesNav(route) -> systemBarPadding
+                    else -> navBarPadding
+                }
+                CompositionLocalProvider(
+                    com.example.wowagoodsproject.component.LocalBottomOverlap provides if (underNav) navOverlap else 0.dp,
+                    com.example.wowagoodsproject.component.LocalSystemBottom provides systemBarPadding
+                ) {
+                    Box(Modifier.fillMaxSize().padding(bottom = bottom)) { content(entry) }
+                }
             }
             NavHost(
                 navController = navController,
@@ -448,9 +473,20 @@ fun MainScreen(
                             // 뒤로 가기로 구매예정을 닫으면 홈으로 돌아온다
                             sectionReturnRoute = BottomNavItem.Home.route
                         },
+                        onOpenWish = {
+                            navigateToTab(BottomNavItem.MyPage.route)
+                            myPageViewModel.setSection("wish")
+                            sectionReturnRoute = BottomNavItem.Home.route
+                        },
+                        onOpenSeriesByName = { navigateToSeries(it) },
+                        onOpenFanSeries = { navigateToFanSeries(it) },
+                        onOpenGoodsInSeries = { openGoodsInSeries(it) },
+                        onPaneChange = { homePaneSide = it },
+                        wishDetail = homeWishDetail,
                         onOpenNews = { openNews() },
-                        // 순서 바꾸기를 마치면 마이페이지(설정 탭)로 돌아간다
+                        // 순서 바꾸기를 마치면 마이페이지로 돌아간다
                         onReorderDone = { instantMove = true; navigateToTab(BottomNavItem.MyPage.route) },
+                        onWishViewDone = { instantMove = true; navigateToTab(BottomNavItem.MyPage.route) },
                         // 선호 캐릭터 수집 현황: 막대 색은 마이페이지 보유 굿즈 게이지와 같다. '전체 보기'는 캐릭터별 화면
                         myPageViewModel = myPageViewModel,
                         onOpenCharas = { navigateToTab(BottomNavItem.Character.route) },
@@ -553,6 +589,12 @@ fun MainScreen(
                         onNavigateToNews = { openNews() },
                         // '홈 화면 순서'에서만 쓴다
                         onNavigateToHome = { instantMove = true; navigateToTab(BottomNavItem.Home.route) },
+                        // 실제 홈을 위시 보기 바꾸기 모드로 연다
+                        onEditHomeWishView = {
+                            instantMove = true
+                            com.example.wowagoodsproject.screen.home.HomeWishDisplay.startEdit()
+                            navigateToTab(BottomNavItem.Home.route)
+                        },
                         // 실제 공식 탭을 시리즈 개수 바꾸기 모드로 연다
                         onEditSeriesColumns = {
                             instantMove = true
@@ -567,7 +609,7 @@ fun MainScreen(
                             openScope.launch {
                                 val sample = com.example.wowagoodsproject.screen.mypage.loadOrderSample()
                                 if (navController.currentDestination?.route != BottomNavItem.MyPage.route) return@launch
-                                if (sample == null) Toast.makeText(context, tr(R.string.empty_goods), Toast.LENGTH_SHORT).show()
+                                if (sample == null) AppToast.makeText(context, tr(R.string.empty_goods), Toast.LENGTH_SHORT).show()
                                 else {
                                     detailOrderSample = sample
                                     instantMove = true
@@ -650,12 +692,62 @@ fun MainScreen(
         }
     }
 
-    // 가로 2번 모드(8인치 이상 태블릿): 굿즈 상세·필터·고르기 창을 열면 오른쪽 절반 칸이 밀고 들어와 거기에 연다.
+    com.example.wowagoodsproject.component.GridColumnsGuideHost(listModeViewModel, widthSizeClass)
+
+    // 가로 2번 모드(8인치 이상 태블릿): 굿즈 상세·필터·고르기 창을 열면 본문 위에 겹치는 오른쪽 절반 칸에 연다.
     // 8인치 미만은 1번 모드: 창이 오른쪽에서 덮어서 나온다(AdaptiveSheet 가 알아서 한다).
     val fixedPane = isLandscape && com.example.wowagoodsproject.component.useFixedSidePane()
     val sidePane = com.example.wowagoodsproject.component.rememberSidePaneState()
-    // 가로 화면은 메뉴가 왼쪽에 있고 시스템 줄은 바깥에서 비켜 두므로 아래 여백이 없다
-    if (isLandscape) androidx.compose.runtime.SideEffect { navBarPadding = 0.dp; systemBarPadding = 0.dp }
+    // 태블릿은 메뉴를 하단에 띄우고, 휴대폰은 세로면 하단에 붙이고 가로면 왼쪽에 둔다. 키보드가 올라오면 띄운 메뉴는 숨긴다.
+    val floatingNav = useFloatingNav()
+    val floatingNavSpace = if (floatingNav && !com.example.wowagoodsproject.component.isTypingInLandscape()) FLOATING_NAV_SPACE else 0.dp
+    val showFloatingNav = floatingNavSpace > 0.dp && !isInSubScreen
+    // 가로 화면: 휴대폰은 시스템 줄을 바깥에서 비켜 두고, 태블릿은 본문을 화면 끝까지 그린다(키보드가 올라오면 바깥에서 비킨다)
+    val landscapeBottom = if (floatingNavSpace > 0.dp) WindowInsets.systemBars.asPaddingValues().calculateBottomPadding() else 0.dp
+    if (isLandscape) androidx.compose.runtime.SideEffect {
+        navBarPadding = 0.dp
+        systemBarPadding = landscapeBottom
+        navOverlap = landscapeBottom + floatingNavSpace
+    }
+    val onSideTabClick: (BottomNavItem) -> Unit = { item ->
+        // 2번 모드에서 상세 칸이 열려 있으면 탭을 옮기는 것과 동시에 칸을 바로 없앤다.
+        sidePane.closeAllNow()
+        if (currentRoute == item.route) {
+            resetTab(item.route)
+        } else {
+            charaReturnRoute = null
+            moveToTab(item.route)
+        }
+    }
+    val navShift by androidx.compose.animation.core.animateFloatAsState(
+        when {
+            // 오른쪽 칸이 본문을 덮으면 메뉴가 가리지 않게 왼쪽 절반으로 옮긴다
+            fixedPane && sidePane.isOpen -> 1f
+            currentRoute == BottomNavItem.Home.route -> homePaneSide.toFloat()
+            else -> 0f
+        },
+        androidx.compose.animation.core.tween(com.example.wowagoodsproject.component.SIDE_PANE_ANIM_MS),
+        label = "navShift"
+    )
+    val floatingBar: @Composable (Modifier) -> Unit = { m ->
+        if (showFloatingNav) BoxWithConstraints(modifier = m.fillMaxWidth()) { FloatingNavBar(
+            entries = items.map { item ->
+                FloatingNavEntry(
+                    label = item.label,
+                    selected = currentRoute == item.route,
+                    selectedIcon = item.selectedIcon,
+                    unselectedIcon = item.unselectedIcon,
+                    iconRes = item.iconRes(currentRoute == item.route),
+                    badge = navBadge(item),
+                    onClick = { onSideTabClick(item) }
+                )
+            },
+            modifier = Modifier.padding(
+                start = maxWidth / 2 * (-navShift).coerceAtLeast(0f),
+                end = maxWidth / 2 * navShift.coerceAtLeast(0f)
+            ).fillMaxWidth()
+        ) }
+    }
     if (isLandscape) CompositionLocalProvider(
         // 세로 모드의 Scaffold 는 기본 글자/아이콘 색을 onBackground 로 깔아 준다.
         // 가로 모드는 Row 만 써서 이 값이 빠지므로, 색을 따로 안 준 글자가 세로와 달라지지 않게 같은 값을 준다.
@@ -668,9 +760,12 @@ fun MainScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.pageBase)
-                .safeDrawingPadding()
+                .then(
+                    if (floatingNav) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)).imePadding()
+                    else Modifier.safeDrawingPadding()
+                )
         ) {
-            if (!isInSubScreen) {
+            if (!isInSubScreen && !floatingNav) {
                 NavigationRail(
                     containerColor = navBackground,
                     contentColor = navSelected,
@@ -680,33 +775,17 @@ fun MainScreen(
                     items.forEach { item ->
                         NavigationRailItem(
                             selected = currentRoute == item.route,
-                            onClick = {
-                                // 2번 모드에서 상세 칸이 열려 있으면 탭을 옮기는 것과 동시에 칸을 바로 없앤다.
-                                sidePane.closeAllNow()
-                                if (currentRoute == item.route) {
-                                    resetTab(item.route)
-                                } else {
-                                    charaReturnRoute = null
-                                    navController.navigate(item.route) {
-                                        popUpTo(navController.graph.findStartDestination().id) {
-                                            saveState = true
-                                        }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                }
-                            },
+                            onClick = { onSideTabClick(item) },
                             label = { TabLabel(item.label) },
                             icon = {
                                 BadgedBox(
                                     badge = {
-                                        // 마이페이지 탭: 안 읽은 소식이나 확인할 것(미처리 변경·날짜 지난 구매예정)이 있을 때 빨간 점.
-                                        if (item.route == BottomNavItem.MyPage.route && (unreadNewsCount > 0 || myPageNeedsAttention)) {
+                                        if (navBadge(item)) {
                                             Badge()
                                         }
                                     }
                                 ) {
-                                    TabIcon(selected = currentRoute == item.route, selectedIcon = item.selectedIcon, unselectedIcon = item.unselectedIcon, iconRes = item.iconRes)
+                                    TabIcon(selected = currentRoute == item.route, selectedIcon = item.selectedIcon, unselectedIcon = item.unselectedIcon, iconRes = item.iconRes(currentRoute == item.route))
                                 }
                             },
                             colors = NavigationRailItemDefaults.colors(
@@ -722,51 +801,57 @@ fun MainScreen(
                 }
             }
             if (fixedPane) {
-                // 아무것도 안 열었으면 왼쪽 화면이 전체 폭을 쓴다.
-                // 굿즈 등을 누르면 오른쪽 칸이 옆에서 밀고 들어와 [왼쪽 화면 | 오른쪽 칸] 반반이 되고, 닫으면 밀려 나가며 접힌다(탭 이동은 바로 사라짐).
+                // 본문은 늘 전체 폭을 쓴다. 굿즈 등을 누르면 오른쪽 절반 칸이 본문 위에 겹쳐 밀려 나온다(본문 배치는 그대로).
+                // 가리지 않은 왼쪽은 계속 누를 수 있어 다른 굿즈를 누르면 칸 내용만 바뀐다.
                 BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    val leftClass = widthSizeClassOf(if (sidePane.isOpen) maxWidth / 2 else maxWidth)
-                    Row(modifier = Modifier.fillMaxSize()) {
-                        // 세트 구성품처럼 목록 자리를 바꾸는 가운데 칸은 왼쪽 화면 위에 겹쳐 그린다
-                        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                            navHost(Modifier.fillMaxSize(), leftClass)
-                            com.example.wowagoodsproject.component.MiddlePaneHost(sidePane, Modifier.matchParentSize())
-                        }
-                        val paneAnim = com.example.wowagoodsproject.component.SIDE_PANE_ANIM_MS
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = sidePane.isOpen,
-                            enter = androidx.compose.animation.expandHorizontally(
-                                androidx.compose.animation.core.tween(paneAnim), expandFrom = androidx.compose.ui.Alignment.Start
-                            ) + androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(paneAnim)) { it / 2 },
-                            // 닫을 때(같은 굿즈 다시 누르기·닫기·뒤로)는 나올 때 거꾸로 밀려 나가며 접히고, 탭을 옮길 때는 바로 사라진다
-                            exit = if (sidePane.closeInstantly) androidx.compose.animation.ExitTransition.None else {
-                                androidx.compose.animation.shrinkHorizontally(
-                                    androidx.compose.animation.core.tween(paneAnim), shrinkTowards = androidx.compose.ui.Alignment.Start
-                                ) + androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(paneAnim)) { it / 2 }
-                            },
-                            modifier = Modifier.fillMaxHeight()
-                        ) {
-                            // 폭은 안쪽에서 정해야 펼쳐지는 애니메이션이 0 → 절반으로 자란다
-                            Row(modifier = Modifier.fillMaxWidth(0.5f).fillMaxHeight()) {
-                                VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                com.example.wowagoodsproject.component.SidePaneHost(sidePane, Modifier.weight(1f).fillMaxHeight())
-                            }
-                        }
+                    navHost(Modifier.fillMaxSize(), widthSizeClassOf(maxWidth))
+                    // 세트 구성품처럼 목록 자리를 바꾸는 가운데 칸은 오른쪽 칸에 가리지 않는 왼쪽 절반에 겹쳐 그린다
+                    com.example.wowagoodsproject.component.MiddlePaneHost(
+                        sidePane,
+                        Modifier.align(androidx.compose.ui.Alignment.CenterStart).fillMaxWidth(0.5f).fillMaxHeight(),
+                        bottomInset = landscapeBottom + if (showFloatingNav) floatingNavSpace else 0.dp
+                    )
+                    floatingBar(Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(bottom = landscapeBottom))
+                    val paneAnim = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(com.example.wowagoodsproject.component.SIDE_PANE_ANIM_MS)
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = sidePane.isOpen,
+                        enter = androidx.compose.animation.slideInHorizontally(paneAnim) { it },
+                        // 닫을 때(같은 굿즈 다시 누르기·닫기·뒤로)는 밀려 나가고, 탭을 옮길 때는 바로 사라진다
+                        exit = if (sidePane.closeInstantly) androidx.compose.animation.ExitTransition.None
+                        else androidx.compose.animation.slideOutHorizontally(paneAnim) { it },
+                        modifier = Modifier.align(androidx.compose.ui.Alignment.CenterEnd).fillMaxWidth(0.5f).fillMaxHeight()
+                    ) {
+                        com.example.wowagoodsproject.component.SidePaneHost(
+                            sidePane,
+                            // 아래 깔린 본문과 갈라 보이게 그림자를 준다
+                            Modifier.fillMaxSize().shadow(12.dp, com.example.wowagoodsproject.component.RightPanelShape),
+                            bottomInset = landscapeBottom
+                        )
                     }
                 }
             } else {
-                navHost(Modifier, widthSizeClass)
+                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    navHost(Modifier.fillMaxSize(), widthSizeClass)
+                    floatingBar(Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(bottom = landscapeBottom))
+                }
             }
         }
         com.example.wowagoodsproject.component.UndoSnackbarHost(
-            Modifier.align(androidx.compose.ui.Alignment.BottomCenter).safeDrawingPadding().widthIn(max = 560.dp)
+            Modifier.align(androidx.compose.ui.Alignment.BottomCenter).safeDrawingPadding()
+                // 띄운 메뉴를 가리지 않게 그 위에 띄운다(배신 굿즈는 자체 메뉴를 띄운다)
+                .padding(bottom = if (showFloatingNav || currentRoute == "betray") floatingNavSpace else 0.dp)
+                .widthIn(max = 560.dp)
         )
       }
     } else {
         Scaffold(
-            snackbarHost = { com.example.wowagoodsproject.component.UndoSnackbarHost() },
+            snackbarHost = {
+                com.example.wowagoodsproject.component.UndoSnackbarHost(
+                    Modifier.padding(bottom = if (showFloatingNav || (floatingNav && currentRoute == "betray")) floatingNavSpace else 0.dp)
+                )
+            },
             bottomBar = {
-                if (!isInSubScreen) {
+                if (!isInSubScreen && !floatingNav) {
                     NavigationBar(
                         modifier = Modifier.bottomNavLook(),
                         containerColor = navBackground,
@@ -783,26 +868,19 @@ fun MainScreen(
                                         resetTab(item.route)
                                     } else {
                                         charaReturnRoute = null
-                                        navController.navigate(item.route) {
-                                            popUpTo(navController.graph.findStartDestination().id) {
-                                                saveState = true
-                                            }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
+                                        moveToTab(item.route)
                                     }
                                 },
                                 label = { TabLabel(item.label) },
                                 icon = {
                                     BadgedBox(
                                         badge = {
-                                            // 마이페이지 탭: 안 읽은 소식이나 확인할 것(미처리 변경·날짜 지난 구매예정)이 있을 때 빨간 점.
-                                            if (item.route == BottomNavItem.MyPage.route && (unreadNewsCount > 0 || myPageNeedsAttention)) {
+                                            if (navBadge(item)) {
                                                 Badge()
                                             }
                                         }
                                     ) {
-                                        TabIcon(selected = currentRoute == item.route, selectedIcon = item.selectedIcon, unselectedIcon = item.unselectedIcon, iconRes = item.iconRes)
+                                        TabIcon(selected = currentRoute == item.route, selectedIcon = item.selectedIcon, unselectedIcon = item.unselectedIcon, iconRes = item.iconRes(currentRoute == item.route))
                                     }
                                 },
                                 colors = NavigationBarItemDefaults.colors(
@@ -823,9 +901,13 @@ fun MainScreen(
             val systemBottom = androidx.compose.material3.ScaffoldDefaults.contentWindowInsets.asPaddingValues().calculateBottomPadding()
             androidx.compose.runtime.SideEffect {
                 systemBarPadding = systemBottom
+                navOverlap = if (floatingNav) systemBottom + floatingNavSpace else 0.dp
                 if (!isInSubScreen) navBarPadding = bottom
             }
-            navHost(Modifier.padding(top = innerPadding.calculateTopPadding()), widthSizeClass)
+            Box(modifier = Modifier.fillMaxSize()) {
+                navHost(Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding()), widthSizeClass)
+                floatingBar(Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(bottom = systemBottom))
+            }
         }
     }
 }

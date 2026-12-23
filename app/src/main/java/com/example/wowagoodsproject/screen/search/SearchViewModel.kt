@@ -10,10 +10,6 @@ import com.example.wowagoodsproject.component.PurchaseInfoEdit
 import com.example.wowagoodsproject.db.character.CharaEntity
 import com.example.wowagoodsproject.db.fan.FanGoodsEntity
 import com.example.wowagoodsproject.db.fan.applyStatus
-import com.example.wowagoodsproject.db.fan.savePending
-import com.example.wowagoodsproject.db.fan.setQuantity
-import com.example.wowagoodsproject.db.fan.toggleGotten
-import com.example.wowagoodsproject.db.fan.togglePending
 import com.example.wowagoodsproject.db.official.GoodsEntity
 import com.example.wowagoodsproject.db.official.applyStatus
 import com.example.wowagoodsproject.db.official.bulkSetStatus
@@ -151,19 +147,4 @@ class SearchViewModel : ViewModel() {
         viewModelScope.launch { App.database.goodsDao().bulkSetStatus(setGoods.goodsUid, status, info) }
     }
 
-    fun toggleFanGotten(goods: FanGoodsEntity) {
-        viewModelScope.launch { App.fanDatabase.fanGoodsDao().toggleGotten(goods.fanGoodsId) }
-    }
-
-    fun setFanPending(goods: FanGoodsEntity) {
-        viewModelScope.launch { App.fanDatabase.fanGoodsDao().togglePending(goods.fanGoodsId) }
-    }
-
-    fun saveFanPendingInfo(goods: FanGoodsEntity, info: PurchaseInfo) {
-        viewModelScope.launch { App.fanDatabase.fanGoodsDao().savePending(goods.fanGoodsId, info) }
-    }
-
-    fun setFanQuantity(goods: FanGoodsEntity, quantity: Int) {
-        viewModelScope.launch { App.fanDatabase.fanGoodsDao().setQuantity(goods.fanGoodsId, quantity) }
-    }
 }

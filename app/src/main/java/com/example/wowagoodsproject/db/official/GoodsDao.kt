@@ -267,7 +267,23 @@ abstract class GoodsDao(private val database: GoodsDatabase) {
     open suspend fun resetAllGotten() {
         resetRows()
         deleteAllPurchases()
+        deleteAllConnects()
     }
+
+    @Query("SELECT * FROM tb_goods_connect")
+    abstract suspend fun allConnects(): List<GoodsConnectEntity>
+
+    @Query("SELECT * FROM tb_goods_connect WHERE changedId = :changedId")
+    abstract suspend fun connectOf(changedId: Int): GoodsConnectEntity?
+
+    @Insert
+    abstract suspend fun insertConnect(connect: GoodsConnectEntity)
+
+    @Query("DELETE FROM tb_goods_connect WHERE changedId = :changedId")
+    abstract suspend fun deleteConnect(changedId: Int)
+
+    @Query("DELETE FROM tb_goods_connect")
+    abstract suspend fun deleteAllConnects()
 
     @Query("UPDATE tb_goods SET goodsStatus = 'NOT_GOTTEN', goodsIsGotten = 0, goodsIsWish = 0, goodsIsExcluded = 0, goodsQuantity = 1")
     protected abstract suspend fun resetRows()

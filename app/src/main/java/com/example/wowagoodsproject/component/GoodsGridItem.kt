@@ -61,17 +61,19 @@ fun GoodsGridItem(
     wish: Boolean = false,
     /** 있으면 사진 오른쪽 아래에 위시 하트를 단다([showListWishHeart]) */
     onToggleWish: (() -> Unit)? = null,
+    /** 굿즈를 가리는 값. 하트를 달면 꼭 넘긴다(칸을 다른 굿즈가 이어 쓸 때 앞 굿즈의 하트 모습이 남지 않게) */
+    itemKey: Any? = null,
     onClick: () -> Unit = {}
 ){
     val encodedPath = encodeGoodsImagePath(imgPath)
     val status = gottenStatus ?: if (isGotten) GottenStatus.GOTTEN else GottenStatus.NOT_GOTTEN
 
     if (compact != null) {
-        GridItemBody(encodedPath, series.takeIf { showSeries }, chara, category, price, status, memo, official, categoryTr, memoTr, priceTr, quantity, selected, imageModifier, textModifier, compact, footer, wish, onToggleWish, onClick)
+        GridItemBody(encodedPath, series.takeIf { showSeries }, chara, category, price, status, memo, official, categoryTr, memoTr, priceTr, quantity, selected, imageModifier, textModifier, compact, footer, wish, onToggleWish, itemKey, onClick)
         return
     }
     BoxWithConstraints {
-        GridItemBody(encodedPath, series.takeIf { showSeries }, chara, category, price, status, memo, official, categoryTr, memoTr, priceTr, quantity, selected, imageModifier, textModifier, isCompactGridCell(maxWidth), footer, wish, onToggleWish, onClick)
+        GridItemBody(encodedPath, series.takeIf { showSeries }, chara, category, price, status, memo, official, categoryTr, memoTr, priceTr, quantity, selected, imageModifier, textModifier, isCompactGridCell(maxWidth), footer, wish, onToggleWish, itemKey, onClick)
     }
 }
 
@@ -96,6 +98,7 @@ private fun GridItemBody(
     footer: (@Composable ColumnScope.() -> Unit)?,
     wish: Boolean,
     onToggleWish: (() -> Unit)?,
+    itemKey: Any?,
     onClick: () -> Unit
 ) {
     run {
@@ -146,6 +149,7 @@ private fun GridItemBody(
                     WishHeart(
                         on = wish,
                         onToggle = onToggleWish,
+                        itemKey = itemKey,
                         modifier = Modifier.align(Alignment.BottomEnd)
                     )
                 }

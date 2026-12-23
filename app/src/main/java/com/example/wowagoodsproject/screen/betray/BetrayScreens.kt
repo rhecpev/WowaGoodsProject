@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.component.extendBottom
 import com.example.wowagoodsproject.component.ButtonLabel
 import com.example.wowagoodsproject.navigation.bottomNavLook
 import com.example.wowagoodsproject.component.AppAlertDialog
@@ -55,7 +56,6 @@ import com.example.wowagoodsproject.component.EmptyState
 import com.example.wowagoodsproject.component.GoodsStatus
 import com.example.wowagoodsproject.component.ListModeViewModel
 import com.example.wowagoodsproject.component.SearchField
-import com.example.wowagoodsproject.component.SubTabStrip
 import com.example.wowagoodsproject.component.hasChara
 import com.example.wowagoodsproject.db.betray.BetrayGenreEntity
 import com.example.wowagoodsproject.db.betray.saveSeries
@@ -746,15 +746,11 @@ private fun BetrayGenreApp(widthSizeClass: WindowWidthSizeClass, viewModel: Betr
                         widthSizeClass = widthSizeClass,
                         emptyTitle = tr(R.string.goods_empty_kind, kind.label),
                         onBack = { openChara = null },
-                        tabs = {
-                            SubTabStrip(
-                                tabs = BetrayKind.entries.map { k -> "${k.label} ${goods.count { it.kind == k && hasChara(it.goodsChara, chara) }}" },
-                                selectedIndex = kindIndex,
-                                onSelect = { kindIndex = it },
-                                vertical = isLandscape
-                            )
-                        },
-                        tabSwipe = Triple(kindIndex, BetrayKind.entries.size) { kindIndex = it },
+                        kindChoice = com.example.wowagoodsproject.component.KindChoice(
+                            labels = BetrayKind.entries.map { k -> "${k.label} (${goods.count { it.kind == k && hasChara(it.goodsChara, chara) }})" },
+                            selected = kindIndex,
+                            onSelect = { kindIndex = it }
+                        ),
                         onSeriesClick = onSeriesClick,
                         actions = {
                             val favorite = favoriteNames.contains(chara)
@@ -821,15 +817,11 @@ private fun BetrayGenreApp(widthSizeClass: WindowWidthSizeClass, viewModel: Betr
                         emptyTitle = if (pending) tr(R.string.pending_empty) else tr(R.string.betray_no_owned),
                         onBack = { mySection = null },
                         pendingMode = pending,
-                        tabs = if (pending) null else ({
-                            SubTabStrip(
-                                tabs = BetrayKind.entries.map { k -> "${k.label} ${inStatus.count { it.kind == k }}" },
-                                selectedIndex = kindIndex,
-                                onSelect = { kindIndex = it },
-                                vertical = isLandscape
-                            )
-                        }),
-                        tabSwipe = if (pending) null else Triple(kindIndex, BetrayKind.entries.size) { kindIndex = it },
+                        kindChoice = if (pending) null else com.example.wowagoodsproject.component.KindChoice(
+                            labels = BetrayKind.entries.map { k -> "${k.label} (${inStatus.count { it.kind == k }})" },
+                            selected = kindIndex,
+                            onSelect = { kindIndex = it }
+                        ),
                         onSeriesClick = onSeriesClick
                     )
                 }
@@ -851,7 +843,31 @@ private fun BetrayGenreApp(widthSizeClass: WindowWidthSizeClass, viewModel: Betr
         tab = t
     }
     val navColors = MaterialTheme.colorScheme
-    if (isLandscape) {
+    // 태블릿은 명조 쪽과 같은 떠 있는 하단 메뉴. 오른쪽 칸이 본문을 덮으면 메뉴를 가리지 않게 왼쪽 절반으로 옮긴다.
+    if (com.example.wowagoodsproject.navigation.useFloatingNav()) {
+        val typing = com.example.wowagoodsproject.component.isTypingInLandscape()
+        val systemBottom = com.example.wowagoodsproject.component.LocalSystemBottom.current
+        val navWidth by androidx.compose.animation.core.animateFloatAsState(
+            if (com.example.wowagoodsproject.component.LocalSidePane.current?.isOpen == true) 0.5f else 1f,
+            androidx.compose.animation.core.tween(com.example.wowagoodsproject.component.SIDE_PANE_ANIM_MS),
+            label = "betrayNavWidth"
+        )
+        // 본문은 화면 끝까지 그려 메뉴 뒤로 지나가게 한다
+        Box(modifier = Modifier.fillMaxSize().extendBottom(systemBottom)) {
+            CompositionLocalProvider(
+                com.example.wowagoodsproject.component.LocalBottomOverlap provides if (typing) 0.dp else systemBottom + com.example.wowagoodsproject.navigation.FLOATING_NAV_SPACE
+            ) { content() }
+            if (!typing) com.example.wowagoodsproject.navigation.FloatingNavBar(
+                entries = BetrayTab.entries.map { t ->
+                    com.example.wowagoodsproject.navigation.FloatingNavEntry(
+                        label = t.label, selected = tab == t, selectedIcon = t.selected, unselectedIcon = t.unselected,
+                        iconRes = t.iconRes, onClick = { onTabClick(t) }
+                    )
+                },
+                modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth(navWidth).padding(bottom = systemBottom)
+            )
+        }
+    } else if (isLandscape) {
         Row(modifier = Modifier.fillMaxSize()) {
             NavigationRail(containerColor = navColors.surface, contentColor = navColors.primary, modifier = Modifier.fillMaxHeight()) {
                 Spacer(modifier = Modifier.weight(1f))

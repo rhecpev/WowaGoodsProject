@@ -37,7 +37,7 @@ class MigrationTest {
         GoodsDatabase.MIGRATION_5_6, GoodsDatabase.MIGRATION_6_7, GoodsDatabase.MIGRATION_7_8,
         GoodsDatabase.MIGRATION_8_9, GoodsDatabase.MIGRATION_9_10, GoodsDatabase.MIGRATION_10_11,
         GoodsDatabase.MIGRATION_11_12, GoodsDatabase.MIGRATION_12_13, GoodsDatabase.MIGRATION_13_14, GoodsDatabase.MIGRATION_14_15,
-        GoodsDatabase.MIGRATION_15_16
+        GoodsDatabase.MIGRATION_15_16, GoodsDatabase.MIGRATION_16_17
     )
     private val fanMigrations = arrayOf(
         FanGoodsDatabase.MIGRATION_1_2, FanGoodsDatabase.MIGRATION_2_3, FanGoodsDatabase.MIGRATION_3_4, FanGoodsDatabase.MIGRATION_4_5,
@@ -214,7 +214,7 @@ class MigrationTest {
         schemaDb("c1", ChangedGoodsDatabase::class.java, 1,
             "INSERT INTO tb_changed_goods (changedTime, oldSeries, oldChara, oldCategory, oldPrice, oldMemo, oldUrl, oldStatus, newSeries, newChara, newCategory, newPrice, newMemo, newUrl, changedDetail, isRestored) VALUES (1,'s','c','k','p','m','u','GOTTEN','s','c','k','p2','m','u','d',0)")
         val db = Room.databaseBuilder(context, ChangedGoodsDatabase::class.java, "c1")
-            .addMigrations(ChangedGoodsDatabase.MIGRATION_1_2, ChangedGoodsDatabase.MIGRATION_2_3, ChangedGoodsDatabase.MIGRATION_3_4, ChangedGoodsDatabase.MIGRATION_4_5).build()
+            .addMigrations(ChangedGoodsDatabase.MIGRATION_1_2, ChangedGoodsDatabase.MIGRATION_2_3, ChangedGoodsDatabase.MIGRATION_3_4, ChangedGoodsDatabase.MIGRATION_4_5, ChangedGoodsDatabase.MIGRATION_5_6).build()
         val r = db.changedGoodsDao().getAllFlow().first().single()
         assertEquals(listOf(1, false, 0, false, true), listOf(r.oldQuantity, r.statusKept, r.newUid, r.isChecked, r.canRestore))
         db.close()

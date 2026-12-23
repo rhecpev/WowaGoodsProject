@@ -1,5 +1,6 @@
 package com.example.wowagoodsproject.screen.search
 
+import com.example.wowagoodsproject.component.withBottomOverlap
 import com.example.wowagoodsproject.component.softCard
 
 import com.example.wowagoodsproject.component.displayStatus
@@ -41,7 +42,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.wowagoodsproject.component.BulkStatusButtons
 import com.example.wowagoodsproject.component.BulkSelectionSlot
 import com.example.wowagoodsproject.component.BulkSelection
-import com.example.wowagoodsproject.component.GridColumnsBar
 import com.example.wowagoodsproject.component.rememberGridColumns
 import com.example.wowagoodsproject.component.BulkStatusArea
 import com.example.wowagoodsproject.component.CATEGORY_SET
@@ -62,9 +62,7 @@ import com.example.wowagoodsproject.component.SearchField
 import com.example.wowagoodsproject.component.SetGoodsDetailDialog
 import com.example.wowagoodsproject.component.SidePanelLayout
 import com.example.wowagoodsproject.component.asGottenStatus
-import com.example.wowagoodsproject.component.findSetGoods
 import com.example.wowagoodsproject.component.getSetComponents
-import com.example.wowagoodsproject.component.purchaseInfo
 import com.example.wowagoodsproject.component.rememberGoodsSelection
 import com.example.wowagoodsproject.db.character.CharaEntity
 import com.example.wowagoodsproject.db.fan.FanGoodsEntity
@@ -104,6 +102,9 @@ fun SearchScreen(
     val isGridMode by listModeViewModel.isGridMode.collectAsState()
     val gridColumns = rememberGridColumns(listModeViewModel, widthSizeClass)
     val isLandscape = widthSizeClass != WindowWidthSizeClass.Compact
+    // 태블릿은 왼쪽 한 칸에 캐릭터·카테고리·위시·상태를 세로로 쌓는다
+    val tabletPanel = com.example.wowagoodsproject.navigation.useFloatingNav()
+    val sideTabs = isLandscape || tabletPanel
     val context = LocalContext.current
     // 공식과 2차창작이 한 목록에 섞여 번호가 겹칠 수 있으므로, 2차창작은 먼 음수 칸으로 옮겨 기억한다(selectionKey).
     val selection = rememberGoodsSelection()
@@ -157,7 +158,8 @@ fun SearchScreen(
             .sorted()
     }
 
-    if (showCharaDialog) {
+    // 태블릿은 창 대신 단추 아래에 목록을 띄운다([CharaFilterDropdown])
+    if (showCharaDialog && !tabletPanel) {
         var search by remember { mutableStateOf("") }
         FilterDialogFrame(
             title = tr(R.string.common_character),
@@ -184,7 +186,7 @@ fun SearchScreen(
         }
     }
 
-    if (showCategoryDialog) {
+    if (showCategoryDialog && !tabletPanel) {
         var search by remember { mutableStateOf("") }
         FilterDialogFrame(
             title = tr(R.string.common_category),
@@ -224,63 +226,17 @@ fun SearchScreen(
     }
 
     displayedGoods?.let { goods ->
-        val official = goods as? GoodsEntity
-        val fan = goods as? FanGoodsEntity
-        val parentSet = official?.let { findSetGoods(it, officialGoods) }
-        val setComponents = parentSet?.let { getSetComponents(it, officialGoods) } ?: emptyList()
         GoodsDetailDialog(
-            official = goods !is FanGoodsEntity,
-            itemKey = com.example.wowagoodsproject.component.goodsIdentity(goods),
-            imgPath = goods.imgPath,
-            series = goods.series,
-            chara = goods.chara,
-            category = goods.category,
-            price = goods.price,
-            isGotten = goods.isGotten,
-            goodsStatus = goods.status,
-            isWish = goods.isWish,
-            onToggleWish = { com.example.wowagoodsproject.db.toggleGoodsWish(goods) },
-            isExcluded = goods.isExcluded,
-            onToggleExcluded = { com.example.wowagoodsproject.db.toggleGoodsExcluded(goods) },
-            extraPurchase = com.example.wowagoodsproject.db.extraPurchaseOf(goods),
-            onSetStatus = { s -> com.example.wowagoodsproject.db.setGoodsStatus(goods, s) },
-            memo = goods.memo,
-            categoryTr = goods.categoryTr,
-            memoTr = goods.memoTr,
-            priceTr = goods.priceTr,
-            setGoods = parentSet,
-            setComponentTotal = setComponents.size,
-            setComponentGotten = setComponents.count { it.isGotten },
-            onSetClick = {
-                setDialogComponent = official
-                selectedSetGoods = parentSet
+            goods = goods,
+            setScope = officialGoods,
+            onSetClick = { component, set ->
+                setDialogComponent = component
+                selectedSetGoods = set
             },
             onDismiss = { detailViewModel.dismissDialog() },
-            onToggleGotten = {
-                official?.let { viewModel.toggleOfficialGotten(it) }
-                fan?.let { viewModel.toggleFanGotten(it) }
-            },
-            isPending = goods.status == GoodsStatus.PENDING,
-            purchaseInfo = goods.purchaseInfo,
-            quantity = goods.quantity,
-            onQuantityChange = { q ->
-                official?.let { viewModel.setOfficialQuantity(it, q) }
-                fan?.let { viewModel.setFanQuantity(it, q) }
-            },
-            onSavePendingInfo = { info ->
-                official?.let { viewModel.saveOfficialPendingInfo(it, info) }
-                fan?.let { viewModel.saveFanPendingInfo(it, info) }
-            },
-            onSetPending = {
-                official?.let { viewModel.setOfficialPending(it) }
-                fan?.let { viewModel.setFanPending(it) }
-            },
-            onEdit = fan?.let { g -> { com.example.wowagoodsproject.screen.fan.FanEditRequest.open(g.fanGoodsId) } },
-            onDelete = {},
-            showDelete = false,
             onSeriesClick = { seriesName ->
                 detailViewModel.dismissDialog()
-                if (fan != null) onNavigateToFanSeries(seriesName) else onNavigateToSeries(seriesName)
+                if (goods is FanGoodsEntity) onNavigateToFanSeries(seriesName) else onNavigateToSeries(seriesName)
             }
         )
     }
@@ -330,7 +286,7 @@ fun SearchScreen(
     val noResults = shownOfficial.isEmpty() && shownFan.isEmpty()
     LaunchedEffect(query, charaFilter, categoryFilter, statusFilter, wishOnly, noResults) { header.expand() }
 
-    Column(modifier = Modifier.fillMaxSize().then(if (isLandscape) Modifier else Modifier.nestedScroll(header.connection))) {
+    Column(modifier = Modifier.fillMaxSize().then(if (sideTabs) Modifier else Modifier.nestedScroll(header.connection))) {
         TopBar(
             title = tr(R.string.goods_search),
             onBack = onBack,
@@ -357,7 +313,7 @@ fun SearchScreen(
             onClearSelection = { selection.clear() },
             onApply = { status, edit ->
                 viewModel.applyStatus(pickedOfficial, pickedFan, status, edit)
-                selection.clear()
+                selection.exit()
             }
         )
 
@@ -368,7 +324,8 @@ fun SearchScreen(
                 onClick = { showCharaDialog = true },
                 onClear = { viewModel.setCharaFilter(null) },
                 modifier = modifier,
-                compact = !isLandscape && header.moving
+                compact = !sideTabs && header.moving,
+                stacked = tabletPanel
             )
         }
         val categoryPicker: @Composable (Modifier) -> Unit = { modifier ->
@@ -378,10 +335,11 @@ fun SearchScreen(
                 onClick = { showCategoryDialog = true },
                 onClear = { viewModel.setCategoryFilter(null) },
                 modifier = modifier,
-                compact = !isLandscape && header.moving
+                compact = !sideTabs && header.moving,
+                stacked = tabletPanel
             )
         }
-        if (isLandscape) {
+        if (sideTabs) {
             SearchField(
                 query = query,
                 onQueryChange = { viewModel.setQuery(it) },
@@ -410,12 +368,13 @@ fun SearchScreen(
             )
         }
 
-        // 가로 화면에서는 캐릭터·카테고리 고르기와 상태 필터를 왼쪽 세로 줄들로 옮겨 목록이 쓸 높이를 넓힌다.
+        // 가로 휴대폰에서는 캐릭터·카테고리 고르기와 상태 필터를 왼쪽 세로 줄들로 옮겨 목록이 쓸 높이를 넓힌다.
         // 상태 필터 줄이 맨 왼쪽, 캐릭터·카테고리 줄이 그 오른쪽에 선다.
         SidePanelLayout(
-            sidePanel = isLandscape,
+            sidePanel = sideTabs,
+            panelWidth = if (tabletPanel) com.example.wowagoodsproject.component.SEARCH_PANEL_WIDTH else 124.dp,
             tabsWidth = PICKER_COLUMN_WIDTH,
-            tabs = if (isLandscape) ({
+            tabs = if (sideTabs && !tabletPanel) ({
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -427,7 +386,28 @@ fun SearchScreen(
                 }
             }) else null,
             panel = {
-                FilterBar(
+                if (tabletPanel) com.example.wowagoodsproject.component.SearchFilterPanel(
+                    filterType = statusFilter,
+                    onFilterChange = { viewModel.setStatusFilter(it) },
+                    goodsList = officialResults + fanResults,
+                    wishOnly = wishOnly,
+                    onWishOnlyChange = viewModel::setWishOnly,
+                    selectionMode = selection.mode,
+                    chara = {
+                        com.example.wowagoodsproject.component.CharaFilterDropdown(
+                            expanded = showCharaDialog, onDismiss = { showCharaDialog = false },
+                            charas = charaChoices, selected = charaFilter, onSelect = { viewModel.setCharaFilter(it) }
+                        ) { charaPicker(Modifier.fillMaxWidth()) }
+                    },
+                    category = {
+                        com.example.wowagoodsproject.component.CategoryFilterDropdown(
+                            expanded = showCategoryDialog, onDismiss = { showCategoryDialog = false },
+                            categories = categoryChoices,
+                            scopeGoods = { (textMatched.first + textMatched.second).filter { it.hasChara(charaFilter) } },
+                            label = searchCategoryLabel, selected = categoryFilter, onSelect = { viewModel.setCategoryFilter(it) }
+                        ) { categoryPicker(Modifier.fillMaxWidth()) }
+                    }
+                ) else FilterBar(
                     filterType = statusFilter,
                     onFilterChange = { viewModel.setStatusFilter(it) },
                     wishOnly = wishOnly,
@@ -435,16 +415,18 @@ fun SearchScreen(
                     goodsList = officialResults + fanResults,
                     selectionMode = selection.mode,
                     onToggleSelection = { selection.toggleMode() },
-                    vertical = isLandscape,
+                    vertical = sideTabs,
                     // 다중 선택 중에는 잠긴 필터 칩 대신 그 자리에 선택 조작을 보여준다.
-                    selectionContent = { BulkSelectionSlot(bulk, vertical = isLandscape) }
+                    selectionContent = { BulkSelectionSlot(bulk, vertical = sideTabs) }
                 )
             }
         ) {
-            GridColumnsBar(listModeViewModel, widthSizeClass)
             BulkStatusArea {
+                if (tabletPanel) com.example.wowagoodsproject.component.SelectionListHeader(
+                    selectionMode = selection.mode, onToggleSelection = { selection.toggleMode() }, bulk = bulk
+                )
                 // 안내 줄은 필터 칩 자리에 있다. 가로 화면에서는 버튼도 왼쪽 줄 안에 있어 여기에 둘 것이 없다.
-                if (selection.mode && !isLandscape) BulkStatusButtons(bulk)
+                if (selection.mode && !sideTabs) BulkStatusButtons(bulk)
 
                 when {
                     !hasFilter -> EmptyState(
@@ -475,7 +457,7 @@ fun SearchScreen(
                         }
                     }
                     com.example.wowagoodsproject.component.GridListSwitch(isGridMode) { grid ->
-                        LazyColumn(modifier = Modifier.fillMaxSize(), state = stateOf(grid)) {
+                        LazyColumn(modifier = Modifier.fillMaxSize(), state = stateOf(grid), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp).withBottomOverlap()) {
                             val onClick: (GoodsItem) -> Unit = { item ->
                                 if (selection.mode) selection.toggle(item.selectionKey()) else detailViewModel.toggleGoods(item)
                             }
@@ -576,13 +558,15 @@ internal fun FilterPicker(
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
     /** 검색창 옆에 한 줄로 접혔을 때: 고른 값(없으면 이름)만 보이고 지우기는 뺀다 */
-    compact: Boolean = false
+    compact: Boolean = false,
+    /** 폭과 상관없이 이름표를 값 위에 둔다(태블릿 왼쪽 칸) */
+    stacked: Boolean = false
 ) {
     val selected = value != null
     // 가로 화면의 왼쪽 열(140dp)처럼 좁으면 이름표를 위에 작게 두고 값은 아래 한 줄을 다 쓴다
     // (한 줄에 두면 "カテゴリー"·"Category" 와 지우기 버튼이 자리를 차지해 고른 값이 "P…" 로 잘렸다).
     BoxWithConstraints(modifier = modifier) {
-    val narrow = !compact && maxWidth < 150.dp // 가로 화면 열은 140dp, 세로 화면 휴대폰(360dp~)의 버튼은 156dp 이상
+    val narrow = !compact && (stacked || maxWidth < 150.dp) // 가로 화면 열은 140dp, 세로 화면 휴대폰(360dp~)의 버튼은 156dp 이상
     Column(modifier = Modifier.fillMaxWidth().softCard(12.dp, selected).clickable(onClick = onClick).padding(start = 6.dp)) {
         if (narrow) {
             Text(
@@ -694,7 +678,7 @@ internal fun <T : GoodsItem> LazyListScope.resultSection(
             quantity = item.quantity,
             selected = selectedOf(item),
             showSeries = false,
-            wish = item.isWish,
+            wish = item.isWish, itemKey = key(item),
                                         onToggleWish = onToggleWish?.let { w -> { w(item) } },
             onClick = { onClick(item) }
         ) else GoodsListItem(
@@ -713,7 +697,7 @@ internal fun <T : GoodsItem> LazyListScope.resultSection(
             quantity = item.quantity,
             selected = selectedOf(item),
             showSeries = false,
-            wish = item.isWish,
+            wish = item.isWish, itemKey = key(item),
                                         onToggleWish = onToggleWish?.let { w -> { w(item) } },
             onClick = { onClick(item) }
         )

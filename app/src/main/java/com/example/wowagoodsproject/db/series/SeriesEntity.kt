@@ -11,5 +11,10 @@ data class SeriesEntity(
     val seriesUrl: String = "",
     val seriesCountry: String = "",
     val seriesCharas: String = "",
-    val seriesDate: String = ""
+    /** 발매일 */
+    val seriesDate: String = "",
+    /** 데이터에 추가된 날(yyyy-MM-dd). 홈 새소식의 '추가순' */
+    val seriesAdded: String = "",
+    /** 홈 새소식에서 읽었는지. 업데이트로 새로 들어온 시리즈만 안 읽음으로 넣는다 */
+    val seriesIsRead: Boolean = true
 )

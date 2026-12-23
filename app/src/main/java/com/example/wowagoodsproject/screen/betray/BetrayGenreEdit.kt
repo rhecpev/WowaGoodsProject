@@ -12,6 +12,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
 import android.widget.Toast
+import com.example.wowagoodsproject.component.AppToast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -152,6 +153,8 @@ open class IconBannerEditViewModel : ViewModel() {
      * 배경을 바꾸면 아이콘도 새 배경 가운데로 다시 정하고, 위치·크기 변경도 배경 사진에서 고른다.
      */
     private var iconSource: Uri? = null
+    /** 저장된 아이콘이 있는 채로 열었는지. 배경에서 만든 것인지 따로 고른 것인지 알 수 없어, 배경을 바꾸거나 빼도 그대로 둔다. */
+    private var keepSavedIcon = false
     /** 지금 고르고 있는 원 범위가 어느 사진에서 나왔는지(확인하면 그 사진이 아이콘 원본이 된다) */
     private var cropSource: Uri? = null
     private var cropFromIconPhoto = false
@@ -167,6 +170,7 @@ open class IconBannerEditViewModel : ViewModel() {
         banner.value = photoOf(imgPath)
         icon.value = photoOf(iconPath)
         iconSource = null
+        keepSavedIcon = withIcon && iconPath.isNotEmpty()
         cropBitmap.value = null
     }
 
@@ -179,7 +183,7 @@ open class IconBannerEditViewModel : ViewModel() {
     /** 배경 사진을 넣거나 바꾼다. 아이콘이 배경을 따라가면(또는 아직 없으면) 새 사진 가운데로 아이콘을 자동으로 정한다. */
     fun setBanner(context: Context, uri: Uri) {
         banner.value = GenrePhoto.Picked(uri)
-        if (withIcon && (iconSource == null || icon.value == GenrePhoto.None)) {
+        if (withIcon && ((iconSource == null && !keepSavedIcon) || icon.value == GenrePhoto.None)) {
             iconSource = null
             autoIcon(context, uri)
         }
@@ -202,12 +206,13 @@ open class IconBannerEditViewModel : ViewModel() {
     /** 배경 사진을 뺀다. 아이콘이 배경을 따라가던 것이면 아이콘도 함께 뺀다. */
     fun removeBanner() {
         banner.value = GenrePhoto.None
-        if (iconSource == null) icon.value = GenrePhoto.None
+        if (iconSource == null && !keepSavedIcon) icon.value = GenrePhoto.None
     }
 
     fun removeIcon() {
         icon.value = GenrePhoto.None
         iconSource = null
+        keepSavedIcon = false
     }
 
     /** 사진 가운데의 가장 큰 원을 아이콘으로 */
@@ -221,7 +226,7 @@ open class IconBannerEditViewModel : ViewModel() {
                 icon.value = GenrePhoto.Picked(saveCrop(appContext, bitmap, bitmap.width / 2f, bitmap.height / 2f, r))
                 bitmap.recycle()
             } catch (e: Exception) {
-                Toast.makeText(appContext, tr(R.string.photo_open_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
+                AppToast.makeText(appContext, tr(R.string.photo_open_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             } finally {
                 isLoading.value = false
             }
@@ -238,7 +243,7 @@ open class IconBannerEditViewModel : ViewModel() {
                 cropFromIconPhoto = fromIconPhoto
                 cropBitmap.value = bitmap
             } catch (e: Exception) {
-                Toast.makeText(appContext, tr(R.string.photo_open_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
+                AppToast.makeText(appContext, tr(R.string.photo_open_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             } finally {
                 isLoading.value = false
             }
@@ -254,8 +259,10 @@ open class IconBannerEditViewModel : ViewModel() {
                 icon.value = GenrePhoto.Picked(saveCrop(appContext, bitmap, cx, cy, r))
                 // 아이콘을 따로 고른 사진이면 그 사진이 아이콘 원본이 된다(배경을 바꿔도 아이콘은 그대로).
                 if (cropFromIconPhoto) iconSource = cropSource
+                // 배경에서 새로 골랐으면 이제 배경을 따라간다
+                keepSavedIcon = false
             } catch (e: Exception) {
-                Toast.makeText(appContext, tr(R.string.icon_make_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
+                AppToast.makeText(appContext, tr(R.string.icon_make_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             }
             cropBitmap.value = null
         }
@@ -305,7 +312,7 @@ open class IconBannerEditViewModel : ViewModel() {
                 }
             } catch (e: Exception) {
                 dropCopies()
-                Toast.makeText(context, tr(R.string.common_save_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
+                AppToast.makeText(context, tr(R.string.common_save_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             } finally {
                 isSaving.value = false
             }
@@ -403,7 +410,7 @@ fun BetrayGenreEditScreen(
         viewModel = viewModel,
         onSave = {
             viewModel.save(context) { ok ->
-                if (ok) onClose() else Toast.makeText(context, tr(R.string.name_exists_or_empty), Toast.LENGTH_SHORT).show()
+                if (ok) onClose() else AppToast.makeText(context, tr(R.string.name_exists_or_empty), Toast.LENGTH_SHORT).show()
             }
         },
         onClose = onClose
@@ -479,7 +486,7 @@ fun SeriesEditScreen(
         onSave = {
             val name = viewModel.name.value.trim()
             viewModel.saveWith(context, photoPrefix, { n, b, i -> persist(n, b, i, viewModel.date.value) }) { ok ->
-                if (ok) onSaved(name) else Toast.makeText(context, tr(R.string.name_exists_or_empty), Toast.LENGTH_SHORT).show()
+                if (ok) onSaved(name) else AppToast.makeText(context, tr(R.string.name_exists_or_empty), Toast.LENGTH_SHORT).show()
             }
         },
         onClose = onClose,

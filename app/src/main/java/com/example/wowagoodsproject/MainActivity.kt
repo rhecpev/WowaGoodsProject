@@ -16,6 +16,7 @@ import android.os.Build
 import android.Manifest
 import android.os.Bundle
 import android.widget.Toast
+import com.example.wowagoodsproject.component.AppToast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -103,7 +104,8 @@ class MainActivity : ComponentActivity() {
         AppUpdater.cleanup(this)
         // 설치를 기다리던 APK 가 있으면 먼저 그 '설치' 창을 띄운다(새 버전 알림으로 켠 경우에도 다시 받지 않게).
         AppUpdater.resumePendingInstall(this)
-        OpenTarget.takeFrom(intent)?.let { handleTarget(it) }
+        // 다시 만들어진 화면(프로세스 종료 뒤 복귀 등)의 인텐트는 이미 처리한 것이다
+        if (savedInstanceState == null) OpenTarget.takeFrom(intent)?.let { handleTarget(it) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             !PendingGoodsNotifier.hasPermission(this)
         ) {
@@ -145,7 +147,7 @@ class MainActivity : ComponentActivity() {
                 val trFailed by com.example.wowagoodsproject.i18n.GoodsTr.switchFailed.collectAsState()
                 LaunchedEffect(trFailed) {
                     if (trFailed) {
-                        Toast.makeText(context, tr(R.string.language_switch_failed), Toast.LENGTH_LONG).show()
+                        AppToast.makeText(context, tr(R.string.language_switch_failed), Toast.LENGTH_LONG).show()
                         com.example.wowagoodsproject.i18n.GoodsTr.switchFailed.value = false
                     }
                 }
@@ -179,7 +181,7 @@ class MainActivity : ComponentActivity() {
                             } catch (e: Exception) {
                                 android.util.Log.e("MainActivity", "첫 데이터 받기 실패: ${e.message}")
                                 withContext(Dispatchers.Main) {
-                                    Toast.makeText(context, tr(R.string.common_first_data_failed), Toast.LENGTH_LONG).show()
+                                    AppToast.makeText(context, tr(R.string.common_first_data_failed), Toast.LENGTH_LONG).show()
                                 }
                             }
                         }

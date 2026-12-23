@@ -30,7 +30,7 @@ object UserGuide {
         try {
             context.startActivity(intent)
         } catch (e: Exception) {
-            Toast.makeText(context, tr(R.string.guide_cannot_open), Toast.LENGTH_SHORT).show()
+            AppToast.makeText(context, tr(R.string.guide_cannot_open), Toast.LENGTH_SHORT).show()
         }
     }
 

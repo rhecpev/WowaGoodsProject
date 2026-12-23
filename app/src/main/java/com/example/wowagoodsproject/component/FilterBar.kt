@@ -6,7 +6,6 @@ import com.example.wowagoodsproject.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.foundation.horizontalScroll
@@ -44,15 +43,8 @@ fun FilterBar(
     vertical: Boolean = false,
     selectionContent: (@Composable () -> Unit)? = null
 ) {
-    val excludedCount = goodsList.count { it.isExcluded }
     val wishCount = goodsList.count { it.isWish }
-    val options = listOf(
-        Triple(FilterType.ALL, tr(R.string.common_all), goodsList.size),
-        Triple(FilterType.GOTTEN, tr(R.string.common_status_gotten), goodsList.count { it.isGotten }),
-        Triple(FilterType.NOT_GOTTEN, tr(R.string.common_status_none), goodsList.count { it.status == GoodsStatus.NOT_GOTTEN && !it.isExcluded }),
-        Triple(FilterType.PENDING, tr(R.string.common_status_pending), goodsList.count { it.status == GoodsStatus.PENDING }),
-        Triple(FilterType.EXCLUDED, tr(R.string.common_status_excluded), excludedCount)
-    )
+    val options = statusOptions(goodsList)
 
     FilterRow(
         selectionMode = selectionMode,
@@ -94,6 +86,173 @@ fun FilterBar(
     }
 }
 
+/** 위시 목록의 상태 필터 칸: (상태, 이름, 개수). 상태 null 은 전체 */
+internal fun wishStatusOptions(goodsList: List<GoodsItem>): List<Triple<GoodsStatus?, String, Int>> = listOf(
+    Triple(null, tr(R.string.common_all), goodsList.size),
+    Triple(GoodsStatus.NOT_GOTTEN, tr(R.string.common_status_none), goodsList.count { it.status == GoodsStatus.NOT_GOTTEN }),
+    Triple(GoodsStatus.PENDING, tr(R.string.common_status_pending), goodsList.count { it.status == GoodsStatus.PENDING })
+)
+
+/** 보유 상태 필터 칸: (상태, 이름, 개수) */
+internal fun statusOptions(goodsList: List<GoodsItem>) = listOf(
+    Triple(FilterType.ALL, tr(R.string.common_all), goodsList.size),
+    Triple(FilterType.GOTTEN, tr(R.string.common_status_gotten), goodsList.count { it.isGotten }),
+    Triple(FilterType.NOT_GOTTEN, tr(R.string.common_status_none), goodsList.count { it.status == GoodsStatus.NOT_GOTTEN && !it.isExcluded }),
+    Triple(FilterType.PENDING, tr(R.string.common_status_pending), goodsList.count { it.status == GoodsStatus.PENDING }),
+    Triple(FilterType.EXCLUDED, tr(R.string.common_status_excluded), goodsList.count { it.isExcluded })
+)
+
+/**
+ * 태블릿 검색의 왼쪽 칸: 캐릭터 → 카테고리 → 위시 → 보유 상태. 구역마다 둥근 카드로 나누고 사이를 띄운다.
+ * 다중 선택은 목록 위([SelectionListHeader])에 있고, 선택 중에는 고른 굿즈가 사라지지 않게 위시와 상태를 잠근다.
+ */
+@Composable
+fun SearchFilterPanel(
+    filterType: FilterType,
+    onFilterChange: (FilterType) -> Unit,
+    goodsList: List<GoodsItem>,
+    wishOnly: Boolean,
+    onWishOnlyChange: (Boolean) -> Unit,
+    selectionMode: Boolean,
+    chara: @Composable () -> Unit,
+    category: @Composable () -> Unit
+) = FilterPanelFrame {
+    chara()
+    category()
+    PanelWishCard(wishPanelOption(wishOnly, onWishOnlyChange, goodsList), locked = selectionMode)
+    PanelOptionCard(statusPanelOptions(filterType, onFilterChange, goodsList), locked = selectionMode)
+}
+
+/** 왼쪽 칸 항목 하나. [count] 가 null 이면 이름만 보인다 */
+class PanelOption(val label: String, val count: Int?, val selected: Boolean, val onClick: () -> Unit)
+
+/** 태블릿 왼쪽 칸의 여백과 구역 사이 간격 */
+@Composable
+internal fun FilterPanelFrame(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        content = content
+    )
+}
+
+@Composable
+internal fun PanelWishCard(wish: PanelOption, locked: Boolean) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .softCard(12.dp, selected = wish.selected)
+            .alpha(if (locked) 0.38f else 1f)
+            .clickable(enabled = !locked, role = Role.Checkbox, onClick = wish.onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = if (wish.selected) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+            contentDescription = null,
+            tint = if (wish.selected) com.example.wowagoodsproject.ui.theme.AppStyles.colorWish
+            else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        LabelWithCount(wish.label, wish.count, wish.selected)
+    }
+}
+
+/** 하나만 고르는 항목들을 둥근 카드 하나로 묶는다. [locked] 면 흐리게 두고 누르지 못한다 */
+@Composable
+internal fun PanelOptionCard(options: List<PanelOption>, locked: Boolean) {
+    Column(modifier = Modifier.fillMaxWidth().softCard(12.dp)) {
+        options.forEachIndexed { i, option ->
+            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(if (option.selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                    .alpha(if (locked) 0.38f else 1f)
+                    .clickable(enabled = !locked, role = Role.Tab, onClick = option.onClick)
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) { LabelWithCount(option.label, option.count, option.selected) }
+        }
+    }
+}
+
+/** 이름 바로 옆에 붙는 개수 */
+@Composable
+private fun RowScope.LabelWithCount(label: String, count: Int?, selected: Boolean) {
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+        color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.weight(1f, fill = false)
+    )
+    if (count == null) return
+    Spacer(modifier = Modifier.width(6.dp))
+    Text(
+        text = "$count",
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary,
+        maxLines = 1
+    )
+}
+
+/** 굿즈 목록 위의 다중 선택 줄(태블릿). 선택 중에는 왼쪽에 고른 개수·전체 선택, 아래에 일괄 변경 버튼이 나온다. */
+@Composable
+fun SelectionListHeader(selectionMode: Boolean, onToggleSelection: () -> Unit, bulk: BulkSelection) {
+    SelectionListHeader(selectionMode, onToggleSelection, bulk.selectedItems.size, bulk.allSelected, bulk.onSelectAll, bulk.onClearSelection)
+    if (selectionMode) BulkStatusButtons(bulk, sidePadding = 16.dp)
+}
+
+/** 일괄 변경 버튼 없이 다중 선택 줄만(버튼을 목록이 직접 그리는 보유예정) */
+@Composable
+fun SelectionListHeader(
+    selectionMode: Boolean,
+    onToggleSelection: () -> Unit,
+    count: Int,
+    allSelected: Boolean,
+    onSelectAll: () -> Unit,
+    onClearSelection: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (selectionMode) {
+            // 다중 선택 단추와 같은 높이의 둥근 단추
+            Box(
+                modifier = Modifier
+                    .softCard(12.dp, selected = true)
+                    .clickable(role = Role.Button, onClick = if (allSelected) onClearSelection else onSelectAll)
+                    .heightIn(min = 40.dp)
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                ButtonLabel(
+                    tr(if (allSelected) R.string.multi_deselect_all else R.string.multi_select_all),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            Text(
+                text = if (count > 0) tr(R.string.multi_n_selected, count) else tr(R.string.multi_tap_to_select),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = if (count > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
+            )
+        } else Spacer(modifier = Modifier.weight(1f))
+        MultiSelectToggle(selectionMode, onToggleSelection, Modifier.softCard(12.dp, selected = selectionMode))
+    }
+}
+
 /**
  * 구매예정 목록의 구매 정보 필터. [FilterBar] 처럼 하나만 고를 수 있다.
  * [selected] 가 null 이면 "전체" 가 켜진 상태다.
@@ -130,6 +289,40 @@ fun PendingInfoFilterBar(
                 count = goodsList.count(filter.matches),
                 selected = filter == selected,
                 onClick = { onSelect(filter) },
+                enabled = !selectionMode,
+                fillWidth = vertical
+            )
+        }
+    }
+}
+
+/**
+ * 위시 굿즈 목록의 상태 필터(전체 · 미보유 · 보유예정). [FilterBar] 와 같은 자리·모양이다.
+ * 위시는 보유와 함께 켜질 수 없어 보유 탭이 없다. [selected] 가 null 이면 "전체".
+ */
+@Composable
+fun WishStatusFilterBar(
+    selected: GoodsStatus?,
+    onSelect: (GoodsStatus?) -> Unit,
+    goodsList: List<GoodsItem>,
+    selectionMode: Boolean = false,
+    onToggleSelection: (() -> Unit)? = null,
+    vertical: Boolean = false,
+    selectionContent: (@Composable () -> Unit)? = null
+) {
+    val options = wishStatusOptions(goodsList)
+    FilterRow(
+        selectionMode = selectionMode,
+        onToggleSelection = onToggleSelection,
+        vertical = vertical,
+        selectionContent = selectionContent
+    ) {
+        options.forEach { (status, label, count) ->
+            CountFilterChip(
+                label = label,
+                count = count,
+                selected = selected == status,
+                onClick = { onSelect(status) },
                 enabled = !selectionMode,
                 fillWidth = vertical
             )
@@ -200,18 +393,7 @@ private fun FilterRow(
         ) {
             if (selectionMode && selectionContent != null) selectionContent() else chips()
             if (onToggleSelection != null) {
-                if (wishControl == null) {
-                    MultiSelectToggle(selectionMode = selectionMode, onToggle = onToggleSelection)
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onToggleSelection)
-                            .padding(horizontal = 8.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.Checklist, contentDescription = null, tint = if (selectionMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-                        ButtonLabel(tr(if (selectionMode) R.string.multi_end else R.string.multi_start), modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge, maxLines = 2)
-                    }
-                }
+                MultiSelectToggle(selectionMode, onToggleSelection, Modifier.fillMaxWidth(), vertical = true)
             }
             if (wishControl != null) {
                 Box(modifier = Modifier.fillMaxWidth().clickable(role = Role.Checkbox) { onWishToggle?.invoke() }) {
@@ -228,16 +410,11 @@ private fun FilterRow(
             .padding(top = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (onToggleSelection != null && wishControl == null) {
-            Box(modifier = Modifier.padding(start = 16.dp, end = 8.dp)) {
-                MultiSelectToggle(selectionMode = selectionMode, onToggle = onToggleSelection)
-            }
-        }
         // 다중 선택 중에는 안내 줄을 칩 위에 겹쳐 그린다. 칩은 안 보이게 남겨 두어 줄 높이가 바뀌지 않는다
         // (안내 줄이 더 높으면 아래 도구 줄·목록이 밀렸다).
         val replaced = selectionMode && selectionContent != null
         BoxWithConstraints(modifier = Modifier.weight(1f)) {
-            val startPad = if (onToggleSelection != null && wishControl == null) 0.dp else 8.dp
+            val startPad = 8.dp
             val endPad = 8.dp
             val scroll = rememberScrollState()
             // 다 들어가면 줄 폭에 고르게 펼치고, 넘치면 옆으로 민다
@@ -275,16 +452,7 @@ private fun FilterRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (onToggleSelection != null) {
-                Row(
-                    modifier = Modifier.weight(1f).fillMaxHeight()
-                        .clickable(role = Role.Button, onClick = onToggleSelection)
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Default.Checklist, contentDescription = null, tint = if (selectionMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-                    Text(tr(if (selectionMode) R.string.multi_end else R.string.multi_start), modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                }
+                MultiSelectToggle(selectionMode, onToggleSelection, Modifier.weight(1f).fillMaxHeight())
             }
             VerticalDivider()
             Box(
@@ -293,7 +461,7 @@ private fun FilterRow(
                 contentAlignment = Alignment.Center
             ) { wishControl() }
         }
-    }
+    } else if (onToggleSelection != null) MultiSelectCard(selectionMode, onToggleSelection)
     }
 }
 

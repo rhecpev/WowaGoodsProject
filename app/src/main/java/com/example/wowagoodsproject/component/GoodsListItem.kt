@@ -57,6 +57,8 @@ fun GoodsListItem(
     wish: Boolean = false,
     /** 있으면 상태 배지 옆에 위시 하트를 단다([showListWishHeart]) */
     onToggleWish: (() -> Unit)? = null,
+    /** 굿즈를 가리는 값. 하트를 달면 꼭 넘긴다(칸을 다른 굿즈가 이어 쓸 때 앞 굿즈의 하트 모습이 남지 않게) */
+    itemKey: Any? = null,
     /** 하트를 보기만 하게(불러오기·추출 확인처럼 상태를 바꿀 수 없는 목록) */
     wishReadOnly: Boolean = false,
     onClick: () -> Unit = {}
@@ -148,7 +150,7 @@ fun GoodsListItem(
                 } else if (change == null) {
                     // 다중 선택 중에도 위시 여부는 보이되, 누르면 선택과 헷갈리니 표시만 한다
                     if (onToggleWish != null && showListWishHeart(status, wish)) {
-                        WishHeart(on = wish, onToggle = onToggleWish, size = 20.dp, readOnly = wishReadOnly)
+                        WishHeart(on = wish, onToggle = onToggleWish, size = 20.dp, readOnly = wishReadOnly, itemKey = itemKey)
                     }
                     GottenStatusBadge(status = status, quantity = quantity)
                 }

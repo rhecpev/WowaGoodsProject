@@ -15,6 +15,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
 import android.widget.Toast
+import com.example.wowagoodsproject.component.AppToast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -206,7 +207,7 @@ class BetrayAddViewModel : ViewModel() {
                 }
                 true
             } catch (e: Exception) {
-                Toast.makeText(context, tr(R.string.common_save_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
+                AppToast.makeText(context, tr(R.string.common_save_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
                 false
             } finally {
                 isSaving.value = false

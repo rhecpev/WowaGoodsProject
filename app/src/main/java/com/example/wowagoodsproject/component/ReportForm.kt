@@ -91,7 +91,7 @@ object ReportForm {
         try {
             context.startActivity(intent)
         } catch (e: Exception) {
-            Toast.makeText(context, tr(R.string.report_mail_no_app, EMAIL), Toast.LENGTH_LONG).show()
+            AppToast.makeText(context, tr(R.string.report_mail_no_app, EMAIL), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -100,7 +100,7 @@ object ReportForm {
         try {
             context.startActivity(intent)
         } catch (e: Exception) {
-            Toast.makeText(context, tr(R.string.guide_cannot_open), Toast.LENGTH_SHORT).show()
+            AppToast.makeText(context, tr(R.string.guide_cannot_open), Toast.LENGTH_SHORT).show()
         }
     }
 }

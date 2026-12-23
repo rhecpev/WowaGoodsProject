@@ -45,6 +45,9 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -157,6 +160,12 @@ fun GoodsDetailDialog(
     var showDeleteConfirm by remember(identity) { mutableStateOf(false) }
     var showFullImage by remember(identity) { mutableStateOf(false) }
     var showPurchaseDialog by remember(identity) { mutableStateOf(false) }
+    // 태블릿: 보유 상태를 버튼 줄 대신 종류 이름 줄 오른쪽 끝의 휠로 바꾼다
+    val statusWheel = !readOnly && com.example.wowagoodsproject.navigation.useFloatingNav()
+    var wheelOpen by remember(identity) { mutableStateOf(false) }
+    var wheelAt by remember(identity) { mutableStateOf<LayoutCoordinates?>(null) }
+    var quantityOpen by remember(identity) { mutableStateOf(false) }
+    var quantityAt by remember(identity) { mutableStateOf<LayoutCoordinates?>(null) }
     // 누르자마자 숫자가 바뀌어 보이게 먼저 반영하고, DB 값이 돌아오면 그 값으로 맞춘다.
     var shownQuantity by remember(quantity, identity) { mutableIntStateOf(quantity) }
     val onChangeQuantity: ((Int) -> Unit)? = onQuantityChange?.let { save ->
@@ -230,10 +239,13 @@ fun GoodsDetailDialog(
     val sheetContent: @Composable ColumnScope.() -> Unit = {
       androidx.compose.runtime.CompositionLocalProvider(LocalCharaIcons provides charaIcons, LocalTranslateChara provides translateChara) {
         val keepSheet = remember { KeepSheetWhileScrollingConnection() }
+        // 펼쳤을 때 등록해야 창 닫기보다 먼저 받는다: 뒤로 가기는 휠만 접는다
+        if (wheelOpen || quantityOpen) androidx.activity.compose.BackHandler { wheelOpen = false; quantityOpen = false }
         val heroHeight = minOf(260f, LocalConfiguration.current.screenHeightDp * 0.4f).dp
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .closeWheelOnOutsideTap(wheelOpen || quantityOpen, { if (quantityOpen) quantityAt else wheelAt }) { wheelOpen = false; quantityOpen = false }
                 // 이미지는 제자리에 두고 아래 정보 쪽만 스크롤한다(가로 화면은 오른쪽 절반 패널).
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp)
@@ -270,6 +282,16 @@ fun GoodsDetailDialog(
                 excluded = shownExcluded,
                 onToggleExcluded = if (readOnly) null else onToggleExcluded?.let { t -> { shownExcluded = !shownExcluded; if (shownExcluded) shownWish = false; t() } },
                 onSelectStatus = onSelectStatus,
+                wheel = if (!statusWheel) null else DetailWheel(
+                    open = wheelOpen,
+                    onOpenChange = { wheelOpen = it },
+                    onPlaced = { wheelAt = it }
+                ),
+                quantityWheel = DetailWheel(
+                    open = quantityOpen,
+                    onOpenChange = { quantityOpen = it },
+                    onPlaced = { quantityAt = it }
+                ),
                 extraPurchase = if (readOnly) null else extraPurchase,
                 purchaseInfo = shownPurchaseInfo,
                 onEditPurchase = { showPurchaseDialog = true },
@@ -426,6 +448,13 @@ private fun HeroImage(
     }
 }
 
+/** 휠(보유 상태·수량)의 펼침 상태와 자리 */
+private class DetailWheel(
+    val open: Boolean,
+    val onOpenChange: (Boolean) -> Unit,
+    val onPlaced: (LayoutCoordinates) -> Unit
+)
+
 @Composable
 private fun DetailBody(
     series: String,
@@ -445,6 +474,10 @@ private fun DetailBody(
     /** 있으면 위시 하트 옆에 수집제외 버튼(미보유일 때만 누를 수 있다) */
     onToggleExcluded: (() -> Unit)? = null,
     onSelectStatus: (GoodsStatus) -> Unit,
+    /** 넘기면 상태를 아래 버튼 줄 대신 종류 이름 줄 오른쪽 끝의 휠로 바꾼다(태블릿) */
+    wheel: DetailWheel? = null,
+    /** 수량 휠([wheel] 이 있을 때만 쓴다) */
+    quantityWheel: DetailWheel? = null,
     extraPurchase: ExtraPurchase? = null,
     purchaseInfo: PurchaseInfo?,
     onEditPurchase: () -> Unit,
@@ -470,8 +503,15 @@ private fun DetailBody(
     // 수집제외가 켜져 있으면 수집제외 버튼만 남기고 나머지를 흐리게(누르는 것은 그대로)
     val dim = if (excluded && !readOnly) Modifier.alpha(EXCLUDED_ALPHA) else Modifier
     Column(modifier = modifier) {
+        val hasShipping = purchaseInfo != null && onToggleShipping != null
         // 시리즈명은 링크처럼 보여주고 누르면 해당 시리즈 화면으로 이동한다(보기 전용은 이동하지 않는다).
+        // 태블릿은 같은 줄 오른쪽 끝(보유 상태 휠 바로 위)에 배송 시작/배송 중 단추를 둔다.
+        // 단추가 없는 상태(미보유·보유)에서도 단추 높이만큼 잡아 두어, 상태를 바꿔도 아래가 밀리지 않게 한다.
         Row(
+            modifier = Modifier.fillMaxWidth().then(if (wheel != null) Modifier.heightIn(min = BUTTON_ROW_HEIGHT) else Modifier),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+        Box(modifier = Modifier.weight(1f)) { Row(
             modifier = dim
                 .then(if (readOnly) Modifier else Modifier.clickable { onSeriesClick(series) })
                 .padding(vertical = 4.dp),
@@ -491,14 +531,15 @@ private fun DetailBody(
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(22.dp)
             )
+        } }
+        if (wheel != null && hasShipping && onToggleShipping != null) {
+            Spacer(modifier = Modifier.width(12.dp))
+            Box(modifier = dim) { ShippingToggleBox(shippingDate = shippingDate, onToggle = onToggleShipping) }
         }
-        // 카테고리를 굿즈 이름처럼 크게. 구매예정이면 오른쪽에 배송 시작/배송 중 단추(목록 단추와 같은 동작)
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // 위시 하트는 종류 이름 바로 옆(상태와 따로 켜고 끈다). 이름이 길면 이름이 줄고 하트는 남는다
-            Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+        }
+        // 카테고리를 굿즈 이름처럼 크게. 위시 하트·수집제외는 이름 바로 옆(이름이 길면 이름이 줄고 단추는 남는다)
+        val nameRow: @Composable (Modifier) -> Unit = { m ->
+            Row(modifier = m, verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = GoodsTr.pick(categoryTr) { DataTr.category(category, official) }.ifEmpty { "-" },
                     style = MaterialTheme.typography.headlineSmall,
@@ -515,9 +556,44 @@ private fun DetailBody(
                     ExcludeToggle(on = excluded, enabled = status == GoodsStatus.NOT_GOTTEN, onToggle = onToggleExcluded)
                 }
             }
-            if (purchaseInfo != null && onToggleShipping != null) {
-                Spacer(modifier = Modifier.width(12.dp))
+        }
+        // 오른쪽 끝: 휴대폰은 구매예정일 때 배송 시작/배송 중 단추(목록 단추와 같은 동작), 태블릿은 수량 휠 · 보유 상태 휠
+        // 수량은 가지고 있거나 살 예정인 굿즈에만 의미가 있다.
+        val hasQuantity = !readOnly && onQuantityChange != null && (status == GoodsStatus.GOTTEN || status == GoodsStatus.PENDING)
+        val actions: @Composable () -> Unit = {
+            if (wheel == null && hasShipping && onToggleShipping != null) {
                 Box(modifier = dim) { ShippingToggleBox(shippingDate = shippingDate, onToggle = onToggleShipping) }
+            }
+            if (wheel != null) {
+                if (hasQuantity && onQuantityChange != null) {
+                    if (quantityWheel != null) QuantityWheel(quantity, onQuantityChange, quantityWheel)
+                }
+                StatusWheel(
+                    status = status,
+                    open = wheel.open,
+                    onOpenChange = wheel.onOpenChange,
+                    onSelect = onSelectStatus,
+                    // 흐리게 하면 넘쳐 그린 칸이 잘리므로 펼친 동안은 흐리지 않는다
+                    modifier = (if (wheel.open) Modifier else dim).width(132.dp).onGloballyPositioned(wheel.onPlaced)
+                )
+            }
+        }
+        // 펼친 휠이 아래 굿즈 정보 위에 그려지게 한다
+        BoxWithConstraints(modifier = Modifier.zIndex(1f).fillMaxWidth().padding(top = 4.dp)) {
+            if (wheel != null && hasQuantity && maxWidth < WHEEL_ONE_LINE_MIN) {
+                // 좁은 칸: 한 줄에 다 넣으면 이름이 안 보여 휠 줄을 아래로 내린다
+                Column {
+                    nameRow(Modifier.fillMaxWidth())
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) { actions() }
+                }
+            } else Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                nameRow(Modifier.weight(1f))
+                if (hasShipping || wheel != null) Spacer(modifier = Modifier.width(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { actions() }
             }
         }
 
@@ -532,17 +608,7 @@ private fun DetailBody(
                 DetailSectionOrder.Section.SET -> setGoods != null
             }
         }
-        ReorderableColumn(
-            items = shown,
-            key = { it.id },
-            editing = reorder != null,
-            onMove = { from, to -> reorder?.onMove?.invoke(shown[from], shown[to]) },
-            label = { it.label },
-            spacing = if (reorder != null) 8.dp else 0.dp,
-            onDraggingChange = { reorder?.onDragging?.invoke(it) },
-            handleScale = 1f / REORDER_SCALE
-        ) { section ->
-          Column(modifier = if (reorder != null) Modifier.padding(start = 10.dp, end = 40.dp / REORDER_SCALE, bottom = 10.dp) else Modifier) {
+        val sectionContent: @Composable ColumnScope.(DetailSectionOrder.Section) -> Unit = { section ->
             DetailSectionContent(
                 section = section, chara = chara, price = price, priceTr = priceTr, memo = memo, memoTr = memoTr,
                 official = official, onReportClick = onReportClick, readOnly = readOnly, quantity = quantity,
@@ -550,17 +616,110 @@ private fun DetailBody(
                 shippingDate = shippingDate, onToggleShipping = onToggleShipping, setGoods = setGoods,
                 setComponentTotal = setComponentTotal, setComponentGotten = setComponentGotten, onSetClick = onSetClick
             )
-          }
+        }
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            if (wheel != null && reorder == null) {
+                // '굿즈 상세 순서'에서 구매 정보를 앞에 두었으면 왼쪽(좁으면 위)에 둔다
+                val purchaseFirst = shown.indexOf(DetailSectionOrder.Section.PURCHASE) in 0 until shown.indexOf(DetailSectionOrder.Section.GOODS)
+                val setFirst = shown.indexOf(DetailSectionOrder.Section.SET) in 0 until shown.indexOf(DetailSectionOrder.Section.GOODS)
+                // 태블릿: 굿즈 정보 카드 안 메모 아래에 세트 굿즈, 구매 정보는 오른쪽 카드(좁으면 아래). 좌우로 둘 때는 높이를 맞춘다
+                val sectionCard: @Composable (Modifier, @Composable ColumnScope.() -> Unit) -> Unit = { m, content ->
+                    Column(modifier = m.softCard().padding(horizontal = 12.dp).padding(top = 8.dp, bottom = 4.dp), content = content)
+                }
+                val goodsCard: @Composable (Modifier) -> Unit = { m ->
+                    sectionCard(m) {
+                        if (setGoods != null && setFirst) {
+                            sectionContent(DetailSectionOrder.Section.SET)
+                            Spacer(modifier = Modifier.height(12.dp))
+                            LineDivider()
+                        }
+                        sectionContent(DetailSectionOrder.Section.GOODS)
+                        if (setGoods != null && !setFirst) {
+                            LineDivider()
+                            Spacer(modifier = Modifier.height(12.dp))
+                            sectionContent(DetailSectionOrder.Section.SET)
+                        }
+                    }
+                }
+                val purchaseCard: @Composable (Modifier) -> Unit = { m -> sectionCard(m) { sectionContent(DetailSectionOrder.Section.PURCHASE) } }
+                val sideBySide = purchaseInfo != null && maxWidth >= WHEEL_ONE_LINE_MIN
+                androidx.compose.runtime.CompositionLocalProvider(LocalSectionCard provides true) {
+                    if (sideBySide && purchaseInfo != null) {
+                        // 카드 바탕 두 장 위에 줄 단위로 그려, 가격 ↔ 수령예정일, 메모 ↔ 배송의 높이를 맞춘다
+                        Box(modifier = Modifier.fillMaxWidth().padding(top = SECTION_GAP)) {
+                            Row(modifier = Modifier.matchParentSize(), horizontalArrangement = Arrangement.spacedBy(PAIR_GAP)) {
+                                repeat(2) { Box(modifier = Modifier.weight(1f).fillMaxHeight().softCard()) }
+                            }
+                            Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
+                                PairRow(
+                                    swapped = purchaseFirst,
+                                    left = { GoodsInfoTitle(onReportClick) },
+                                    right = { PurchaseTitle(tr(R.string.detail_purchase_info), onEditPurchase) }
+                                )
+                                PairRow(
+                                    swapped = purchaseFirst,
+                                    left = { CharaInfo(chara) },
+                                    right = {
+                                        // 캐릭터 칸 높이를 두 줄이 반씩 나눈다
+                                        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) { StoreLine(purchaseInfo) }
+                                        LineDivider()
+                                        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) { PurchaseDateLine(purchaseInfo) }
+                                    }
+                                )
+                                PairRow(
+                                    swapped = purchaseFirst,
+                                    left = { LineDivider(); PriceLine(price, priceTr, official) },
+                                    right = { LineDivider(); ReceiveDateLine(purchaseInfo) }
+                                )
+                                if (memo.isNotEmpty() || onToggleShipping != null) PairRow(
+                                    swapped = purchaseFirst,
+                                    left = { if (memo.isNotEmpty()) { LineDivider(); MemoLine(memo, memoTr, official) } },
+                                    right = { if (onToggleShipping != null) { LineDivider(); ShippingLine(shippingDate) } }
+                                )
+                                if (setGoods != null) PairRow(
+                                    swapped = purchaseFirst,
+                                    left = {
+                                        LineDivider()
+                                        Spacer(modifier = Modifier.height(12.dp))
+                                        sectionContent(DetailSectionOrder.Section.SET)
+                                    },
+                                    right = {}
+                                )
+                            }
+                        }
+                    } else Column(
+                        modifier = Modifier.fillMaxWidth().padding(top = SECTION_GAP),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (purchaseInfo != null && purchaseFirst) purchaseCard(Modifier.fillMaxWidth())
+                        goodsCard(Modifier.fillMaxWidth())
+                        if (purchaseInfo != null && !purchaseFirst) purchaseCard(Modifier.fillMaxWidth())
+                    }
+                }
+            } else ReorderableColumn(
+                items = shown,
+                key = { it.id },
+                editing = reorder != null,
+                onMove = { from, to -> reorder?.onMove?.invoke(shown[from], shown[to]) },
+                label = { it.label },
+                spacing = if (reorder != null) 8.dp else 0.dp,
+                onDraggingChange = { reorder?.onDragging?.invoke(it) },
+                handleScale = 1f / REORDER_SCALE
+            ) { section ->
+                Column(modifier = if (reorder != null) Modifier.padding(start = 10.dp, end = 40.dp / REORDER_SCALE, bottom = 10.dp) else Modifier) {
+                    sectionContent(section)
+                }
+            }
         }
 
-        Spacer(modifier = Modifier.height(SECTION_GAP))
-        if (readOnly) ReadOnlyStatus(status, statusChange, quantity, beforeQuantity)
-        else {
-            StatusSegmentedButtons(current = status, onSelect = onSelectStatus)
+        if (wheel == null) {
+            Spacer(modifier = Modifier.height(SECTION_GAP))
+            if (readOnly) ReadOnlyStatus(status, statusChange, quantity, beforeQuantity)
+            else StatusSegmentedButtons(current = status, onSelect = onSelectStatus)
         }
 
-        // 수량은 가지고 있거나 살 예정인 굿즈에만 의미가 있다.
-        if (!readOnly && onQuantityChange != null && (status == GoodsStatus.GOTTEN || status == GoodsStatus.PENDING)) {
+        // 태블릿은 수량을 휠 옆에 둔다
+        if (wheel == null && hasQuantity && onQuantityChange != null) {
             Spacer(modifier = Modifier.height(12.dp))
             QuantityStepper(quantity = quantity, onChange = onQuantityChange)
         }
@@ -600,6 +759,9 @@ private fun DetailBody(
 }
 
 private const val MAX_QUANTITY = MAX_GOODS_QUANTITY
+
+/** 이름·수량 휠·상태 휠을 한 줄에, 정보 카드를 좌우로 나눠 둘 수 있는 최소 폭 */
+private val WHEEL_ONE_LINE_MIN = 420.dp
 
 /** 수집제외일 때 흐리게 하는 정도 */
 private const val EXCLUDED_ALPHA = 0.4f
@@ -659,6 +821,34 @@ private fun ExtraPurchaseSection(extra: ExtraPurchase) {
             ButtonLabel(tr(R.string.extra_received))
         }
     }
+}
+
+/** 수량 휠. 펼친 채 가운데 숫자를 누르면 직접 입력한다. */
+@Composable
+private fun QuantityWheel(quantity: Int, onChange: (Int) -> Unit, wheel: DetailWheel) {
+    var showInput by remember { mutableStateOf(false) }
+    if (showInput) QuantityInputDialog(
+        initial = quantity,
+        onDismiss = { showInput = false },
+        onConfirm = { showInput = false; if (it != quantity) onChange(it) }
+    )
+    ValueWheel(
+        count = MAX_QUANTITY,
+        index = quantity.coerceIn(1, MAX_QUANTITY) - 1,
+        label = { tr(R.string.common_count, it + 1) },
+        color = { MaterialTheme.colorScheme.primary },
+        open = wheel.open,
+        onOpenChange = wheel.onOpenChange,
+        onSelect = { onChange(it + 1) },
+        description = tr(R.string.detail_quantity) + " " + tr(R.string.common_count, quantity),
+        actions = listOfNotNull(
+            if (quantity < MAX_QUANTITY) androidx.compose.ui.semantics.CustomAccessibilityAction(tr(R.string.detail_quantity_plus)) { onChange(quantity + 1); true } else null,
+            if (quantity > 1) androidx.compose.ui.semantics.CustomAccessibilityAction(tr(R.string.detail_quantity_minus)) { onChange(quantity - 1); true } else null
+        ),
+        modifier = Modifier.width(92.dp).onGloballyPositioned(wheel.onPlaced),
+        flingSeconds = 0.2f,
+        onTapCurrent = { showInput = true }
+    )
 }
 
 /** 수량 − / + 버튼. 가운데 숫자를 누르면 직접 입력한다. 굿즈 상세와 2차창작 등록 화면이 함께 쓴다. */
@@ -778,33 +968,113 @@ private fun PurchaseInfoSummary(
     titleTrailing: (@Composable () -> Unit)? = null
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionTitle(title, modifier = Modifier.weight(1f))
-            titleTrailing?.invoke()
-            TextButton(onClick = onEdit, shape = ButtonShape) {
-                ButtonLabel(tr(R.string.common_edit))
-                Spacer(modifier = Modifier.width(4.dp))
-                Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-            }
-        }
+        PurchaseTitle(title, onEdit, titleTrailing)
         DetailCard {
-            InfoLine(label = tr(R.string.detail_store), value = info.purchaseStore.ifEmpty { tr(R.string.detail_undecided) }, field = CardField.STORE)
+            StoreLine(info)
             LineDivider()
-            InfoLine(label = tr(R.string.detail_purchase_date), value = info.purchaseDate.ifEmpty { tr(R.string.detail_undecided) }, field = CardField.PURCHASE_DATE)
+            PurchaseDateLine(info)
             LineDivider()
-            // 수령예정일이 지났거나 배송이 오래 걸리면 목록처럼 빨갛게
-            InfoLine(label = tr(R.string.detail_receive_date), value = info.receiveDate.ifEmpty { tr(R.string.detail_undecided) }, field = CardField.RECEIVE_DATE, warning = isReceiveOverdue(info.receiveDate))
+            ReceiveDateLine(info)
             if (showShipping) {
                 LineDivider()
-                InfoLine(
-                    label = tr(R.string.detail_shipping),
-                    value = if (shippingDate.isEmpty()) tr(R.string.detail_before_shipping) else tr(R.string.detail_shipping_since, shippingDate),
-                    field = CardField.SHIPPING,
-                    warning = com.example.wowagoodsproject.PendingGoodsNotifier.isShippingOverdue(shippingDate)
-                )
+                ShippingLine(shippingDate)
             }
         }
     }
+}
+
+@Composable
+private fun PurchaseTitle(title: String, onEdit: () -> Unit, trailing: (@Composable () -> Unit)? = null) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        SectionTitle(title, modifier = Modifier.weight(1f))
+        trailing?.invoke()
+        TextButton(onClick = onEdit, shape = ButtonShape) {
+            ButtonLabel(tr(R.string.common_edit))
+            Spacer(modifier = Modifier.width(4.dp))
+            Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun StoreLine(info: PurchaseInfo) =
+    InfoLine(label = tr(R.string.detail_store), value = info.purchaseStore.ifEmpty { tr(R.string.detail_undecided) }, field = CardField.STORE)
+
+@Composable
+private fun PurchaseDateLine(info: PurchaseInfo) =
+    InfoLine(label = tr(R.string.detail_purchase_date), value = info.purchaseDate.ifEmpty { tr(R.string.detail_undecided) }, field = CardField.PURCHASE_DATE)
+
+/** 수령예정일이 지났으면 목록처럼 빨갛게 */
+@Composable
+private fun ReceiveDateLine(info: PurchaseInfo) =
+    InfoLine(label = tr(R.string.detail_receive_date), value = info.receiveDate.ifEmpty { tr(R.string.detail_undecided) }, field = CardField.RECEIVE_DATE, warning = isReceiveOverdue(info.receiveDate))
+
+/** 배송이 오래 걸리면 목록처럼 빨갛게 */
+@Composable
+private fun ShippingLine(shippingDate: String) = InfoLine(
+    label = tr(R.string.detail_shipping),
+    value = if (shippingDate.isEmpty()) tr(R.string.detail_before_shipping) else tr(R.string.detail_shipping_since, shippingDate),
+    field = CardField.SHIPPING,
+    warning = com.example.wowagoodsproject.PendingGoodsNotifier.isShippingOverdue(shippingDate)
+)
+
+@Composable
+private fun PriceLine(price: String, priceTr: String, official: Boolean) =
+    InfoLine(label = tr(R.string.common_price), value = GoodsTr.pick(priceTr) { DataTr.price(price, official) }.ifEmpty { "-" }, field = CardField.PRICE)
+
+@Composable
+private fun MemoLine(memo: String, memoTr: String, official: Boolean) =
+    InfoLine(label = tr(R.string.common_memo), value = GoodsTr.pick(memoTr) { DataTr.memo(memo, official) }, field = CardField.MEMO)
+
+/** 캐릭터: 이름표 없이 시리즈 카드처럼 사진 + 이름 칸(선호 우선순위 → 이름순, 선호는 테두리·하트) */
+@Composable
+private fun CharaInfo(chara: String) {
+    // 태블릿 카드는 바로 위에 제목이 있어 위 여백을 줄인다
+    val top = if (LocalSectionCard.current) 4.dp else 12.dp
+    GoodsCharaChips(chara, modifier = Modifier.padding(top = top, bottom = 12.dp), horizontal = false)
+}
+
+/** 태블릿 카드의 '굿즈 정보' 제목. '정보가 틀려요'(공식 굿즈만)를 글자 바로 옆에 붙인다 */
+@Composable
+private fun GoodsInfoTitle(onReportClick: (() -> Unit)?) {
+    // '수정' 단추가 있는 구매 정보 제목 줄과 높이를 같게
+    Box(modifier = Modifier.heightIn(min = BUTTON_ROW_HEIGHT), contentAlignment = Alignment.CenterStart) {
+        SectionHeader(
+            tr(R.string.detail_goods_info),
+            Modifier.padding(start = 4.dp, bottom = 8.dp),
+            afterCount = {
+                if (onReportClick != null) {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    ReportWrongLink(onReportClick)
+                }
+            }
+        )
+    }
+}
+
+/** 단추가 들어가는 줄의 높이(터치 영역 포함) */
+private val BUTTON_ROW_HEIGHT = 48.dp
+
+private val PAIR_GAP = 10.dp
+
+/** 나란한 두 카드의 같은 높이 한 줄. 한쪽이 길어지면 다른 쪽도 같이 늘어난다 */
+@Composable
+private fun PairRow(swapped: Boolean = false, left: @Composable ColumnScope.() -> Unit, right: @Composable ColumnScope.() -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(PAIR_GAP)) {
+        (if (swapped) listOf(right, left) else listOf(left, right)).forEach { cell ->
+            Column(modifier = Modifier.weight(1f).fillMaxHeight().padding(horizontal = 12.dp), content = cell)
+        }
+    }
+}
+
+/** 배송 단추 그림: 배송 전은 트럭, 배송 중은 뒤에 물결이 붙은 달리는 트럭. 트럭 크기는 둘이 같다 */
+@Composable
+internal fun ShippingIcon(shipping: Boolean, size: androidx.compose.ui.unit.Dp) {
+    if (shipping) Icon(
+        androidx.compose.ui.res.painterResource(R.drawable.ic_shipping_moving),
+        contentDescription = null,
+        modifier = Modifier.size(width = size * 32 / 24, height = size)
+    ) else Icon(Icons.Default.LocalShipping, contentDescription = null, modifier = Modifier.size(size))
 }
 
 /**
@@ -812,7 +1082,7 @@ private fun PurchaseInfoSummary(
  * 배송이 오래 걸리면 빨갛게.
  */
 @Composable
-private fun ShippingToggleBox(shippingDate: String, onToggle: () -> Unit) {
+internal fun ShippingToggleBox(shippingDate: String, onToggle: () -> Unit) {
     val shipping = shippingDate.isNotEmpty()
     val color = when {
         shipping && com.example.wowagoodsproject.PendingGoodsNotifier.isShippingOverdue(shippingDate) -> MaterialTheme.colorScheme.error
@@ -829,7 +1099,7 @@ private fun ShippingToggleBox(shippingDate: String, onToggle: () -> Unit) {
         ),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
     ) {
-        Icon(Icons.Default.LocalShipping, contentDescription = null, modifier = Modifier.size(18.dp))
+        ShippingIcon(shipping, 18.dp)
         Spacer(modifier = Modifier.width(6.dp))
         ButtonLabel(
             tr(if (shipping) R.string.pending_filter_shipping else R.string.pending_start_shipping),
@@ -847,9 +1117,39 @@ private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     SectionHeader(text, modifier.padding(start = 4.dp, bottom = 8.dp))
 }
 
+/** 제목까지 묶음 전체가 카드 하나인지(태블릿). 안쪽 카드를 또 그리지 않고, '정보가 틀려요'는 제목 바로 옆에 둔다 */
+private val LocalSectionCard = staticCompositionLocalOf { false }
+
 @Composable
 private fun DetailCard(content: @Composable ColumnScope.() -> Unit) {
+    if (LocalSectionCard.current) {
+        Column(modifier = Modifier.fillMaxWidth(), content = content)
+        return
+    }
     Column(modifier = Modifier.fillMaxWidth().softCard().padding(horizontal = 12.dp), content = content)
+}
+
+/** '정보가 틀려요': 그 굿즈 정보를 채운 제보 폼을 연다 */
+@Composable
+private fun ReportWrongLink(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Feedback,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(14.dp)
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(
+            tr(R.string.detail_report_wrong),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
+    }
 }
 
 @Composable
@@ -1058,55 +1358,23 @@ private fun ColumnScope.DetailSectionContent(
     setComponentGotten: Int,
     onSetClick: () -> Unit
 ) {
+        val card = LocalSectionCard.current
         when (section) {
             DetailSectionOrder.Section.GOODS -> {
                 // 굿즈 정보: 캐릭터 · 가격 · 메모(줄마다 밑줄)
-                Spacer(modifier = Modifier.height(SECTION_GAP))
-                // '굿즈 정보' 제목 오른쪽 끝에 '정보가 틀려요'(공식 굿즈만)를 작은 회색 글자로 붙인다.
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (!card) Spacer(modifier = Modifier.height(SECTION_GAP))
+                // '정보가 틀려요'(공식 굿즈만)를 작은 회색 글자로: 태블릿은 '굿즈 정보' 글자 바로 옆, 휴대폰은 오른쪽 끝
+                if (card) GoodsInfoTitle(onReportClick) else Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     SectionTitle(tr(R.string.detail_goods_info), modifier = Modifier.weight(1f))
-                    if (onReportClick != null) {
-                        Row(
-                            modifier = Modifier
-                                .padding(bottom = 6.dp)
-                                .clickable(onClick = onReportClick)
-                                .padding(horizontal = 4.dp, vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Feedback,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                tr(R.string.detail_report_wrong),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                    if (onReportClick != null) ReportWrongLink(onReportClick, Modifier.padding(bottom = 6.dp))
                 }
                 DetailCard {
-                    // 캐릭터: 이름표 아래에 시리즈 카드처럼 사진 + 이름 칸(선호 우선순위 → 이름순, 선호는 테두리·하트)
-                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            CardFieldIcon(CardField.CHARA, 18.dp)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = tr(R.string.common_character),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        GoodsCharaChips(chara, modifier = Modifier.padding(top = 8.dp), horizontal = false)
-                    }
+                    CharaInfo(chara)
                     LineDivider()
-                    InfoLine(label = tr(R.string.common_price), value = GoodsTr.pick(priceTr) { DataTr.price(price, official) }.ifEmpty { "-" }, field = CardField.PRICE)
+                    PriceLine(price, priceTr, official)
                     if (memo.isNotEmpty()) {
                         LineDivider()
-                        InfoLine(label = tr(R.string.common_memo), value = GoodsTr.pick(memoTr) { DataTr.memo(memo, official) }, field = CardField.MEMO)
+                        MemoLine(memo, memoTr, official)
                     }
                     if (readOnly && quantity > 1 && (statusChange?.second ?: status).let { it == GoodsStatus.GOTTEN || it == GoodsStatus.PENDING }) {
                         LineDivider()
@@ -1117,7 +1385,7 @@ private fun ColumnScope.DetailSectionContent(
             DetailSectionOrder.Section.PURCHASE -> {
                 // 구매예정이면 굿즈 정보 바로 아래에 구매 정보
                 if (purchaseInfo != null) {
-                    Spacer(modifier = Modifier.height(SECTION_GAP))
+                    if (!card) Spacer(modifier = Modifier.height(SECTION_GAP))
                     PurchaseInfoSummary(
                         info = purchaseInfo,
                         onEdit = onEditPurchase,
@@ -1129,7 +1397,7 @@ private fun ColumnScope.DetailSectionContent(
             DetailSectionOrder.Section.SET -> {
                 // 세트 구성품이면 어느 세트인지
                 if (setGoods != null) {
-                    Spacer(modifier = Modifier.height(SECTION_GAP))
+                    if (!card) Spacer(modifier = Modifier.height(SECTION_GAP))
                     SetGoodsSummary(
                         setGoods = setGoods,
                         componentTotal = setComponentTotal,

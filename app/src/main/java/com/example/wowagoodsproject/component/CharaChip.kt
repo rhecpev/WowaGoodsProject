@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Icon
@@ -16,9 +17,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.rememberAsyncImagePainter
 import com.example.wowagoodsproject.R
 import com.example.wowagoodsproject.i18n.DataTr
@@ -38,7 +41,9 @@ fun CharaChip(name: String, image: String, favorite: Boolean, count: Pair<Int, I
     }
     val texts: @Composable (Alignment.Horizontal) -> Unit = { align ->
         Column(horizontalAlignment = align) {
-            Text(
+            // 시리즈 카드의 세로 칸은 폭이 정해져 있어 긴 이름만 글자를 줄인다
+            if (count != null && !horizontal) CharaCellName(charaLabel(name), strong = favorite || selected, accent = favorite && !selected)
+            else Text(
                 text = charaLabel(name),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -65,7 +70,7 @@ fun CharaChip(name: String, image: String, favorite: Boolean, count: Pair<Int, I
     } else {
         Column(
             modifier = Modifier
-                .widthIn(min = 56.dp)
+                .then(if (count != null) Modifier.width(CHARA_CELL_WIDTH) else Modifier.widthIn(min = 56.dp))
                 .padding(vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -73,6 +78,27 @@ fun CharaChip(name: String, image: String, favorite: Boolean, count: Pair<Int, I
             Spacer(modifier = Modifier.height(4.dp))
             texts(Alignment.CenterHorizontally)
         }
+    }
+}
+
+/** 시리즈 카드 세로 칸의 폭. 이름 길이와 상관없이 같아서 사진 위치가 카드마다 어긋나지 않는다. */
+internal val CHARA_CELL_WIDTH = 64.dp
+
+/** [CHARA_CELL_WIDTH] 칸의 이름 한 줄. 넘치면 글자를 줄이고, 줄 높이는 그대로 둬 아래 숫자 줄을 옆 칸과 맞춘다. */
+@Composable
+internal fun CharaCellName(label: String, strong: Boolean, accent: Boolean) {
+    val lineHeight = with(LocalDensity.current) { 20.sp.toDp() }
+    Box(modifier = Modifier.fillMaxWidth().height(lineHeight), contentAlignment = Alignment.Center) {
+        Text(
+            text = label,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
+            autoSize = TextAutoSize.StepBased(9.sp, AppStyles.textCardSubtitle.fontSize, 0.5.sp),
+            style = AppStyles.textCardSubtitle,
+            fontWeight = if (strong) FontWeight.Bold else FontWeight.Normal,
+            color = if (accent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 

@@ -64,12 +64,14 @@ fun ExportFlow(
     onExport: () -> Unit,
     onDismiss: () -> Unit,
     genres: List<MyPageViewModel.ExportGenre> = emptyList(),
+    counting: Boolean = false,
     onSelectionChange: (ExportSelection) -> Unit = {}
 ) {
     if (show) {
         ExportPreviewSheet(
             preview = preview,
             genres = genres,
+            counting = counting,
             selection = selection,
             onSelectionChange = onSelectionChange,
             onExport = onExport,

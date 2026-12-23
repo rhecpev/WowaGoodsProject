@@ -5,6 +5,7 @@ import com.example.wowagoodsproject.component.CardRadius
 
 import com.example.wowagoodsproject.db.official.wantedPurchase
 import com.example.wowagoodsproject.db.fan.wantedPurchase
+import com.example.wowagoodsproject.db.betray.wantedPurchase
 
 import com.example.wowagoodsproject.i18n.tr
 import com.example.wowagoodsproject.R
@@ -232,10 +233,10 @@ object ImportPreviewer {
                         // 이 기기에 같은 이름 사진이 이미 있으면(같은 기기에서 다시 불러오기 등) 그걸 보이고 줄이지 않는다.
                         // 확인 화면에 안 보이는 사진(다른 장르·시리즈·장르 배경 등)은 줄이지 않는다.
                         val show = wanted?.let { name in it } ?: true
-                        if (show && name != "." && name != ".." && !File(App.appContext.filesDir, name).isFile) savePreview(name, zip.readBytes())
+                        if (show && name != "." && name != ".." && !File(App.appContext.filesDir, name).isFile) zip.readLimited(MAX_PHOTO_BYTES)?.let { savePreview(name, it) }
                     }
                     name.endsWith(".json") -> {
-                        texts[name] = zip.bufferedReader().readText()
+                        texts[name] = zip.readBackupJson(name)
                         // 사진 뒤에 목록이 오는 파일(PC 에서 다시 묶은 zip 등)이면 이제부터는 모든 사진을 줄인다.
                         if (seenImage) wanted = null
                     }
@@ -269,6 +270,13 @@ object ImportPreviewer {
                 ?: throw IllegalStateException(tr(R.string.import_corrupted, name))
         }
 
+        // 굿즈가 없어진 받은 기록과 변경된 굿즈. 불러오면 공식·비공식과 함께 파일 것으로 바뀐다.
+        val orphans = texts["purchase_history.json"]?.let {
+            runCatching { gson.fromJson(it, OrphanHistoryBackup::class.java) }.getOrNull()
+                ?: throw IllegalStateException(tr(R.string.import_corrupted, "purchase_history.json"))
+        }
+        val changedRecords = list<ChangedGoodsBackup>("changed_goods.json", object : TypeToken<List<ChangedGoodsBackup>>() {}.type)
+
         val sections = mutableListOf<ImportSection>()
         val charaAvatars = App.charaDatabase.charaDao().getAll().associate { it.charaNm to it.charaUrl }
         val avatarOf: (String) -> String = { charaAvatars[it].orEmpty() }
@@ -276,7 +284,8 @@ object ImportPreviewer {
         // ── 공식 굿즈 보유 현황 ──
         list<OfficialGoodsBackup>("official_gotten.json", object : TypeToken<List<OfficialGoodsBackup>>() {}.type)?.let { backups ->
             val current = App.database.goodsDao().getAll()
-            val pairs = matchOfficialBackups(backups, current).filter { it.first.isOwned }
+            val allPairs = matchOfficialBackups(backups, current)
+            val pairs = allPairs.filter { it.first.isOwned }
             val after = current.associate { it.goodsUid to GoodsStatus.NOT_GOTTEN }.toMutableMap()
             pairs.forEach { (b, g) -> after[g.goodsUid] = b.restoredStatus }
             fun summary(st: (Int) -> GoodsStatus): String {
@@ -286,6 +295,30 @@ object ImportPreviewer {
             val nowById = current.associate { it.goodsUid to goodsStatusOf(it.goodsStatus) }
             val backupById = pairs.associate { (backup, goods) -> goods.goodsUid to backup }
             val orders = App.database.goodsDao().allPurchases().groupBy { it.goodsUid }
+            // 받은 기록: 불러오기([BackupZip.restore])와 같은 방법으로 만든 '불러온 뒤'와 굿즈 번호마다 비교한다
+            val histNow = App.database.goodsDao().allHist().map { it.copy(histId = 0, purchaseId = 0) }.groupBy { it.goodsUid }
+            val matchedRows = allPairs.map { it.first }.toSet()
+            val histAfter = (allPairs.flatMap { (b, g) ->
+                b.restoredHistory.map { it.withGoodsInfo(g.goodsSeries, g.goodsChara, g.goodsCategory, g.goodsPrice, g.goodsMemo).toOfficial(g.goodsUid) }
+            } + backups.filter { it.needsRestore && it !in matchedRows }.flatMap { b ->
+                b.restoredHistory.map {
+                    it.withGoodsInfo(b.goodsSeries.orEmpty(), b.goodsChara.orEmpty(), b.goodsCategory.orEmpty(), b.goodsPrice.orEmpty(), b.goodsMemo.orEmpty())
+                        .toOfficial(b.goodsUid ?: 0)
+                }
+            } + orphans?.official.orEmpty().filterNotNull().map { it.toOfficial(it.goodsUid ?: 0) }).groupBy { it.goodsUid }
+            val histChanged = (histNow.keys + histAfter.keys).filter { uid ->
+                histNow[uid].orEmpty().groupingBy { it }.eachCount() != histAfter[uid].orEmpty().groupingBy { it }.eachCount()
+            }.toSet()
+            val currentUids = current.map { it.goodsUid }.toSet()
+            val recordsChanged = changedRecords?.let { records ->
+                val dao = App.changedGoodsDatabase.changedGoodsDao()
+                val purchases = dao.allPurchases().groupBy { it.changedId }
+                val (added, removed) = multisetDiff(
+                    dao.getAll().map { r -> "${r.copy(changedId = 0)}${purchases[r.changedId].orEmpty().map { it.copy(errorId = 0, changedId = 0) }}" },
+                    records.map { "${it.toEntity().copy(changedId = 0)}${it.purchaseEntities(0)}" }
+                )
+                maxOf(added, removed)
+            } ?: 0
             val changedCount = current.count { goods ->
                 val backup = backupById[goods.goodsUid]
                 val currentOrders = orders[goods.goodsUid].orEmpty().map { PurchaseBackup.of(it) }
@@ -295,8 +328,9 @@ object ImportPreviewer {
                     goods.isWish != (backup?.restoredWish == true) ||
                     goods.isExcluded != (backup?.restoredExcluded == true) ||
                     (goods.isGotten && goods.quantity != (backup?.goodsQuantity ?: 1).coerceAtLeast(1)) ||
-                    currentOrders != restoredOrders
-            }
+                    currentOrders != restoredOrders ||
+                    goods.goodsUid in histChanged
+            } + histChanged.count { it !in currentUids } + recordsChanged
             val missing = backups.count { it.isOwned } - pairs.size
             // 캐릭터별 보유·구매예정 개수(세트 줄은 빼고 낱개만)
             val single = current.filter { it.goodsCategory != com.example.wowagoodsproject.component.CATEGORY_SET }
@@ -333,6 +367,7 @@ object ImportPreviewer {
             val current = App.fanDatabase.fanGoodsDao().getAll()
             fun key(series: String, chara: String, category: String, price: String, memo: String, status: String, img: String) =
                 listOf(series.trim(), chara.trim(), category.trim(), price.trim(), memo.trim(), status, File(img).name).joinToString("\u0001")
+            val hist = App.fanDatabase.fanGoodsDao().allHist().groupBy({ it.fanGoodsId }, { it.copy(histId = 0, purchaseId = 0, fanGoodsId = 0) })
             val now = current.map { key(it.fanGoodsSeries, it.fanGoodsChara, it.fanGoodsCategory, it.fanGoodsPrice, it.fanGoodsMemo, it.fanGoodsStatus, it.fanGoodsImgPath) }
             val fileEntities = backups.map { it.shownEntity(it.fanGoodsImgPath.orEmpty()) }
             val file = fileEntities
@@ -341,16 +376,23 @@ object ImportPreviewer {
             val orders = App.fanDatabase.fanGoodsDao().allPurchases().groupBy { it.fanGoodsId }
             val currentDetails = now.zip(current).map { (key, goods) ->
                 key to Triple(goods.isWish, goods.isExcluded,
-                    goods.quantity to orders[goods.fanGoodsId].orEmpty().map { PurchaseBackup.of(it) })
+                    listOf(goods.quantity, goods.fanGoodsReleaseDate, orders[goods.fanGoodsId].orEmpty().map { PurchaseBackup.of(it) }, hist[goods.fanGoodsId].orEmpty()))
             }
             val fileDetails = backups.indices.map { index ->
                 val backup = backups[index]
                 val goods = fileEntities[index]
                 val purchases = if (backup.hasRecordLists) backup.restoredPurchases
                     else listOfNotNull(backup.toEntity("").wantedPurchase()?.let { PurchaseBackup.of(it) })
-                file[index] to Triple(goods.isWish, goods.isExcluded, goods.quantity to purchases)
+                val received = backup.restoredHistory(backup.toEntity("")).map {
+                    it.withGoodsInfo(goods.fanGoodsSeries, goods.fanGoodsChara, goods.fanGoodsCategory, goods.fanGoodsPrice, goods.fanGoodsMemo).toFan(0)
+                }
+                file[index] to Triple(goods.isWish, goods.isExcluded, listOf(goods.quantity, goods.fanGoodsReleaseDate, purchases, received))
             }
-            val detailsChanged = currentDetails.groupingBy { it }.eachCount() != fileDetails.groupingBy { it }.eachCount()
+            val currentIds = current.map { it.fanGoodsId }.toSet()
+            val orphansNow = hist.filterKeys { it !in currentIds }.values.flatten()
+            val orphansFile = orphans?.fan.orEmpty().filterNotNull().map { it.toFan(0) }
+            val detailsChanged = currentDetails.groupingBy { it }.eachCount() != fileDetails.groupingBy { it }.eachCount() ||
+                orphansNow.groupingBy { it }.eachCount() != orphansFile.groupingBy { it }.eachCount()
             // 굿즈 하나하나의 바뀜은 굿즈 확인 단계('바뀌는 굿즈')에서 보인다
             sections += ImportSection(
                 rows = diffRows(countByChara(current) { it.fanGoodsChara }, countByChara(fileEntities) { it.fanGoodsChara }, avatarOf),
@@ -375,8 +417,11 @@ object ImportPreviewer {
         // ── 2차창작 시리즈 ──
         list<FanSeriesBackup>(BackupZip.FAN_SERIES, object : TypeToken<List<FanSeriesBackup>>() {}.type)?.let { backups ->
             val current = App.fanDatabase.fanGoodsDao().allSeries()
-            val now = current.map { "${it.seriesNm}\u0001${File(it.seriesImgPath).name}" }.toSet()
-            val file = backups.filter { !it.seriesNm.isNullOrBlank() }.map { "${it.seriesNm!!.trim()}\u0001${File(it.seriesImgPath.orEmpty()).name}" }.toSet()
+            fun key(name: String, img: String, icon: String, date: String) =
+                listOf(name.trim(), File(img).name, File(icon).name, date.trim()).joinToString("\u0001")
+            val now = current.map { key(it.seriesNm, it.seriesImgPath, it.seriesIconPath, it.seriesDate) }.toSet()
+            val file = backups.filter { !it.seriesNm.isNullOrBlank() }
+                .map { key(it.seriesNm!!, it.seriesImgPath.orEmpty(), it.seriesIconPath.orEmpty(), it.seriesDate.orEmpty()) }.toSet()
             val nowNames = current.map { it.seriesNm }.toSet()
             val fileNames = backups.mapNotNull { it.seriesNm?.trim()?.takeIf { n -> n.isNotEmpty() } }.toSet()
             sections += ImportSection(
@@ -634,14 +679,58 @@ object ImportPreviewer {
         val fileGenres = backup.genres.orEmpty().filterNotNull().filter { (it.genreId ?: 0) > 0 }.distinctBy { it.genreId }
         val fileGoods = backup.goods.orEmpty().filterNotNull().groupBy { it.genreId ?: 0 }
         val partial = merge || backup.partial == true
-        fun goodsKey(series: String?, chara: String?, category: String?, kind: String?, status: String?, price: String?, memo: String?) =
-            listOf(series.orEmpty().trim(), charaNames(chara.orEmpty()).joinToString(","), category.orEmpty().trim(), kind.orEmpty(),
-                status.orEmpty(), price.orEmpty().trim(), memo.orEmpty().trim()).joinToString("\u0001")
+        val orders = dao.allPurchases().groupBy { it.goodsId }
+        val hist = dao.allHist().groupBy({ it.goodsId }, { it.copy(histId = 0, purchaseId = 0, goodsId = 0, genreId = 0) })
+        // 불러오면 바뀌는 칸을 모두 넣는다
+        fun goodsKey(
+            g: com.example.wowagoodsproject.db.betray.BetrayGoodsEntity,
+            purchases: List<PurchaseBackup>,
+            received: List<com.example.wowagoodsproject.db.betray.BetrayGoodsPurchaseHistEntity>
+        ) = listOf(
+            g.goodsSeries.trim(), charaNames(g.goodsChara).joinToString(","), g.goodsCategory.trim(), g.goodsKind, g.status, g.goodsPrice.trim(),
+            g.goodsMemo.trim(), g.goodsQuantity, g.isWish, g.isExcluded, g.goodsRegDate, File(g.goodsImgPath).name, purchases, received
+        ).joinToString("\u0001")
+        fun fileKey(b: BetrayBackup.BetrayGoodsBackup): String {
+            val e = b.shownEntity(b.goodsImgPath.orEmpty())
+            val plain = b.toEntity("")
+            return goodsKey(
+                e,
+                if (b.hasRecordLists) b.restoredPurchases else listOfNotNull(plain.wantedPurchase()?.let { PurchaseBackup.of(it) }),
+                b.restoredHistory(plain).map {
+                    it.withGoodsInfo(e.goodsSeries, e.goodsChara, e.goodsCategory, e.goodsPrice, e.goodsMemo)
+                        .copy(goodsKind = it.goodsKind ?: e.goodsKind).toBetray(0, 0)
+                }
+            )
+        }
+        val localCharas = dao.allCharas().groupBy { it.genreId }
+        val localSeries = dao.allSeries().groupBy { it.genreId }
+        val goodsIds = localGoods.values.flatten().map { it.goodsId }.toSet()
+        val localOrphans = dao.allHist().filter { it.goodsId !in goodsIds }.groupBy({ it.genreId }, { it.copy(histId = 0, purchaseId = 0, goodsId = 0, genreId = 0) })
+        fun photo(path: String?) = File(path.orEmpty()).name
+        /** 굿즈 말고 장르에 딸린 것(배경·아이콘, 캐릭터, 시리즈, 굿즈가 없어진 받은 기록)이 바뀌는지 */
+        fun extrasChanged(g: BetrayBackup.BetrayGenreBackup, same: com.example.wowagoodsproject.db.betray.BetrayGenreEntity): Boolean {
+            val id = same.genreId
+            // 일부 백업은 파일에 없는 칸을 기기 것으로 둔다
+            if (!(partial && g.genreImgPath == null) && photo(g.genreImgPath) != photo(same.genreImgPath)) return true
+            if (!(partial && g.genreIconPath == null) && photo(g.genreIconPath) != photo(same.genreIconPath)) return true
+            if (!(partial && backup.charas == null)) {
+                val file = backup.charas.orEmpty().filterNotNull().filter { it.genreId == g.genreId && !it.charaNm.isNullOrBlank() && ',' !in it.charaNm }
+                    .map { it.charaNm!!.trim() to photo(it.charaImgPath) }.toSet()
+                if (file != localCharas[id].orEmpty().map { it.charaNm.trim() to photo(it.charaImgPath) }.toSet()) return true
+            }
+            if (!(partial && backup.series == null)) {
+                val file = backup.series.orEmpty().filterNotNull().filter { it.genreId == g.genreId && !it.seriesNm.isNullOrBlank() }
+                    .map { listOf(it.seriesNm!!.trim(), photo(it.seriesImgPath), photo(it.seriesIconPath), it.seriesDate.orEmpty().trim()) }.toSet()
+                val now = localSeries[id].orEmpty().map { listOf(it.seriesNm.trim(), photo(it.seriesImgPath), photo(it.seriesIconPath), it.seriesDate.trim()) }.toSet()
+                if (file != now) return true
+            }
+            val file = backup.history.orEmpty().filterNotNull().filter { it.genreId == g.genreId }.map { it.toBetray(0, 0) }
+            return file.groupingBy { it }.eachCount() != localOrphans[id].orEmpty().groupingBy { it }.eachCount()
+        }
         val details = mutableListOf<String>()
         val genreDiffs = mutableListOf<GenreDiff>()
         var changed = false
         val localFavs = dao.allFavorites().groupBy { it.genreId }
-        val localCharas = dao.allCharas().groupBy { it.genreId }
         val fileFavs = backup.favorites.orEmpty().filterNotNull().filter { !it.charaNm.isNullOrBlank() }.groupBy { it.genreId ?: 0 }
         /** 장르의 캐릭터 사진(이 기기 기준). 새 장르면 비어 있다. */
         fun covers(localId: Int?): Map<String, String> = localId?.let { id ->
@@ -670,10 +759,11 @@ object ImportPreviewer {
                 changed = true
                 details += tr(R.string.import_detail_new_genre, name, incoming.size)
             } else {
-                val now = localGoods[same.genreId].orEmpty().map { goodsKey(it.goodsSeries, it.goodsChara, it.goodsCategory, it.goodsKind, it.goodsStatus, it.goodsPrice, it.goodsMemo) }
-                val file = incoming.map { goodsKey(it.goodsSeries, it.goodsChara, it.goodsCategory, it.goodsKind, it.goodsStatus, it.goodsPrice, it.goodsMemo) }
+                val now = localGoods[same.genreId].orEmpty()
+                    .map { goodsKey(it, orders[it.goodsId].orEmpty().map { p -> PurchaseBackup.of(p) }, hist[it.goodsId].orEmpty()) }
+                val file = incoming.map { fileKey(it) }
                 val (a, r) = multisetDiff(now, file)
-                if (a + r > 0) changed = true
+                if (a + r > 0 || beforeFavs != afterFavs || extrasChanged(g, same)) changed = true
                 details += if (a + r == 0) tr(R.string.import_detail_same, name, now.size)
                 else tr(R.string.import_detail_changed, name, now.size, file.size, maxOf(a, r))
             }
@@ -715,7 +805,7 @@ object ImportPreviewer {
             var entry = zip.nextEntry
             while (entry != null) {
                 val name = entry.name.replace('\\', '/').split('/').lastOrNull().orEmpty()
-                if (!entry.isDirectory && name == "betray_goods.json") json = zip.bufferedReader().readText()
+                if (!entry.isDirectory && name == "betray_goods.json") json = zip.readBackupJson(name)
                 zip.closeEntry()
                 entry = zip.nextEntry
             }

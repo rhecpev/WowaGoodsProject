@@ -5,11 +5,19 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [ChangedGoodsEntity::class, PurchaseHistErrorEntity::class], version = 5)
+@Database(entities = [ChangedGoodsEntity::class, PurchaseHistErrorEntity::class], version = 6)
 abstract class ChangedGoodsDatabase : RoomDatabase() {
     abstract fun changedGoodsDao(): ChangedGoodsDao
 
     companion object {
+        /** 6(3.9): 사라진 굿즈가 위시였는지. 구매예정이면서 위시였던 옛 기록은 알 수 없어 꺼 둔다. */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tb_changed_goods ADD COLUMN oldIsWish INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE tb_changed_goods SET oldIsWish = 1 WHERE oldStatus = 'WISH'")
+            }
+        }
+
         /** 되돌릴 때 필요한 수량/구매 정보/배송 시작일 */
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {

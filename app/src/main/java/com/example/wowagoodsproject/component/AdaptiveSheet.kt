@@ -37,9 +37,8 @@ import kotlin.math.sqrt
  * 눌러서 여는 창(굿즈 상세 · 필터 · 캐릭터/시리즈/카테고리 고르기)의 틀.
  * - 세로 화면: 아래에서 올라오는 시트
  * - 가로 화면, 8인치 미만 기기(휴대폰·작은 태블릿) — 1번 모드: 오른쪽 절반을 덮는 패널. 왼쪽은 회색으로 가리고, 누르거나 뒤로 가기로 닫는다.
- * - 가로 화면, 8인치 이상 태블릿 — 2번 모드: 창을 열면 앱 틀(MainScreen)이 오른쪽 절반 칸([SidePaneHost])을 옆에서 밀어 넣어 거기에 연다.
- *   아무것도 안 열었으면 칸이 없고 왼쪽 화면이 전체 폭을 쓴다.
- *   왼쪽 화면은 가리지 않아 계속 누를 수 있고, 다른 굿즈를 누르면 오른쪽 칸 내용만 바뀐다.
+ * - 가로 화면, 8인치 이상 태블릿 — 2번 모드: 창을 열면 앱 틀(MainScreen)이 본문 위에 겹치는 오른쪽 절반 칸([SidePaneHost])에 연다.
+ *   본문은 폭과 배치가 바뀌지 않는다. 덮이지 않은 왼쪽은 가리지 않아 계속 누를 수 있고, 다른 굿즈를 누르면 오른쪽 칸 내용만 바뀐다.
  *   전체 화면 창 위에서 연 것은 그 창에 가려지므로 1번 모드처럼 덮는 패널로 띄운다.
  */
 
@@ -86,7 +85,7 @@ fun useFixedSidePane(): Boolean {
     return isSidePanel() && large
 }
 
-/** 2번 모드 오른쪽 칸이 밀고 들어오거나 접히는 시간(ms) */
+/** 2번 모드 오른쪽 칸이 밀려 나오거나 들어가는 시간(ms) */
 const val SIDE_PANE_ANIM_MS = 260
 
 /** 오른쪽 칸에 올라간 창 하나 */
@@ -107,14 +106,18 @@ class MiddlePaneEntry internal constructor(
 
 /** 2번 모드의 오른쪽 칸. 맨 나중에 연 창이 맨 위 */
 @Stable
-class SidePaneState internal constructor(internal val rootView: android.view.View) {
+class SidePaneState internal constructor(
+    internal val rootView: android.view.View,
+    /** 세로 화면에서도 아래 시트 대신 이 칸에 연다(태블릿 홈의 왼쪽 칸) */
+    internal val dockInPortrait: Boolean = false
+) {
     internal val entries: SnapshotStateList<SidePaneEntry> = mutableStateListOf()
     /** 왼쪽 화면을 덮는 가운데 칸들. 맨 나중 것이 맨 위 */
     internal val middle: SnapshotStateList<MiddlePaneEntry> = mutableStateListOf()
     private var nextId = 0L
     val isOpen: Boolean get() = entries.isNotEmpty()
 
-    /** 이번에 닫힐 때 애니메이션 없이 바로 없앨지(탭 이동). 평소 닫힘은 밀려 나가며 접힌다 */
+    /** 이번에 닫힐 때 애니메이션 없이 바로 없앨지(탭 이동). 평소 닫힘은 옆으로 밀려 나간다 */
     var closeInstantly by mutableStateOf(false)
         private set
 
@@ -145,9 +148,9 @@ val LocalSidePane = staticCompositionLocalOf<SidePaneState?> { null }
 val LocalInSidePane = staticCompositionLocalOf { false }
 
 @Composable
-fun rememberSidePaneState(): SidePaneState {
+fun rememberSidePaneState(dockInPortrait: Boolean = false): SidePaneState {
     val view = LocalView.current
-    return remember(view) { SidePaneState(view.rootView) }
+    return remember(view, dockInPortrait) { SidePaneState(view.rootView, dockInPortrait) }
 }
 
 /**
@@ -155,16 +158,21 @@ fun rememberSidePaneState(): SidePaneState {
  * 뒤로 가기는 맨 위 창을 닫는다.
  */
 @Composable
-fun SidePaneHost(state: SidePaneState, modifier: Modifier = Modifier) {
-    // 열린 창이 없으면 앱 틀이 칸 자체를 접는다.
-    // 접히며 밀려 나가는 동안에도 내용이 비지 않게 마지막으로 보인 창들을 그대로 그린다.
+fun SidePaneHost(
+    state: SidePaneState,
+    modifier: Modifier = Modifier,
+    bottomInset: androidx.compose.ui.unit.Dp = 0.dp,
+    shape: androidx.compose.ui.graphics.Shape = RightPanelShape
+) {
+    // 열린 창이 없으면 앱 틀이 칸 자체를 치운다.
+    // 밀려 나가는 동안에도 내용이 비지 않게 마지막으로 보인 창들을 그대로 그린다.
     val live = state.entries.toList()
     val frozen = remember { arrayOf(emptyList<SidePaneEntry>()) }
     if (live.isNotEmpty()) frozen[0] = live
     val shown = frozen[0]
     if (shown.isEmpty()) return
     val top = live.lastOrNull()
-    // 뒤로 가기는 나중에 등록한 처리기가 먼저 받는다. 칸이 열리면 왼쪽 화면이 반쪽 너비로 바뀌며 그 화면의 뒤로 가기
+    // 뒤로 가기는 나중에 등록한 처리기가 먼저 받는다. 칸이 열리며 본문이 다시 그려지면 그 화면의 뒤로 가기
     // 처리기(시리즈 닫기 등)가 새로 등록돼 이 칸보다 앞서 받는 일이 있었다(상세는 열린 채 시리즈 목록으로 나감).
     // 칸이 열리고 왼쪽이 다시 그려진 뒤(두 프레임 뒤) 이 처리기를 다시 등록해 늘 맨 앞에 둔다.
     var backKey by remember { mutableIntStateOf(0) }
@@ -180,8 +188,8 @@ fun SidePaneHost(state: SidePaneState, modifier: Modifier = Modifier) {
         CompositionLocalProvider(LocalInSidePane provides true) {
             shown.forEach { entry ->
                 key(entry.id) {
-                    Surface(shape = PanelShape, border = cardBorder(), color = entry.color.value, modifier = Modifier.fillMaxSize()) {
-                        Column(modifier = Modifier.fillMaxSize().padding(top = if (entry.closeButton.value) 0.dp else 12.dp)) {
+                    Surface(shape = shape, border = cardBorder(), color = entry.color.value, modifier = Modifier.fillMaxSize()) {
+                        Column(modifier = Modifier.fillMaxSize().padding(top = if (entry.closeButton.value) 0.dp else 12.dp, bottom = bottomInset)) {
                             if (entry.closeButton.value) PaneCloseRow(entry.onDismiss.value)
                             entry.content.value(this)
                         }
@@ -223,11 +231,14 @@ fun MiddlePane(onDismiss: () -> Unit, content: @Composable () -> Unit): Boolean 
 
 /** 앱 틀이 왼쪽 화면 위에 겹쳐 그리는 가운데 칸 */
 @Composable
-fun MiddlePaneHost(state: SidePaneState, modifier: Modifier = Modifier) {
+fun MiddlePaneHost(state: SidePaneState, modifier: Modifier = Modifier, bottomInset: androidx.compose.ui.unit.Dp = 0.dp) {
     val top = state.middle.lastOrNull() ?: return
     key(top.id) {
-        Surface(shape = PanelShape, border = cardBorder(), color = MaterialTheme.colorScheme.background, modifier = modifier) {
-            CompositionLocalProvider(LocalInSidePane provides true) { top.content.value() }
+        Surface(shape = LeftPanelShape, border = cardBorder(), color = MaterialTheme.colorScheme.background, modifier = modifier) {
+            CompositionLocalProvider(LocalInSidePane provides true) {
+                // 맨 아래 일괄 변경 버튼이 떠 있는 메뉴에 가리지 않게 안쪽만 비운다(바탕은 화면 끝까지)
+                Box(modifier = Modifier.padding(bottom = bottomInset)) { top.content.value() }
+            }
         }
     }
 }
@@ -250,7 +261,10 @@ fun AdaptiveSheet(
     panelCloseButton: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    if (!isSidePanel()) {
+    // 같은 창(앱 화면) 안에서 연 것만 칸에 붙인다.
+    val host = LocalSidePane.current
+    val sameWindow = host != null && LocalView.current.rootView === host.rootView
+    if (!isSidePanel() && !(host?.dockInPortrait == true && sameWindow)) {
         val scope = rememberCoroutineScope()
         // 끌어서 닫는 몸짓이 잘 안 먹을 때를 위해 손잡이 줄 오른쪽 끝에 닫기(×)를 둔다(굿즈 상세처럼 닫기가 따로 없는 창).
         val handle: (@Composable () -> Unit)? = if (panelCloseButton) ({
@@ -285,9 +299,6 @@ fun AdaptiveSheet(
         }
         return
     }
-    // 2번 모드: 같은 창(앱 화면) 안에서 연 것만 오른쪽 고정 칸에 붙인다.
-    val host = LocalSidePane.current
-    val sameWindow = host != null && LocalView.current.rootView === host.rootView
     if (host != null && sameWindow) {
         val dismiss = rememberUpdatedState(onDismiss)
         val close = rememberUpdatedState(panelCloseButton)
@@ -328,7 +339,7 @@ private fun OverlayPanel(
                 enter = slideInHorizontally(tween(220)) { it } + fadeIn(tween(220)),
                 modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(0.5f)
             ) {
-                Surface(shape = PanelShape, border = cardBorder(), color = containerColor, modifier = Modifier.fillMaxSize()) {
+                Surface(shape = RightPanelShape, border = cardBorder(), color = containerColor, modifier = Modifier.fillMaxSize()) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()

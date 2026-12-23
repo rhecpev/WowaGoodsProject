@@ -1,5 +1,7 @@
 package com.example.wowagoodsproject.screen.betray
 
+import com.example.wowagoodsproject.component.withBottomOverlap
+import com.example.wowagoodsproject.component.bottomOverlapPadding
 import com.example.wowagoodsproject.component.ButtonLabel
 import com.example.wowagoodsproject.component.ButtonShape
 
@@ -177,8 +179,10 @@ internal fun BetrayCharaList(
                 ButtonLabel(tr(R.string.chara_add), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             }
         })
+        // 태블릿은 가로여도 검색·탭을 목록 위에 둔다
+        val sideTabs = isLandscape && !com.example.wowagoodsproject.navigation.useFloatingNav()
         SidePanelLayout(
-            sidePanel = isLandscape,
+            sidePanel = sideTabs,
             panelWidth = CHARA_SEARCH_PANEL_WIDTH,
             panel = {
                 val allChip: @Composable (Modifier) -> Unit = { modifier ->
@@ -187,7 +191,7 @@ internal fun BetrayCharaList(
                         count = charas.size,
                         selected = !showFavoriteOnly,
                         onClick = { showFavoriteOnly = false },
-                        vertical = isLandscape,
+                        vertical = sideTabs,
                         modifier = modifier
                     )
                 }
@@ -197,7 +201,7 @@ internal fun BetrayCharaList(
                         count = favoriteTotal,
                         selected = showFavoriteOnly,
                         onClick = { showFavoriteOnly = true },
-                        vertical = isLandscape,
+                        vertical = sideTabs,
                         leadingIcon = {
                             Icon(
                                 imageVector = if (showFavoriteOnly) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
@@ -209,14 +213,14 @@ internal fun BetrayCharaList(
                         modifier = modifier
                     )
                 }
-                Column(modifier = Modifier.padding(horizontal = if (isLandscape) 8.dp else 16.dp, vertical = 8.dp)) {
+                Column(modifier = Modifier.padding(horizontal = if (sideTabs) 8.dp else 16.dp, vertical = 8.dp)) {
                     SearchField(
                         query = searchQuery,
                         onQueryChange = { searchQuery = it },
-                        placeholder = if (isLandscape) tr(R.string.chara_name_search_short) else tr(R.string.filter_chara_search)
+                        placeholder = if (sideTabs) tr(R.string.chara_name_search_short) else tr(R.string.filter_chara_search)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    if (isLandscape) {
+                    if (sideTabs) {
                         allChip(Modifier.fillMaxWidth())
                         favoriteChip(Modifier.fillMaxWidth())
                     } else {
@@ -249,7 +253,7 @@ internal fun BetrayCharaList(
                     columns = GridCells.Fixed(1),
                     state = gridState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp).withBottomOverlap(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     if (showSections) sectionHeader(tr(R.string.common_favorite_chara), favoriteCharas.size)
@@ -549,6 +553,7 @@ internal fun BetrayMyPage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
+                    .bottomOverlapPadding()
                     .padding(AppStyles.paddingLarge),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -568,6 +573,7 @@ internal fun BetrayMyPage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
+                    .bottomOverlapPadding()
                     .padding(AppStyles.paddingLarge),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {

@@ -175,9 +175,9 @@ private val DIFF_WIDTH = 48.dp
 internal fun DiffHeader(label: String) {
     Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = AppStyles.textCardSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
-        ZoneCell(before = true) { Text("Before", style = AppStyles.textCardSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        ZoneCell(before = true) { Text(tr(R.string.import_before), style = AppStyles.textCardSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Spacer(modifier = Modifier.width(DIFF_WIDTH))
-        ZoneCell(before = false) { Text("After", style = AppStyles.textCardSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) }
+        ZoneCell(before = false) { Text(tr(R.string.import_after), style = AppStyles.textCardSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) }
     }
 }
 

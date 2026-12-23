@@ -102,7 +102,7 @@ object DailySchedule {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val lastRun = lastRunMillis()
         if (prefs.getLong(KEY_PENDING_CHECK_AT, 0L) < lastRun) {
-            prefs.edit().putLong(KEY_PENDING_CHECK_AT, lastRun).apply()
+            // 끝났다는 기록은 확인에 성공한 뒤 작업이 남긴다([markPendingChecked]). 실패하면 다음 알람이 다시 돌린다.
             workManager.enqueueUniqueWork(
                 PENDING_WORK_NAME,
                 ExistingWorkPolicy.KEEP,
@@ -111,6 +111,12 @@ object DailySchedule {
                     .build()
             )
         }
+    }
+
+    /** 오늘 몫의 구매예정 확인을 마쳤다 */
+    fun markPendingChecked(context: Context) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putLong(KEY_PENDING_CHECK_AT, lastRunMillis()).apply()
     }
 
     /**

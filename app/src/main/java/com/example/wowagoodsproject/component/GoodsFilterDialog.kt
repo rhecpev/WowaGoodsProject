@@ -38,11 +38,14 @@ import coil.compose.rememberAsyncImagePainter
 import com.example.wowagoodsproject.App
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
 import com.example.wowagoodsproject.db.character.CharaEntity
 import com.example.wowagoodsproject.db.official.GoodsEntity
 import com.example.wowagoodsproject.ui.theme.AppStyles
 
-private enum class FilterTab(val labelRes: Int, val placeholderRes: Int) {
+internal enum class FilterTab(val labelRes: Int, val placeholderRes: Int) {
     CHARA(R.string.common_character, R.string.filter_chara_search),
     SERIES(R.string.common_series, R.string.filter_series_search),
     CATEGORY(R.string.common_category, R.string.filter_category_search);
@@ -50,6 +53,48 @@ private enum class FilterTab(val labelRes: Int, val placeholderRes: Int) {
     val label: String get() = tr(labelRes)
     val placeholder: String get() = tr(placeholderRes)
 }
+
+/** 필터 창에서 고르는 공식(0)·비공식(1). */
+class KindChoice(
+    val labels: List<String>,
+    val selected: Int,
+    /** 다중 선택 중에는 false: 바꾸면 고른 굿즈가 모두 풀린다 */
+    val enabled: Boolean = true,
+    val onSelect: (Int) -> Unit
+) {
+    val isFan: Boolean get() = selected != 0
+    fun reset() { if (isFan && enabled) onSelect(0) }
+    fun lockedIf(locked: Boolean) = KindChoice(labels, selected, enabled && !locked, onSelect)
+    /** 비공식을 보는 중임을 알리는 칩. 누르면 공식으로 돌아간다. */
+    fun activeFilter(): ActiveFilter? = if (isFan) ActiveFilter(tr(R.string.common_fan)) { reset() } else null
+}
+
+@Composable
+private fun KindRadioRow(choice: KindChoice) {
+    Row(modifier = Modifier.fillMaxWidth().selectableGroup()) {
+        choice.labels.forEachIndexed { i, label ->
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .selectable(selected = choice.selected == i, enabled = choice.enabled, role = Role.RadioButton, onClick = { choice.onSelect(i) })
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(selected = choice.selected == i, onClick = null, enabled = choice.enabled)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (choice.enabled) 1f else 0.38f))
+            }
+        }
+    }
+}
+
+/** 선호 캐릭터를 정해 둔 우선순위대로 먼저, 나머지는 이름순 */
+internal fun List<CharaEntity>.favoriteFirst(): List<CharaEntity> = sortedWith(
+    compareByDescending<CharaEntity> { it.charaIsFavorite }
+        .thenBy { if (it.charaIsFavorite) it.charaFavoriteOrder else 0 }
+        .thenBy { it.charaNm }
+)
 
 /**
  * 캐릭터/시리즈/카테고리 탭으로 굿즈 목록을 거르는 필터 팝업.
@@ -77,7 +122,9 @@ fun GoodsFilterDialog(
      */
     scopeGoods: List<GoodsItem>? = null,
     /** false 면 시리즈 칸에 명조 시리즈 DB 그림·출시일을 쓰지 않는다(배신 굿즈처럼 다른 장르의 시리즈). */
-    useSeriesDb: Boolean = true
+    useSeriesDb: Boolean = true,
+    /** 넘기면 탭 줄 아래에 공식·비공식 라디오를 둔다. 이어서 다른 필터도 고를 수 있게 골라도 창을 닫지 않는다. */
+    kindChoice: KindChoice? = null
 ) {
     // 대표 사진은 '그 칸을 고르면 실제로 목록에 나올 굿즈' 에서 고른다.
     // 그래서 다른 탭에 걸어 둔 필터(시리즈·캐릭터·카테고리)도 먼저 적용한다.
@@ -101,13 +148,7 @@ fun GoodsFilterDialog(
     val translateChara = LocalTranslateChara.current
     val changeTab: (Int) -> Unit = { dialogTab = it; filterSearch = "" }
 
-    val filteredCharaList = charaList
-        // 선호 캐릭터를 정해 둔 우선순위대로 먼저, 나머지는 이름순.
-        .sortedWith(
-            compareByDescending<CharaEntity> { it.charaIsFavorite }
-                .thenBy { if (it.charaIsFavorite) it.charaFavoriteOrder else 0 }
-                .thenBy { it.charaNm }
-        )
+    val filteredCharaList = charaList.favoriteFirst()
         .filter { DataTr.matches(it.charaNm, if (translateChara) DataTr.chara(it.charaNm) else it.charaNm, filterSearch) }
     // 공식 굿즈의 종류·시리즈만 번역한다. 비공식·배신 굿즈는 사용자가 직접 적은 글이라 그대로 둔다.
     // scopeGoods 가 없으면(소식 등) 공식 굿즈만 보는 화면이다.
@@ -133,8 +174,8 @@ fun GoodsFilterDialog(
     FilterDialogFrame(
         title = tr(R.string.common_filter),
         onDismiss = onDismiss,
-        onClear = if (tabs.any(isActive)) {
-            { onClearFilter(); onDismiss() }
+        onClear = if (tabs.any(isActive) || kindChoice?.isFan == true) {
+            { onClearFilter(); kindChoice?.reset(); onDismiss() }
         } else null
     ) {
         if (tabs.size > 1) {
@@ -150,7 +191,11 @@ fun GoodsFilterDialog(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(if (kindChoice != null) 4.dp else 12.dp))
+        }
+        if (kindChoice != null) {
+            KindRadioRow(kindChoice)
+            Spacer(modifier = Modifier.height(4.dp))
         }
         SearchField(
             query = filterSearch,
@@ -385,7 +430,7 @@ private fun CharaChoiceItem(
  * 시리즈 DB 그림이 없으면 그 시리즈로 등록된 굿즈 사진(선호 캐릭터 우선순위)을 쓴다.
  */
 @Composable
-private fun SeriesChoiceGrid(
+internal fun SeriesChoiceGrid(
     seriesNames: List<String>,
     selected: String?,
     onSelect: (String) -> Unit,

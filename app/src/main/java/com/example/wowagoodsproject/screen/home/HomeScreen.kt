@@ -1,10 +1,14 @@
 package com.example.wowagoodsproject.screen.home
 
+import com.example.wowagoodsproject.component.bottomOverlapPadding
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.LazyRow
@@ -38,6 +42,8 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clip
@@ -56,6 +62,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.rememberAsyncImagePainter
 import com.example.wowagoodsproject.R
 import com.example.wowagoodsproject.component.charaLabel
+import com.example.wowagoodsproject.component.asGottenStatus
 import com.example.wowagoodsproject.db.character.CharaEntity
 import com.example.wowagoodsproject.db.series.SeriesEntity
 import com.example.wowagoodsproject.i18n.DataTr
@@ -85,6 +92,18 @@ fun HomeScreen(
     onSeeAllSeries: () -> Unit,
     /** 공식 묶음 끝에서 당겨 공식 탭으로 갈 때(오른쪽에서 밀려 들어오는 전환) */
     onPullSeries: () -> Unit = onSeeAllSeries,
+    /** 위시 굿즈 카드: 마이페이지 위시 굿즈 목록 */
+    onOpenWish: () -> Unit = {},
+    /** 위시 굿즈 상세의 시리즈명: 공식 시리즈 · 비공식 시리즈 · (세트 구성품) 그 굿즈를 띄운 채 시리즈로 */
+    onOpenSeriesByName: (String) -> Unit = {},
+    onOpenFanSeries: (String) -> Unit = {},
+    onOpenGoodsInSeries: (com.example.wowagoodsproject.db.official.GoodsEntity) -> Unit = {},
+    /** 위시 카드에서 누른 굿즈(상세에 띄울 것) */
+    wishDetail: com.example.wowagoodsproject.component.GoodsDetailViewModel = viewModel(key = "homeWishDetail"),
+    /** 태블릿 위시 상세 칸이 열리고 닫힐 때: 왼쪽에 열리면 -1, 오른쪽이면 1, 닫히면 0 */
+    onPaneChange: (Int) -> Unit = {},
+    /** 설정 '홈 - 위시 굿즈 보기' 바꾸기를 마쳤을 때(저장·취소): 마이페이지 설정으로 돌아간다 */
+    onWishViewDone: () -> Unit = {},
     /** 순서 바꾸기를 마쳤을 때(저장·취소): 마이페이지 설정으로 돌아간다 */
     onReorderDone: () -> Unit = {},
     /** 순서 바꾸기를 취소했을 때(기기 뒤로 가기 포함) */
@@ -99,18 +118,70 @@ fun HomeScreen(
     var editOrder by remember(editing) { mutableStateOf(savedOrder) }
     var dragging by remember { mutableStateOf(false) }
     val order = if (editing) editOrder else savedOrder
+    // 태블릿은 순서 대신 칸 배치(자리 · 크기)를 바꾼다
+    val tablet = com.example.wowagoodsproject.navigation.useFloatingNav()
+    val savedTiles by HomeTabletLayout.tiles.collectAsState()
+    var editTiles by remember(editing) { mutableStateOf(savedTiles) }
+    val tiles = if (editing) editTiles else savedTiles
     val context = androidx.compose.ui.platform.LocalContext.current
     // 다른 탭으로 나가면 순서 바꾸기는 저장하지 않고 끝낸다. 저장·취소도 여기서 끝낸다(먼저 끝내면 옮겨 가기 전에 화면이 들썩인다)
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { HomeSectionOrder.editing.value = false } }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            HomeSectionOrder.editing.value = false
+            HomeWishDisplay.editing.value = false
+            // 왼쪽 칸은 뒤를 누를 수 있어 상세를 연 채 다른 탭으로 갈 수 있다. 돌아왔을 때 남아 있지 않게 닫는다
+            wishDetail.dismissDialog()
+        }
+    }
+    // 설정 '홈 - 위시 굿즈 보기'로 들어와 미리 보는 중
+    val wishViewEditing by HomeWishDisplay.editing.collectAsState()
     // 기기 뒤로 가기는 '취소'와 같다(홈이 첫 화면이라 그냥 두면 앱이 닫힌다)
     androidx.activity.compose.BackHandler(enabled = editing) { onReorderCancel() }
 
-    // 머리 줄과 본문을 한 장의 옅은 색 바탕으로 이어 구분선 없이 일체감을 준다
-    Column(modifier = Modifier.fillMaxSize().pageBackground()) {
+    // 태블릿에서 왼쪽 칸(위시 상세)이 열려 있을 때 위시 카드 밖을 누르면, 그 자리의 것을 누르지 않고 상세만 닫는다.
+    // 위시 카드 안은 그대로 두어 스크롤하며 다른 굿즈를 이어서 누를 수 있다.
+    val openedWish by wishDetail.selectedGoods.collectAsState()
+    val closeOnOutside = openedWish != null && com.example.wowagoodsproject.navigation.useFloatingNav()
+    val pageAt = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
+    val wishCardAt = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
+    val pageScroll = rememberScrollState()
+    // 태블릿 위시 상세는 누른 굿즈를 가리지 않게 누른 자리의 반대쪽 절반에 띄운다
+    val pressedLeft = remember { arrayOfNulls<Boolean>(1) }
+    var wishDetailOnRight by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    Box(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .pageBackground()
+            .onGloballyPositioned { pageAt[0] = it }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    pressedLeft[0] = down.position.x < size.width / 2f
+                }
+            }
+            .pointerInput(closeOnOutside) {
+                if (!closeOnOutside) return@pointerInput
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    val page = pageAt[0]?.takeIf { it.isAttached }
+                    val card = wishCardAt[0]?.takeIf { it.isAttached }
+                    val inWish = page != null && card != null && page.localBoundingBoxOf(card).contains(down.position)
+                    if (!inWish) {
+                        down.consume()
+                        wishDetail.dismissDialog()
+                    }
+                }
+            }
+    ) {
         // 보유예정과 소식은 스크롤해도 위에 고정한다. 아래 선 없이 바탕과 이어진다.
         com.example.wowagoodsproject.component.PageHeader(title = tr(R.string.nav_home)) {
+            // 마이페이지와 같은 조건: 늦어진 주문이 있으면 빨간 점
+            val pendingOverdue by myPageViewModel.pendingOverdue.collectAsState()
             IconButton(onClick = onOpenPending) {
-                Icon(Icons.Default.LocalShipping, contentDescription = tr(R.string.common_pending_goods))
+                BadgedBox(badge = { if (pendingOverdue) Badge() }) {
+                    Icon(Icons.Default.LocalShipping, contentDescription = tr(R.string.common_pending_goods))
+                }
             }
             IconButton(onClick = onOpenNews) {
                 BadgedBox(badge = { if (unreadNews > 0) Badge() }) {
@@ -123,12 +194,70 @@ fun HomeScreen(
             .fillMaxWidth()
             .weight(1f)
             // 묶음을 끄는 동안은 화면이 스크롤되지 않게
-            .verticalScroll(rememberScrollState(), enabled = !dragging)
+            .verticalScroll(pageScroll, enabled = !dragging)
+            .bottomOverlapPadding()
             .padding(bottom = AppStyles.paddingLarge)
     ) {
 
+        val newsSection: @Composable (PlacedTile?) -> Unit = { tile ->
+            HomeNews(
+                recentSeries = recentSeries,
+                tile = tile,
+                editing = editing,
+                onSeeAll = onSeeAllSeries,
+                onPull = onPullSeries,
+                onOpen = { viewModel.markSeriesRead(it); onOpenSeries(it) }
+            )
+        }
+        // 태블릿: 선호 캐릭터 · 위시 · 새소식을 정한 자리와 크기로 놓는다. 배치를 바꾸는 동안에는 펼친 줄을 접어 둔다
+        val favoritesExpanded = rememberSaveable { mutableStateOf(false) }
+        val favoritesFolded = remember(editing) { mutableStateOf(false) }
+        if (tablet) HomeTileGrid(
+            tiles = tiles,
+            editing = editing,
+            onChange = { editTiles = it },
+            onDraggingChange = { dragging = it },
+            scroll = pageScroll
+        ) { t ->
+            when (t.tile) {
+                HomeTile.FAVORITES -> HomeFavoriteShareCard(
+                    myPageViewModel,
+                    favorites = favorites,
+                    loaded = loaded,
+                    onSeeAll = onOpenCharas,
+                    onOpenChara = onOpenChara,
+                    roundedBar = true,
+                    sampleIfEmpty = editing,
+                    expandedState = if (editing) favoritesFolded else favoritesExpanded,
+                    // 칸 높이에 들어가는 만큼 보이고, 넘치면 화살표로 펼친다
+                    collapsedCount = ((t.height - FAVORITE_CARD_CHROME) / FAVORITE_ROW_HEIGHT).toInt().coerceAtLeast(1)
+                )
+                HomeTile.WISH -> {
+                    // 위시 보기를 미리 보며 고를 때 위시 칸이 화면 밖에 있으면 보이는 곳으로 옮긴다
+                    val requester = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+                    LaunchedEffect(wishViewEditing) {
+                        if (wishViewEditing) {
+                            androidx.compose.runtime.withFrameNanos { }
+                            requester.bringIntoView()
+                        }
+                    }
+                    HomeWishCard(
+                        myPageViewModel,
+                        onOpen = onOpenWish,
+                        onOpenGoods = {
+                            if (!editing && !wishViewEditing) {
+                                wishDetailOnRight = pressedLeft[0]
+                                wishDetail.toggleGoods(it)
+                            }
+                        },
+                        modifier = Modifier.bringIntoViewRequester(requester).onGloballyPositioned { wishCardAt[0] = it }
+                    )
+                }
+                HomeTile.NEWS -> newsSection(t)
+            }
+        }
         // 묶음을 순서대로(구분선 없이 묶음 머리말로 나눈다). 선호 캐릭터가 없어도 묶음은 남기고 정하는 길(화살표)을 안내한다.
-        com.example.wowagoodsproject.component.ReorderableColumn(
+        else com.example.wowagoodsproject.component.ReorderableColumn(
             items = order,
             key = { it.id },
             editing = editing,
@@ -142,69 +271,469 @@ fun HomeScreen(
           Column(modifier = if (editing) Modifier.padding(end = 40.dp, bottom = 12.dp) else Modifier) {
             when (section) {
                 HomeSectionOrder.Section.FAVORITES -> {
-                    HomeFavoriteShareCard(
-                        myPageViewModel,
-                        favorites = favorites,
-                        loaded = loaded,
-                        onSeeAll = onOpenCharas,
-                        onOpenChara = onOpenChara,
-                        roundedBar = true,
-                        sampleIfEmpty = editing,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)
-                    )
-                }
-                HomeSectionOrder.Section.RECENT_SERIES -> {
-                    SectionHeader(title = section.label, actionLabel = tr(R.string.home_go_official), onAction = onSeeAllSeries)
-                    // 세로 두 줄, 가로로 넘긴다. 위→아래, 왼쪽→오른쪽 순서(최신이 왼쪽 위).
-                    // 카드 폭은 세로 폰에서 두 칸 반쯤 보이게(오른쪽에 다음 카드가 걸쳐 보여 넘길 수 있음을 알린다).
-                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                        val cardWidth = ((maxWidth - 16.dp * 2 - 12.dp) / 2.3f).coerceIn(SERIES_CARD_MIN_WIDTH, 280.dp)
-                        // 오른쪽 끝에서 더 당기면 화살표가 나타나고, 충분히 당겼다 놓으면 공식 탭으로 간다
-                        PullToOpenRow(onOpen = onPullSeries) { pullModifier ->
-                        val rowState = androidx.compose.foundation.lazy.rememberLazyListState()
-                        LazyRow(
-                            state = rowState,
-                            modifier = pullModifier.horizontalEdgeFade(rowState),
-                            contentPadding = PaddingValues(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            items(recentSeries.chunked(2), key = { col -> col.first().series.seriesNm }) { col ->
-                                Column(modifier = Modifier.width(cardWidth), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                                    // 카드 높이를 글자 수와 상관없이 같게 맞춘다(사진 칸 + 글자 칸 고정)
-                                    val cardHeight = cardWidth * SERIES_CARD_IMAGE_RATIO_INV + seriesCardTextHeight()
-                                    col.forEach { s ->
-                                        HomeSeriesCard(s, onClick = { onOpenSeries(s.series) }, modifier = Modifier.fillMaxWidth().height(cardHeight))
-                                    }
-                                    // 홀수 개면 마지막 칸 아래를 비워 둔다(높이를 맞춘다)
-                                    if (col.size == 1) Spacer(modifier = Modifier.fillMaxWidth().height(cardHeight))
-                                }
-                            }
-                        }
-                        }
+                    val density = androidx.compose.ui.platform.LocalDensity.current
+                    var favHeight by remember { mutableStateOf(0.dp) }
+                    val favoriteCard: @Composable (Modifier) -> Unit = { m ->
+                        HomeFavoriteShareCard(
+                            myPageViewModel,
+                            favorites = favorites,
+                            loaded = loaded,
+                            onSeeAll = onOpenCharas,
+                            onOpenChara = onOpenChara,
+                            roundedBar = true,
+                            sampleIfEmpty = editing,
+                            modifier = m.onGloballyPositioned { favHeight = with(density) { it.size.height.toDp() } }
+                        )
                     }
+                    // 옆으로 넘기면 같은 크기의 위시 굿즈 카드. 위시 카드 높이는 캐릭터 카드 높이를 따른다.
+                    val pagerState = androidx.compose.foundation.pager.rememberPagerState(pageCount = { 2 })
+                    // 위시 보기 미리보기 중에는 위시 카드 장을 띄워 둔다
+                    LaunchedEffect(wishViewEditing) { if (wishViewEditing) pagerState.scrollToPage(1) }
+                    androidx.compose.foundation.pager.HorizontalPager(
+                        state = pagerState,
+                        userScrollEnabled = !editing && !wishViewEditing,
+                        beyondViewportPageCount = 1,
+                        verticalAlignment = Alignment.Top,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { page ->
+                        val cardModifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)
+                        if (page == 0) favoriteCard(cardModifier) else HomeWishCard(
+                            myPageViewModel,
+                            onOpen = onOpenWish,
+                            onOpenGoods = { if (!editing && !wishViewEditing) wishDetail.toggleGoods(it) },
+                            modifier = cardModifier.height(favHeight.coerceAtLeast(WISH_CARD_MIN_HEIGHT))
+                        )
+                    }
+                    if (!editing) PagerDots(pagerState.currentPage, 2, Modifier.fillMaxWidth().padding(top = 8.dp))
                 }
+                HomeSectionOrder.Section.RECENT_SERIES -> newsSection(null)
             }
           }
         }
     }
     // 순서 바꾸기 중에는 하단 메뉴를 숨기고 그 자리에 저장·취소 줄을 둔다(MainScreen 이 메뉴를 숨긴다)
     if (editing) com.example.wowagoodsproject.component.ReorderBar(
-        onReset = if (editOrder != HomeSectionOrder.DEFAULT) ({ editOrder = HomeSectionOrder.DEFAULT }) else null,
+        onReset = when {
+            tablet && editTiles != HomeTabletLayout.DEFAULT -> ({ editTiles = HomeTabletLayout.DEFAULT })
+            !tablet && editOrder != HomeSectionOrder.DEFAULT -> ({ editOrder = HomeSectionOrder.DEFAULT })
+            else -> null
+        },
+        hint = tr(if (tablet) R.string.home_layout_hint else R.string.order_edit_hint),
         onCancel = onReorderCancel,
         onSave = {
-            HomeSectionOrder.set(context, editOrder)
+            if (tablet) HomeTabletLayout.set(editTiles) else HomeSectionOrder.set(context, editOrder)
             onReorderDone()
         }
     )
+    if (wishViewEditing && !editing) HomeWishDisplayBar(onDone = onWishViewDone)
+    }
+    // 본문보다 나중에 두어 태블릿의 왼쪽 칸이 본문 위에 그려지게 한다
+    HomeWishDetail(wishDetail, myPageViewModel, onOpenSeriesByName, onOpenFanSeries, onOpenGoodsInSeries, onPaneChange, onRight = wishDetailOnRight ?: HomeTabletLayout.wishOnLeft(tiles))
     }
 }
 
 @Composable
-private fun SectionHeader(title: String, actionLabel: String, onAction: () -> Unit) {
+private fun SectionHeader(title: String, actionLabel: String, onAction: () -> Unit, topPadding: androidx.compose.ui.unit.Dp = AppStyles.paddingLarge + 4.dp, afterTitle: @Composable RowScope.() -> Unit = {}) {
     com.example.wowagoodsproject.component.SectionHeader(
         title = title,
-        modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = AppStyles.paddingLarge + 4.dp, bottom = 6.dp)
+        modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = topPadding, bottom = 6.dp),
+        afterCount = afterTitle
     ) { SeeAllLink(actionLabel, onAction) }
+}
+
+/**
+ * 새소식 묶음. [tile] 이 null(휴대폰)이면 바탕 없이 카드 두 줄을 화면 폭으로 넘긴다.
+ * 태블릿은 칸 높이에 맞는 줄 수로 담고, 폭을 다 쓰지 않는 칸이면 다른 칸과 같은 카드 바탕을 깐다.
+ */
+@Composable
+private fun HomeNews(
+    recentSeries: List<HomeSeries>,
+    tile: PlacedTile?,
+    editing: Boolean,
+    onSeeAll: () -> Unit,
+    onPull: () -> Unit,
+    onOpen: (SeriesEntity) -> Unit
+) {
+    val byAdded by HomeSeriesSort.byAdded.collectAsState()
+    val title = tr(R.string.home_new_series)
+    val hasUnread = recentSeries.any { !it.series.seriesIsRead }
+    val toggle: @Composable () -> Unit = { SeriesSortToggle(byAdded = byAdded, enabled = !editing, onSelect = { HomeSeriesSort.set(it) }) }
+    val pageHeader: @Composable () -> Unit = {
+        SectionHeader(
+            title = title, actionLabel = tr(R.string.home_go_official), onAction = onSeeAll,
+            // 격자에서는 칸 사이 간격이 이미 있다
+            topPadding = if (tile == null) AppStyles.paddingLarge + 4.dp else 4.dp
+        ) {
+            if (hasUnread) UnreadDot(Modifier.padding(start = 6.dp))
+            Spacer(modifier = Modifier.width(10.dp))
+            toggle()
+        }
+    }
+    if (tile == null) Column {
+        pageHeader()
+        // 세로 두 줄, 가로로 넘긴다. 위→아래, 왼쪽→오른쪽 순서(최신이 왼쪽 위).
+        // 카드 폭은 세로 폰에서 두 칸 반쯤 보이게(오른쪽에 다음 카드가 걸쳐 보여 넘길 수 있음을 알린다).
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val cardWidth = ((maxWidth - 16.dp * 2 - 12.dp) / 2.3f).coerceIn(SERIES_CARD_MIN_WIDTH, 280.dp)
+            HomeNewsCards(recentSeries, rows = 2, cardWidth, cardWidth * SERIES_CARD_IMAGE_RATIO_INV + seriesCardTextHeight(), onPull, onOpen)
+        }
+    } else if (tile.fullWidth) Column(modifier = Modifier.fillMaxHeight()) {
+        pageHeader()
+        HomeNewsFill(recentSeries, Modifier.weight(1f), onPull, onOpen)
+    } else HomeCard(Modifier.fillMaxHeight()) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 6.dp)) {
+            Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                if (hasUnread) UnreadDot(Modifier.padding(start = 6.dp, end = 6.dp))
+            }
+            toggle()
+            SeeAllLink(tr(R.string.home_go_official), onSeeAll)
+        }
+        HomeNewsFill(recentSeries, Modifier.weight(1f).padding(top = 6.dp, bottom = 14.dp), onPull, onOpen)
+    }
+}
+
+/** 주어진 높이에 들어가는 만큼 줄을 두고, 남는 높이는 카드가 나눠 갖는다 */
+@Composable
+private fun HomeNewsFill(recentSeries: List<HomeSeries>, modifier: Modifier, onPull: () -> Unit, onOpen: (SeriesEntity) -> Unit) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val textHeight = seriesCardTextHeight()
+        val wanted = ((maxWidth - 16.dp * 2 - 12.dp) / 2.3f).coerceIn(SERIES_CARD_MIN_WIDTH, 280.dp) * SERIES_CARD_IMAGE_RATIO_INV + textHeight
+        // 조금 모자란 정도면 카드를 살짝 줄여 한 줄 더 넣는다
+        val rows = ((maxHeight + 16.dp) / (wanted + 16.dp) + 0.3f).toInt().coerceIn(1, 6)
+        val cardHeight = (maxHeight - 16.dp * (rows - 1)) / rows
+        // 다음 카드가 걸쳐 보이는 폭까지만 넓힌다
+        val widest = ((maxWidth - 16.dp - 12.dp) / 1.4f).coerceAtLeast(SERIES_CARD_MIN_WIDTH)
+        val cardWidth = ((cardHeight - textHeight) / SERIES_CARD_IMAGE_RATIO_INV).coerceIn(SERIES_CARD_MIN_WIDTH, widest)
+        HomeNewsCards(recentSeries, rows, cardWidth, cardHeight, onPull, onOpen)
+    }
+}
+
+/** 안 읽은 새소식이 있을 때 제목 옆 빨간 점 */
+@Composable
+private fun UnreadDot(modifier: Modifier = Modifier) {
+    val unread = tr(R.string.home_series_unread)
+    Badge(modifier = modifier.semantics { contentDescription = unread })
+}
+
+@Composable
+private fun HomeNewsCards(
+    recentSeries: List<HomeSeries>,
+    rows: Int,
+    cardWidth: androidx.compose.ui.unit.Dp,
+    cardHeight: androidx.compose.ui.unit.Dp,
+    onPull: () -> Unit,
+    onOpen: (SeriesEntity) -> Unit
+) {
+    // 오른쪽 끝에서 더 당기면 화살표가 나타나고, 충분히 당겼다 놓으면 공식 탭으로 간다
+    PullToOpenRow(onOpen = onPull) { pullModifier ->
+        val rowState = androidx.compose.foundation.lazy.rememberLazyListState()
+        // 정렬을 바꾸거나 새 시리즈가 들어와 맨 앞이 달라지면 처음으로 되돌린다
+        val firstId = recentSeries.firstOrNull()?.series?.seriesId
+        var shownFirst by rememberSaveable { mutableStateOf<Int?>(null) }
+        LaunchedEffect(firstId) {
+            if (firstId != null && shownFirst != null && firstId != shownFirst) rowState.scrollToItem(0)
+            if (firstId != null) shownFirst = firstId
+        }
+        LazyRow(
+            state = rowState,
+            modifier = pullModifier.horizontalEdgeFade(rowState),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(recentSeries.chunked(rows), key = { col -> col.first().series.seriesId }) { col ->
+                // 카드 높이를 글자 수와 상관없이 같게 맞춘다(사진 칸 + 글자 칸 고정)
+                Column(modifier = Modifier.width(cardWidth), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    col.forEach { s -> HomeSeriesCard(s, onClick = { onOpen(s.series) }, modifier = Modifier.fillMaxWidth().height(cardHeight)) }
+                    // 마지막 열이 덜 찼으면 아래를 비워 둔다(높이를 맞춘다)
+                    repeat(rows - col.size) { Spacer(modifier = Modifier.fillMaxWidth().height(cardHeight)) }
+                }
+            }
+        }
+    }
+}
+
+/** 새소식 제목 옆 정렬 토글: 추가순 | 날짜순 */
+@Composable
+private fun SeriesSortToggle(byAdded: Boolean, enabled: Boolean, onSelect: (Boolean) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .border(1.dp, colors.outlineVariant, CircleShape)
+            .selectableGroup()
+    ) {
+        listOf(true to tr(R.string.home_sort_added), false to tr(R.string.home_sort_date)).forEach { (value, label) ->
+            val on = value == byAdded
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                color = if (on) colors.primary else colors.onSurfaceVariant,
+                maxLines = 1,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(if (on) colors.primary.copy(alpha = 0.14f) else Color.Transparent)
+                    .selectable(selected = on, enabled = enabled, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = { onSelect(value) })
+                    .padding(horizontal = 12.dp, vertical = 7.dp)
+            )
+        }
+    }
+}
+
+private val WISH_CARD_MIN_HEIGHT = 160.dp
+
+/** 접었을 때 보이는 선호 캐릭터 줄 수 */
+private const val FAVORITE_ROWS = 3
+
+/** 선호 캐릭터 카드에서 줄을 뺀 높이(제목 · 토글 · 화살표)와 한 줄 높이. 태블릿 칸에 몇 줄 들어가는지 셀 때 쓴다 */
+private val FAVORITE_CARD_CHROME = 120.dp
+private val FAVORITE_ROW_HEIGHT = 81.dp
+
+/** 홈 첫 묶음의 두 번째 장: 위시 굿즈(공식 → 비공식 순). 굿즈를 누르면 상세, 머리 줄 화살표는 위시 굿즈 목록. */
+@Composable
+private fun HomeWishCard(
+    myPageViewModel: com.example.wowagoodsproject.screen.mypage.MyPageViewModel,
+    onOpen: () -> Unit,
+    onOpenGoods: (com.example.wowagoodsproject.component.GoodsItem) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val official by myPageViewModel.officialWishGoods.collectAsState()
+    val fan by myPageViewModel.fanWishGoods.collectAsState()
+    val goods: List<com.example.wowagoodsproject.component.GoodsItem> = remember(official, fan) { official + fan }
+    // 설정 탭 '홈 - 위시 굿즈 보기'. 바꾸는 중이면 저장 전 값으로 미리 보여 준다
+    val wishEditing by HomeWishDisplay.editing.collectAsState()
+    val savedGrid by HomeWishDisplay.isGrid.collectAsState()
+    val savedColumns by HomeWishDisplay.columns.collectAsState()
+    val draftGrid by HomeWishDisplay.draftGrid.collectAsState()
+    val draftColumns by HomeWishDisplay.draftColumns.collectAsState()
+    val wishGrid = if (wishEditing) draftGrid else savedGrid
+    val wishColumns = if (wishEditing) draftColumns else savedColumns
+    HomeCard(modifier) {
+        Column(modifier = Modifier.fillMaxSize().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 12.dp)) {
+            // 캐릭터 카드와 같은 머리 줄: 제목 칸이 남는 폭을 모두 쓰고 화살표는 오른쪽 끝
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = buildAnnotatedString {
+                        append(tr(R.string.common_wish_goods))
+                        if (goods.isNotEmpty()) withStyle(SpanStyle(color = AppStyles.colorWish)) { append(" ${goods.size}") }
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                SeeAllLink(tr(R.string.common_wish_goods), onOpen)
+            }
+            if (goods.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize().padding(end = 8.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = tr(R.string.home_wish_empty),
+                        style = AppStyles.textCardSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                // 세부 탭: 다른 굿즈 목록의 상태 필터와 같은 선 탭(전체 · 미보유 · 보유예정)
+                var tab by rememberSaveable { mutableStateOf<com.example.wowagoodsproject.component.GoodsStatus?>(null) }
+                val tabs = listOf(
+                    null to tr(R.string.common_all),
+                    com.example.wowagoodsproject.component.GoodsStatus.NOT_GOTTEN to tr(R.string.common_status_none),
+                    com.example.wowagoodsproject.component.GoodsStatus.PENDING to tr(R.string.common_status_pending)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    tabs.forEach { (status, label) ->
+                        com.example.wowagoodsproject.component.LineTab(
+                            label = label,
+                            count = if (status == null) goods.size else goods.count { it.status == status },
+                            selected = tab == status,
+                            onClick = { tab = status }
+                        )
+                    }
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(end = 8.dp))
+                val shown = remember(goods, tab) { tab?.let { s -> goods.filter { it.status == s } } ?: goods }
+                if (shown.isEmpty()) {
+                    Box(modifier = Modifier.fillMaxSize().padding(end = 8.dp), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = tr(R.string.common_none),
+                            style = AppStyles.textCardSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else if (wishGrid) androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                    columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(wishColumns),
+                    modifier = Modifier.fillMaxSize().padding(end = 8.dp, top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(shown.size) { i -> WishGridCell(shown[i], wishColumns, onClick = { onOpenGoods(shown[i]) }) }
+                } else androidx.compose.foundation.lazy.LazyColumn(
+                    modifier = Modifier.fillMaxSize().padding(end = 8.dp)
+                ) {
+                    // 굿즈 사이 얇은 구분선(선호 캐릭터 카드의 줄 구분과 같은 색)
+                    items(shown.size) { i ->
+                        if (i > 0) HorizontalDivider(thickness = androidx.compose.ui.unit.Dp.Hairline, color = AppStyles.headerDivider)
+                        WishRow(shown[i], { onOpenGoods(shown[i]) }, Modifier.padding(vertical = 8.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 위시 카드 그리드 한 칸: 사진(상태 배지) + 종류·이름 + 가격. 칸이 좁으면(5개 이상) 글자를 뺀다. */
+@Composable
+private fun WishGridCell(goods: com.example.wowagoodsproject.component.GoodsItem, columns: Int, onClick: () -> Unit) {
+    val path = remember(goods.imgPath) { com.example.wowagoodsproject.component.encodeGoodsImagePath(goods.imgPath) }
+    val official = goods is com.example.wowagoodsproject.db.official.GoodsEntity
+    val category = com.example.wowagoodsproject.i18n.GoodsTr.pick(goods.categoryTr) { DataTr.category(goods.category, official) }
+    val name = if (goods.memo.isNotEmpty()) "$category · ${com.example.wowagoodsproject.i18n.GoodsTr.pick(goods.memoTr) { DataTr.memo(goods.memo, official) }}" else category
+    val compact = columns >= 5
+    Column(modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(0.8f)
+                .clip(RoundedCornerShape(8.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            Image(
+                painter = com.example.wowagoodsproject.component.rememberGoodsCardPainter(path),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize()
+            )
+            if (compact) Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(4.dp)
+                    .size(8.dp)
+                    .background(com.example.wowagoodsproject.component.statusColor(goods.status), CircleShape)
+            ) else com.example.wowagoodsproject.component.GottenStatusBadge(
+                status = goods.status.asGottenStatus(),
+                filled = true,
+                quantity = goods.quantity,
+                modifier = Modifier.align(Alignment.TopStart).padding(4.dp)
+            )
+        }
+        if (!compact) {
+            Text(
+                text = name,
+                style = AppStyles.textCardSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+            Text(
+                text = com.example.wowagoodsproject.i18n.GoodsTr.pick(goods.priceTr) { DataTr.price(goods.price, official) },
+                style = AppStyles.textCardSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/** 위시 카드 한 줄: 사진 + 시리즈 · 캐릭터 · 종류·이름 · 가격 · 상태 */
+@Composable
+private fun WishRow(goods: com.example.wowagoodsproject.component.GoodsItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val path = remember(goods.imgPath) { com.example.wowagoodsproject.component.encodeGoodsImagePath(goods.imgPath) }
+    val official = goods is com.example.wowagoodsproject.db.official.GoodsEntity
+    val category = com.example.wowagoodsproject.i18n.GoodsTr.pick(goods.categoryTr) { DataTr.category(goods.category, official) }
+    val name = if (goods.memo.isNotEmpty()) "$category · ${com.example.wowagoodsproject.i18n.GoodsTr.pick(goods.memoTr) { DataTr.memo(goods.memo, official) }}" else category
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .then(modifier)
+            .height(76.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 60.dp, height = 76.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            Image(
+                painter = com.example.wowagoodsproject.component.rememberGoodsCardPainter(path),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f).fillMaxHeight().padding(start = 12.dp),
+            verticalArrangement = Arrangement.SpaceEvenly
+        ) {
+            Text(
+                text = DataTr.series(goods.series, official),
+                style = AppStyles.textCardTitle,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = com.example.wowagoodsproject.component.rememberCardCharaText(goods.chara),
+                style = AppStyles.textCardSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = name,
+                style = AppStyles.textCardSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = com.example.wowagoodsproject.i18n.GoodsTr.pick(goods.priceTr) { DataTr.price(goods.price, official) },
+                    style = AppStyles.textCardSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                com.example.wowagoodsproject.component.GottenStatusBadge(
+                    status = goods.status.asGottenStatus(),
+                    quantity = goods.quantity
+                )
+            }
+        }
+    }
+}
+
+/** 넘기는 카드의 현재 장 점 표시 */
+@Composable
+private fun PagerDots(current: Int, count: Int, modifier: Modifier = Modifier) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.Center) {
+        repeat(count) { i ->
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 3.dp)
+                    .size(6.dp)
+                    .background(
+                        if (i == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                        CircleShape
+                    )
+            )
+        }
+    }
 }
 
 /** 홈 카드 바탕: 공통 둥근 카드 */
@@ -218,6 +747,9 @@ private fun SeeAllLink(actionLabel: String, onClick: () -> Unit, showText: Boole
     com.example.wowagoodsproject.component.SeeAllLink(
         if (showText) tr(R.string.home_see_all) else null, onClick, contentDescription = actionLabel
     )
+
+/** 게이지가 있는 수집 현황 카드(마이페이지)에서 보여 줄 부분. 태블릿은 둘로 나눠 나란히 놓는다. */
+enum class SharePart { ALL, OWNED, FAVORITES }
 
 /**
  * 홈 맨 위 '선호 캐릭터 수집 현황' 카드. '전체 보기'는 캐릭터별 화면.
@@ -235,6 +767,10 @@ fun HomeFavoriteShareCard(
     seeAllLabel: String = tr(R.string.home_go_charas),
     /** 켜면 제목 아래 전체 보유 굿즈 캐릭터 비율 게이지(마이페이지) */
     showOwnedGauge: Boolean = false,
+    /** [showOwnedGauge] 일 때 보여 줄 부분 */
+    part: SharePart = SharePart.ALL,
+    /** 선호 캐릭터 줄을 펼쳤는지. 옆 카드가 높이를 정할 때 함께 본다 */
+    expandedState: androidx.compose.runtime.MutableState<Boolean> = rememberSaveable { mutableStateOf(false) },
     /** 카드 제목 */
     title: String = tr(R.string.home_fav_share),
     /** 첫 값을 받기 전이면 '선호 캐릭터 없음' 안내를 띄우지 않는다(받고 나서 줄이 나타난다) */
@@ -243,6 +779,8 @@ fun HomeFavoriteShareCard(
     showStatusCounts: Boolean = true,
     /** 켜면 수집 막대 양 끝을 둥글게(홈) */
     roundedBar: Boolean = false,
+    /** 접었을 때 보이는 캐릭터 줄 수 */
+    collapsedCount: Int = FAVORITE_ROWS,
     /** 켜면 선호 캐릭터가 없을 때 안내 대신 예시 줄을 보여 준다(홈 순서 바꾸기) */
     sampleIfEmpty: Boolean = false
 ) {
@@ -259,7 +797,8 @@ fun HomeFavoriteShareCard(
     val rows = samples.ifEmpty { favorites }
     val shown = if (!showOwnedGauge && includeExcluded) rows.map { it.copy(countExcluded = true) } else rows
     HomeCard(modifier) {
-        Column(modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 8.dp)) {
+        val fill = part == SharePart.OWNED
+        Column(modifier = Modifier.then(if (fill) Modifier.fillMaxHeight() else Modifier).padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = title,
@@ -270,7 +809,7 @@ fun HomeFavoriteShareCard(
                     modifier = Modifier.weight(1f)
                 )
                 // 홈은 화살표만, 마이페이지(게이지 카드)는 글자도
-                SeeAllLink(seeAllLabel, onSeeAll, showText = showOwnedGauge)
+                if (part != SharePart.FAVORITES) SeeAllLink(seeAllLabel, onSeeAll, showText = showOwnedGauge)
             }
             if (!showOwnedGauge && rows.isNotEmpty()) {
                 // 수집제외 항목 포함 토글: 켜면 수집제외 굿즈까지 분모에 넣어 게이지와 %를 다시 센다
@@ -298,17 +837,25 @@ fun HomeFavoriteShareCard(
                     )
                 }
             }
-            if (showOwnedGauge) {
-                com.example.wowagoodsproject.screen.mypage.OwnedGoodsGaugeBar(o, modifier = Modifier.padding(end = 8.dp, top = 4.dp, bottom = 12.dp))
+            if (showOwnedGauge && part != SharePart.FAVORITES) {
+                com.example.wowagoodsproject.screen.mypage.OwnedGoodsGaugeBar(
+                    o,
+                    modifier = Modifier
+                        .then(if (fill) Modifier.weight(1f) else Modifier)
+                        .padding(end = 8.dp, top = 4.dp, bottom = if (fill) 4.dp else 12.dp),
+                    fillHeight = fill
+                )
                 // 게이지 · 범례와 선호 캐릭터 줄 사이 얇은 실선.
                 // outlineVariant 는 카드 위 대비가 1.3 안팎이라 다크에서 안 보여, 헤더 선 색(모든 테마 ≈1.8~1.9)을 1px 로 쓴다
-                androidx.compose.material3.HorizontalDivider(
+                if (part == SharePart.ALL) androidx.compose.material3.HorizontalDivider(
                     thickness = androidx.compose.ui.unit.Dp.Hairline,
                     color = AppStyles.headerDivider,
                     modifier = Modifier.padding(end = 8.dp, bottom = 4.dp)
                 )
             }
-            if (!loaded) {
+            if (part == SharePart.OWNED) {
+                // 선호 캐릭터 줄은 옆 카드에 있다
+            } else if (!loaded) {
                 Spacer(modifier = Modifier.height(8.dp))
             } else if (rows.isEmpty()) {
                 // 선호 캐릭터가 없으면 정하는 길(캐릭터별 화면)을 안내한다
@@ -335,6 +882,8 @@ fun HomeFavoriteShareCard(
                     showStatusCounts = showStatusCounts,
                     roundedBar = roundedBar,
                     horizontalPadding = 0.dp,
+                    expandedState = expandedState,
+                    collapsedCount = collapsedCount,
                     modifier = Modifier.padding(end = 8.dp)
                 )
             }
@@ -366,10 +915,12 @@ fun FavoriteCollectionCard(
     /** 끄면 줄마다 수집제외 수를 숨긴다(보유 · 구매예정 · 미보유만) */
     showStatusCounts: Boolean = true,
     /** 켜면 수집 막대 양 끝을 둥글게 */
-    roundedBar: Boolean = false
+    roundedBar: Boolean = false,
+    expandedState: androidx.compose.runtime.MutableState<Boolean> = rememberSaveable { mutableStateOf(false) },
+    collapsedCount: Int = FAVORITE_ROWS
 ) {
     if (favorites.isEmpty()) return
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var expanded by expandedState
     // 펼치면 1등 캐릭터 줄이 화면 맨 위에 오게 스크롤한다(펼친 채로 돌아왔을 때는 움직이지 않는다)
     val firstRowRequester = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     var firstRowCoords by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
@@ -415,7 +966,7 @@ fun FavoriteCollectionCard(
             modifier = Modifier.padding(start = horizontalPadding, end = horizontalPadding, top = 8.dp, bottom = 8.dp)
         )
         Column(modifier = Modifier.onGloballyPositioned { rowsTop = it.positionInParent().y }) {
-            (if (expanded) favorites else favorites.take(3)).forEachIndexed { i, it ->
+            (if (expanded) favorites else favorites.take(collapsedCount)).forEachIndexed { i, it ->
                 // 캐릭터 줄 사이 점선(홈은 위아래로 띄워 줄을 또렷이 가른다)
                 if (i > 0) DottedDivider(Modifier.padding(horizontal = horizontalPadding, vertical = if (roundedBar) 8.dp else 0.dp))
                 Box(
@@ -428,7 +979,7 @@ fun FavoriteCollectionCard(
                 }
             }
         }
-        if (favorites.size > 3) {
+        if (favorites.size > collapsedCount) {
             // 스크롤할 때마다 다시 그리지 않게, 떠 있는지 바뀔 때만 반영한다
             val floating by remember { derivedStateOf { arrowLift > stickMarginPx } }
             Box(
@@ -685,6 +1236,20 @@ private fun HomeSeriesCard(item: HomeSeries, onClick: () -> Unit, modifier: Modi
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
+            // 아직 안 읽은 소식: 왼쪽 위 빨간 점. 카드를 누르면 사라진다
+            if (!item.series.seriesIsRead) {
+                val unread = tr(R.string.home_series_unread)
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                        .size(14.dp)
+                        .background(MaterialTheme.colorScheme.surface, CircleShape)
+                        .padding(2.dp)
+                        .background(MaterialTheme.colorScheme.error, CircleShape)
+                        .semantics { contentDescription = unread }
+                )
+            }
             // 선호 캐릭터 굿즈가 있는 시리즈
             if (item.hasFavorite) {
                 // 선호 캐릭터 표시와 같은 하트(캐릭터 칩의 하트), 사진 위에서도 보이게 동그란 바탕 위에

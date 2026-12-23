@@ -11,10 +11,8 @@ import com.example.wowagoodsproject.component.BulkSelectionSlot
 import com.example.wowagoodsproject.component.BulkSelection
 import com.example.wowagoodsproject.component.SidePanelLayout
 import com.example.wowagoodsproject.component.BulkStatusArea
-import com.example.wowagoodsproject.component.GridColumnsBar
 import com.example.wowagoodsproject.component.rememberGridColumns
 import com.example.wowagoodsproject.component.rememberGoodsSelection
-import com.example.wowagoodsproject.component.purchaseInfo
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewList
@@ -50,7 +48,6 @@ import com.example.wowagoodsproject.component.FilterViewModel
 import com.example.wowagoodsproject.component.GoodsDetailDialog
 import com.example.wowagoodsproject.component.GoodsDetailViewModel
 import com.example.wowagoodsproject.component.GoodsFilterDialog
-import com.example.wowagoodsproject.component.GoodsStatus
 import com.example.wowagoodsproject.component.ListModeViewModel
 import com.example.wowagoodsproject.component.filterFanGoodsList
 import com.example.wowagoodsproject.component.seriesOptions
@@ -142,6 +139,10 @@ fun FanArtScreen(
 
     val gridColumns = rememberGridColumns(listModeViewModel, widthSizeClass)
     val isLandscape = widthSizeClass != WindowWidthSizeClass.Compact
+    // 태블릿은 검색 탭처럼 필터를 목록 왼쪽 칸에 쌓는다
+    val tabletPanel = com.example.wowagoodsproject.navigation.useFloatingNav()
+    // 낮은 휴대폰 가로 화면만 세부 탭·필터를 왼쪽 세로 줄로 세운다
+    val sideTabs = isLandscape && !tabletPanel
     val allCharaList by viewModel.allCharaList.collectAsState()
 
     val goodsCharaList = scopedGoods
@@ -171,38 +172,8 @@ fun FanArtScreen(
 
     displayedGoods?.let { fanGoods ->
         GoodsDetailDialog(
-            official = false,
-            itemKey = com.example.wowagoodsproject.component.goodsIdentity(fanGoods),
-            imgPath = fanGoods.imgPath,
-            series = fanGoods.series,
-            chara = fanGoods.chara,
-            category = fanGoods.category,
-            price = fanGoods.price,
-            isGotten = fanGoods.isGotten,
-            goodsStatus = fanGoods.status,
-            isWish = fanGoods.isWish,
-            onToggleWish = { com.example.wowagoodsproject.db.toggleGoodsWish(fanGoods) },
-            isExcluded = fanGoods.isExcluded,
-            onToggleExcluded = { com.example.wowagoodsproject.db.toggleGoodsExcluded(fanGoods) },
-            extraPurchase = com.example.wowagoodsproject.db.extraPurchaseOf(fanGoods),
-            onSetStatus = { s -> com.example.wowagoodsproject.db.setGoodsStatus(fanGoods, s) },
-            memo = fanGoods.fanGoodsMemo,
-            categoryTr = fanGoods.categoryTr,
-            memoTr = fanGoods.memoTr,
-            priceTr = fanGoods.priceTr,
+            goods = fanGoods,
             onDismiss = { detailViewModel.dismissDialog() },
-            isPending = fanGoods.status == GoodsStatus.PENDING,
-            onToggleGotten = { viewModel.toggleGotten(fanGoods) },
-            onSetPending = { viewModel.setPending(fanGoods) },
-            purchaseInfo = fanGoods.purchaseInfo,
-            quantity = fanGoods.quantity,
-            onQuantityChange = { q -> viewModel.setQuantity(fanGoods, q) },
-            onSavePendingInfo = { info -> viewModel.savePendingInfo(fanGoods, info) },
-            onEdit = fanGoods?.let { g -> { com.example.wowagoodsproject.screen.fan.FanEditRequest.open(g.fanGoodsId) } },
-            onDelete = {
-                viewModel.delete(fanGoods)
-                detailViewModel.dismissDialog()
-            },
             // 2차창작 시리즈 이름을 누르면 이 탭의 그 시리즈로 간다.
             onSeriesClick = { seriesName ->
                 detailViewModel.dismissDialog()
@@ -213,23 +184,21 @@ fun FanArtScreen(
         )
     }
 
-    if (showGoodsFilterDialog) {
-        GoodsFilterDialog(
-            widthSizeClass = widthSizeClass,
-            charaList = allCharaList.filter { chara -> goodsCharaList.contains(chara.charaNm) },
-            categoryList = goodsCategoryList,
-            selectedCharaFilter = selectedGoodsCharaFilter,
-            selectedCategoryFilter = selectedGoodsCategoryFilter,
-            onCharaSelect = { filterViewModel.setCharaFilter(it) },
-            onCategorySelect = { filterViewModel.setCategoryFilter(it) },
-            onClearFilter = { filterViewModel.clearGoodsFilter() },
-            onDismiss = { showGoodsFilterDialog = false },
-            seriesList = goodsSeriesList,
-            selectedSeriesFilter = selectedGoodsSeriesFilter,
-            onSeriesSelect = { filterViewModel.setSeriesFilter(it) },
-            scopeGoods = scopedGoods
-        )
-    }
+    // 휴대폰은 필터 창, 태블릿은 목록 왼쪽 칸이 같은 필터를 쓴다
+    val filterSpec = com.example.wowagoodsproject.component.GoodsFilterSpec(
+        charaList = allCharaList.filter { chara -> goodsCharaList.contains(chara.charaNm) },
+        categoryList = goodsCategoryList,
+        selectedChara = selectedGoodsCharaFilter,
+        selectedCategory = selectedGoodsCategoryFilter,
+        onChara = { filterViewModel.setCharaFilter(it) },
+        onCategory = { filterViewModel.setCategoryFilter(it) },
+        onClear = { filterViewModel.clearGoodsFilter() },
+        seriesList = goodsSeriesList,
+        selectedSeries = selectedGoodsSeriesFilter,
+        onSeries = { filterViewModel.setSeriesFilter(it) },
+        scopeGoods = { scopedGoods }
+    )
+    if (showGoodsFilterDialog) GoodsFilterDialog(filterSpec, widthSizeClass, onDismiss = { showGoodsFilterDialog = false })
 
     // 시리즈 추가·편집 화면
     val editingSeries = seriesEdit
@@ -295,7 +264,7 @@ fun FanArtScreen(
                 subtitle = tr(R.string.common_unofficial),
                 onBack = backFromSeries,
                 actions = {
-                    TopBarAction(
+                    if (!tabletPanel) TopBarAction(
                         icon = Icons.Default.FilterList,
                         contentDescription = tr(R.string.common_filter),
                         onClick = { showGoodsFilterDialog = true },
@@ -314,7 +283,7 @@ fun FanArtScreen(
                 }
             )
 
-            ActiveFilterChips(
+            if (!tabletPanel) ActiveFilterChips(
                 filters = listOfNotNull(
                     selectedGoodsCharaFilter?.let { ActiveFilter(it) { filterViewModel.setCharaFilter(null) } },
                     selectedGoodsSeriesFilter?.let { ActiveFilter(it) { filterViewModel.setSeriesFilter(null) } },
@@ -332,14 +301,20 @@ fun FanArtScreen(
                 onClearSelection = { selection.clear() },
                 onApply = { status, edit ->
                     viewModel.applyStatus(picked, status, edit)
-                    selection.clear()
+                    selection.exit()
                 }
             )
             // 가로 화면에서는 탭·필터를 왼쪽 세로 줄로 옮겨 목록이 쓸 높이를 넓힌다.
             SidePanelLayout(
-                sidePanel = isLandscape,
+                sidePanel = sideTabs || tabletPanel,
+                panelWidth = if (tabletPanel) com.example.wowagoodsproject.component.SEARCH_PANEL_WIDTH else 124.dp,
                 panel = {
-                    FilterBar(
+                    if (tabletPanel) com.example.wowagoodsproject.component.GoodsFilterPanel(
+                        spec = filterSpec,
+                        selectionMode = selection.mode,
+                        options = com.example.wowagoodsproject.component.statusPanelOptions(filterType, { filterViewModel.setFilter(it) }, AllFilteredList),
+                        wish = com.example.wowagoodsproject.component.wishPanelOption(wishOnly, filterViewModel::setWishOnly, AllFilteredList)
+                    ) else FilterBar(
                         filterType = filterType,
                         onFilterChange = { filterViewModel.setFilter(it) },
                         wishOnly = wishOnly,
@@ -347,16 +322,17 @@ fun FanArtScreen(
                         goodsList = AllFilteredList,
                         selectionMode = selection.mode,
                         onToggleSelection = { selection.toggleMode() },
-                        vertical = isLandscape,
+                        vertical = sideTabs,
                         // 다중 선택 중에는 잠긴 필터 칩 대신 그 자리에 선택 조작을 보여준다.
-                        selectionContent = { BulkSelectionSlot(bulk, vertical = isLandscape) }
+                        selectionContent = { BulkSelectionSlot(bulk, vertical = sideTabs) }
                     )
                 }
             ) {
-                GridColumnsBar(listModeViewModel, widthSizeClass)
                 BulkStatusArea {
                     // 안내 줄은 필터 칩 자리에 있다. 가로 화면에서는 버튼도 왼쪽 줄 안에 있어 여기에 둘 것이 없다.
-                    if (selection.mode && !isLandscape) BulkStatusButtons(bulk)
+                    if (tabletPanel) com.example.wowagoodsproject.component.SelectionListHeader(
+                        selectionMode = selection.mode, onToggleSelection = { selection.toggleMode() }, bulk = bulk
+                    ) else if (selection.mode && !sideTabs) BulkStatusButtons(bulk)
 
                     FanGoodsListContent(
                         goods = filteredList,

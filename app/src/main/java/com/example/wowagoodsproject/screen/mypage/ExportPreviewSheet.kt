@@ -40,6 +40,8 @@ fun ExportPreviewSheet(
     onDismiss: () -> Unit,
     /** 배신 굿즈 장르. 하나라도 있으면 '전체 추출 / 장르 선택'을 고를 수 있다. */
     genres: List<MyPageViewModel.ExportGenre> = emptyList(),
+    /** 바꾼 범위로 다시 세는 중. [preview] 는 아직 앞 범위의 내용이다 */
+    counting: Boolean = false,
     selection: ExportSelection = ExportSelection.ALL,
     onSelectionChange: (ExportSelection) -> Unit = {}
 ) {
@@ -52,6 +54,9 @@ fun ExportPreviewSheet(
             return@WizardScreen
         }
 
+        // [preview] 를 센 범위. 다시 세는 동안 새 범위와 앞 숫자가 섞여 보이지 않게 한다
+        var shown by remember { mutableStateOf(selection) }
+        if (!counting && shown != selection) shown = selection
         val hasFavorites = preview.favorites.isNotEmpty()
         val hasGoods = preview.reviewGoods.isNotEmpty()
         val betray = preview.betrayReview
@@ -74,17 +79,18 @@ fun ExportPreviewSheet(
         }
         var step by remember { mutableIntStateOf(0) }
         if (step > steps.lastIndex) step = steps.lastIndex
-        var favoritesOk by remember { mutableStateOf(false) }
+        // 확인 표시는 내용을 다시 세면 처음부터 다시 받는다(범위를 바꾸면 확인하지 않은 굿즈가 섞인다)
+        var favoritesOk by remember(preview) { mutableStateOf(false) }
         val allCharas = remember(preview.reviewGoods) { reviewCharas(preview.reviewGoods) }
-        var checked by remember { mutableStateOf(emptySet<String>()) }
+        var checked by remember(preview) { mutableStateOf(emptySet<String>()) }
         // 배신 굿즈는 장르마다 캐릭터 확인을 따로 둔다(장르 번호 → 확인한 캐릭터).
-        var betrayChecked by remember { mutableStateOf(emptyMap<Int, Set<String>>()) }
+        var betrayChecked by remember(preview) { mutableStateOf(emptyMap<Int, Set<String>>()) }
         val nothingPicked = !selection.includeWuwa && selection.genreIds?.isEmpty() == true
-        val warn = preview.isEmpty || (selection.includeWuwa && preview.goodsDataMissing)
+        val warn = preview.isEmpty || (shown.includeWuwa && preview.goodsDataMissing)
         WizardFrame(
             steps = steps,
             step = step,
-            onStep = { step = it },
+            onStep = { if (!counting || it < step) step = it },
             // 선호 캐릭터는 '맞아요', 굿즈는 모든 캐릭터를 확인해야 다음/추출을 누를 수 있다.
             nextEnabled = when (val k = kinds[step]) {
                 ExportStep.Summary -> !nothingPicked
@@ -94,7 +100,7 @@ fun ExportPreviewSheet(
             },
             finishLabel = if (warn) tr(R.string.export_anyway) else tr(R.string.export_go),
             finishColors = if (warn) ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error) else ButtonDefaults.buttonColors(),
-            onFinish = onExport
+            onFinish = { if (!counting) onExport() }
         ) {
             when (val k = kinds[step]) {
                 ExportStep.Favorites -> {
@@ -132,7 +138,7 @@ fun ExportPreviewSheet(
                         )
                     }
                 }
-                ExportStep.Summary -> SummaryStep(preview, genres, selection, onSelectionChange)
+                ExportStep.Summary -> SummaryStep(preview, shown, genres, selection, onSelectionChange)
             }
         }
     }
@@ -149,12 +155,14 @@ private sealed interface ExportStep {
 @Composable
 private fun ColumnScope.SummaryStep(
     preview: ExportPreview,
+    /** [preview] 를 센 범위 */
+    shown: ExportSelection,
     genres: List<MyPageViewModel.ExportGenre>,
     selection: ExportSelection,
     onSelectionChange: (ExportSelection) -> Unit
 ) {
         LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            if (selection.includeWuwa && preview.goodsDataMissing) {
+            if (shown.includeWuwa && preview.goodsDataMissing) {
                 item {
                     Warning(
                         tr(R.string.export_few_goods, preview.officialTotal)
@@ -167,17 +175,17 @@ private fun ColumnScope.SummaryStep(
                     Warning(tr(R.string.export_empty_warning))
                 }
             }
-            if (!selection.includeWuwa) item {
+            if (!shown.includeWuwa) item {
                 SummaryRow(tr(R.string.common_wuwa), tr(R.string.export_not_included), "")
             }
-            if (selection.includeWuwa) item {
+            if (shown.includeWuwa) item {
                 SummaryRow(
                     tr(R.string.export_official_goods),
                     tr(R.string.import_owned_pending, preview.officialGotten, preview.officialPending),
                     "${tr(R.string.common_status_wish)} ${preview.officialWish} · ${tr(R.string.common_status_excluded)} ${preview.officialExcluded}"
                 )
             }
-            if (selection.includeWuwa) item {
+            if (shown.includeWuwa) item {
                 SummaryRow(
                     tr(R.string.common_unofficial),
                     tr(R.string.common_count, preview.fanTotal),
@@ -188,7 +196,7 @@ private fun ColumnScope.SummaryStep(
                     }
                 )
             }
-            if (selection.includeWuwa) item {
+            if (shown.includeWuwa) item {
                 SummaryRow(
                     tr(R.string.common_favorite_chara),
                     tr(R.string.common_n_people, preview.favorites.size),
@@ -204,7 +212,7 @@ private fun ColumnScope.SummaryStep(
                         else "${tr(R.string.export_genres_owned, preview.betrayGenres, preview.betrayGotten)} · ${tr(R.string.common_status_wish)} ${preview.betrayWish} · ${tr(R.string.common_status_excluded)} ${preview.betrayExcluded}"
                     )
                 }
-                item {
+                item(key = "genres") {
                     GenreSelection(genres = genres, selection = selection, onSelectionChange = onSelectionChange)
                 }
             } else if (preview.betrayGenres > 0) {

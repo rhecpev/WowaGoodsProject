@@ -11,6 +11,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import android.widget.Toast
+import com.example.wowagoodsproject.component.AppToast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -116,7 +117,7 @@ class BetrayCharaEditViewModel : ViewModel() {
                 photo.value = GenrePhoto.Picked(Uri.fromFile(file))
                 photoSource = uri
             } catch (e: Exception) {
-                Toast.makeText(appContext, tr(R.string.photo_open_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
+                AppToast.makeText(appContext, tr(R.string.photo_open_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             } finally {
                 isLoading.value = false
             }
@@ -134,7 +135,7 @@ class BetrayCharaEditViewModel : ViewModel() {
             try {
                 cropBitmap.value = PhotoStore.loadUpright(appContext, source)
             } catch (e: Exception) {
-                Toast.makeText(appContext, tr(R.string.photo_open_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
+                AppToast.makeText(appContext, tr(R.string.photo_open_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             } finally {
                 isLoading.value = false
             }
@@ -155,7 +156,7 @@ class BetrayCharaEditViewModel : ViewModel() {
                 tempFiles += file
                 photo.value = GenrePhoto.Picked(Uri.fromFile(file))
             } catch (e: Exception) {
-                Toast.makeText(appContext, tr(R.string.photo_make_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
+                AppToast.makeText(appContext, tr(R.string.photo_make_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             }
             cropBitmap.value = null
         }
@@ -193,7 +194,7 @@ class BetrayCharaEditViewModel : ViewModel() {
                 }
             } catch (e: Exception) {
                 copied?.let { dao.deleteUnusedImages(listOf(it)) }
-                Toast.makeText(context, tr(R.string.common_save_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
+                AppToast.makeText(context, tr(R.string.common_save_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             } finally {
                 isSaving.value = false
             }
@@ -276,7 +277,7 @@ fun BetrayCharaEditScreen(
     val save = {
         viewModel.save(context, genreId, target.name.ifEmpty { null }) { saved ->
             if (saved != null) onSaved(saved)
-            else Toast.makeText(
+            else AppToast.makeText(
                 context,
                 when {
                     name.contains(',') -> tr(R.string.name_no_comma)

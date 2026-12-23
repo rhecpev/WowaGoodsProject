@@ -89,6 +89,17 @@ data class GoodsPurchaseHistEntity(
     val receivedDate: String = ""
 )
 
+/**
+ * 사라진 굿즈의 기록을 굿즈에 옮겼다는 표시(3.9, DB 17). 굿즈와 변경 기록은 DB 가 달라 한 번에 쓸 수 없어서,
+ * 굿즈 쪽 저장과 함께 적고 변경 기록에 '연결됨'을 적은 뒤 지운다. 남아 있으면 그 사이에 앱이 꺼진 것이다.
+ */
+@Entity(tableName = "tb_goods_connect")
+data class GoodsConnectEntity(
+    @PrimaryKey
+    val changedId: Int,
+    val targetUid: Int
+)
+
 /** 굿즈 줄 + 첫 구매예정 줄(없으면 null). [GoodsDao] 의 조인 결과. */
 data class GoodsWithPurchase(
     @Embedded val goods: GoodsRow,

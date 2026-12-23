@@ -6,11 +6,16 @@ import com.example.wowagoodsproject.R
 import com.example.wowagoodsproject.App
 import com.example.wowagoodsproject.component.GoodsStatus
 import androidx.room.withTransaction
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import com.example.wowagoodsproject.component.CATEGORY_SET
+import com.example.wowagoodsproject.db.official.GoodsConnectEntity
 import com.example.wowagoodsproject.db.official.GoodsEntity
 import com.example.wowagoodsproject.db.official.GoodsPurchaseEntity
 import com.example.wowagoodsproject.db.official.GoodsPurchaseHistEntity
+import com.example.wowagoodsproject.db.official.syncSetStatus
 import com.example.wowagoodsproject.db.official.withStatus
 
 /** 바뀐 뒤 굿즈의 내용 키. [com.example.wowagoodsproject.contentKey] 와 같은 형식이다. */
@@ -61,12 +66,33 @@ private val connectMutex = Mutex()
  * - 사라진 굿즈의 받은 기록도 그 굿즈로 옮긴다.
  */
 suspend fun connectChangedGoods(changedId: Int, targetUid: Int): String = connectMutex.withLock {
+    // 두 DB 에 나눠 쓰므로, 화면을 닫아 취소돼도 끝까지 쓴다(중간에 멈추면 구매가 두 번 옮겨질 수 있다)
+    withContext(NonCancellable) { connectNow(changedId, targetUid) }
+}
+
+/** 옮기던 중 앱이 꺼진 연결을 마저 끝낸다. 굿즈 쪽은 이미 저장됐으므로 변경 기록에만 적는다. */
+suspend fun finishInterruptedConnects() = connectMutex.withLock {
+    withContext(NonCancellable) {
+        App.database.goodsDao().allConnects().forEach { connectNow(it.changedId, it.targetUid) }
+    }
+}
+
+private suspend fun connectNow(changedId: Int, targetUid: Int): String {
     val changedDao = App.changedGoodsDatabase.changedGoodsDao()
     val goodsDao = App.database.goodsDao()
     val record = changedDao.getById(changedId)
-    if (record == null || !record.canConnect) return@withLock tr(R.string.restore_no_record)
+    if (record == null || !record.canConnect) {
+        goodsDao.deleteConnect(changedId)
+        return tr(R.string.restore_no_record)
+    }
+    goodsDao.connectOf(changedId)?.let { done ->
+        // 굿즈 쪽은 지난번에 저장됐다. 다시 옮기면 구매가 겹치므로 표시만 마저 한다.
+        // 그사이 굿즈가 또 사라졌으면 옮긴 구매는 그 굿즈의 새 변경 기록에 있다.
+        markConnected(record, done.targetUid, goodsDao.getByUid(done.targetUid))
+        return tr(R.string.restore_done)
+    }
     val purchases = changedDao.purchasesOf(changedId)
-    val wasWish = record.oldStatus == com.example.wowagoodsproject.component.LEGACY_WISH_STATUS
+    val wasWish = record.oldIsWish || record.oldStatus == com.example.wowagoodsproject.component.LEGACY_WISH_STATUS
     val chosen = App.database.withTransaction {
         val current = goodsDao.getByUid(targetUid) ?: return@withTransaction null
         val updated = current.let {
@@ -77,7 +103,8 @@ suspend fun connectChangedGoods(changedId: Int, targetUid: Int): String = connec
                 else -> it.withStatus(GoodsStatus.NOT_GOTTEN.name)
             }
             base.copy(
-                goodsIsWish = base.goodsIsWish || wasWish,
+                // 보유와 위시는 함께 켜질 수 없다
+                goodsIsWish = !base.isGotten && (base.goodsIsWish || wasWish),
                 goodsIsExcluded = base.goodsIsExcluded && !wasWish && purchases.none { p -> !p.isReceived }
             )
         }
@@ -109,13 +136,27 @@ suspend fun connectChangedGoods(changedId: Int, targetUid: Int): String = connec
             ))
         }
         goodsDao.moveHistOfRemoved(record.oldUid, targetUid)
+        if (target.goodsCategory != CATEGORY_SET &&
+            (target.goodsStatus != current.goodsStatus || target.goodsIsExcluded != current.goodsIsExcluded)
+        ) goodsDao.syncSetStatus(target.goodsSeries, target.goodsMemo)
+        goodsDao.insertConnect(GoodsConnectEntity(changedId, targetUid))
         target
-    } ?: return@withLock tr(R.string.restore_no_target)
+    } ?: return tr(R.string.restore_no_target)
+    markConnected(record, targetUid, chosen)
+    return tr(R.string.restore_done)
+}
+
+/** 변경 기록에 연결됨을 적고, 옮기던 표시를 지운다. [target] 이 없으면 기록의 원래 값을 둔다. */
+private suspend fun markConnected(record: ChangedGoodsEntity, targetUid: Int, target: GoodsEntity?) {
+    val dao = App.changedGoodsDatabase.changedGoodsDao()
     App.changedGoodsDatabase.withTransaction {
-        changedDao.deletePurchasesOf(changedId)
-        changedDao.markConnected(
-            changedId, targetUid, chosen.goodsSeries, chosen.goodsChara, chosen.goodsCategory, chosen.goodsPrice, chosen.goodsMemo, chosen.goodsUrl
+        dao.deletePurchasesOf(record.changedId)
+        dao.markConnected(
+            record.changedId, targetUid,
+            target?.goodsSeries ?: record.newSeries, target?.goodsChara ?: record.newChara,
+            target?.goodsCategory ?: record.newCategory, target?.goodsPrice ?: record.newPrice,
+            target?.goodsMemo ?: record.newMemo, target?.goodsUrl ?: record.newUrl
         )
     }
-    tr(R.string.restore_done)
+    App.database.goodsDao().deleteConnect(record.changedId)
 }

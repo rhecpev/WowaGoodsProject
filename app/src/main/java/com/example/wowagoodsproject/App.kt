@@ -89,6 +89,9 @@ class App : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         appContext = applicationContext
+        // 불러오던 중 꺼졌으면 DB 를 열기 전에 불러오기 전으로 되돌린다
+        runCatching { com.example.wowagoodsproject.screen.mypage.RestoreRollback.recoverAtStart(this) }
+            .onFailure { android.util.Log.e("App", "불러오기 되돌리기 실패", it) }
 
 
 
@@ -111,7 +114,8 @@ class App : Application(), ImageLoaderFactory {
             GoodsDatabase.MIGRATION_12_13,
             GoodsDatabase.MIGRATION_13_14,
             GoodsDatabase.MIGRATION_14_15,
-            GoodsDatabase.MIGRATION_15_16
+            GoodsDatabase.MIGRATION_15_16,
+            GoodsDatabase.MIGRATION_16_17
         ).build()
 
         fanDatabase = Room.databaseBuilder(
@@ -145,6 +149,8 @@ class App : Application(), ImageLoaderFactory {
             applicationContext,
             SeriesDatabase::class.java,
             "series_database"
+        ).addMigrations(
+            SeriesDatabase.MIGRATION_2_3
         ).build()
         patchNoteDatabase = Room.databaseBuilder(
             applicationContext,
@@ -166,7 +172,8 @@ class App : Application(), ImageLoaderFactory {
             ChangedGoodsDatabase.MIGRATION_1_2,
             ChangedGoodsDatabase.MIGRATION_2_3,
             ChangedGoodsDatabase.MIGRATION_3_4,
-            ChangedGoodsDatabase.MIGRATION_4_5
+            ChangedGoodsDatabase.MIGRATION_4_5,
+            ChangedGoodsDatabase.MIGRATION_5_6
         ).build()
 
         betrayDatabase = Room.databaseBuilder(

@@ -23,15 +23,22 @@ sealed class BottomNavItem(
     val labelRes: Int,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
-    /** 머티리얼 아이콘 대신 쓸 그림(있으면 이것을 쓴다) */
-    val iconRes: Int? = null,
+    /** 머티리얼 아이콘 대신 쓸 선택·미선택 그림 */
+    private val selectedIconRes: Int? = null,
+    private val unselectedIconRes: Int? = selectedIconRes,
 ) {
     /** 탭 이름(지금 언어) */
     val label: String get() = tr(labelRes)
 
+    fun iconRes(selected: Boolean): Int? = if (selected) selectedIconRes else unselectedIconRes
+
     object Home : BottomNavItem("home", R.string.nav_home, Icons.Filled.Home, Icons.Outlined.Home)
     object Series : BottomNavItem("series", R.string.nav_official, Icons.Filled.CollectionsBookmark, Icons.Outlined.CollectionsBookmark)
-    object Character : BottomNavItem("character", R.string.nav_chara, Icons.Filled.Groups, Icons.Outlined.Groups, iconRes = CHARA_ICON_RES)
+    object Character : BottomNavItem(
+        "character", R.string.nav_chara, Icons.Filled.Groups, Icons.Outlined.Groups,
+        selectedIconRes = CHARA_ICON_RES,
+        unselectedIconRes = R.drawable.ic_chara_role_outlined
+    )
     object FanArt : BottomNavItem("fanart", R.string.nav_unofficial, Icons.Filled.Palette, Icons.Outlined.Palette)
     object Search : BottomNavItem("search", R.string.nav_search, Icons.Filled.Search, Icons.Outlined.Search)
     object MyPage : BottomNavItem("mypage", R.string.nav_mypage, Icons.Filled.AccountCircle, Icons.Outlined.AccountCircle)

@@ -178,6 +178,7 @@
     <string name="update_label_removed">%1$s 굿즈가 원본 데이터에서 삭제되었습니다</string>
     <string name="update_goods_info_changed">굿즈 정보가 변경되었습니다</string>
     <string name="update_label_status_reset">%1$s 상태가 초기화되었습니다</string>
+    <string name="update_set_opened">새 구성품이 생겨 세트가 보유에서 미보유로 바뀌었습니다</string>
     <string name="update_empty_file">%1$s 이 비어 있어 동기화를 건너뜁니다</string>
     <string name="update_missing_ids">goods.json 에 번호가 없는 굿즈가 %1$d개 있어 동기화를 건너뜁니다</string>
     <string name="update_dup_ids">goods.json 에 번호가 겹치는 굿즈가 있어 동기화를 건너뜁니다: %1$s</string>
@@ -418,6 +419,8 @@
     <string name="import_series_photo_changed">사진이 바뀌는 시리즈가 있습니다</string>
     <string name="import_now_list">지금: %1$s</string>
     <string name="import_file_list">파일: %1$s</string>
+    <string name="import_before">이전</string>
+    <string name="import_after">이후</string>
     <string name="import_fav_collection_rate">선호 캐릭터 수집률</string>
     <string name="import_new_genre_n">새 장르 · 굿즈 %1$d개</string>
     <string name="import_goods_change_n">굿즈 %1$d개 → %2$d개</string>
@@ -747,6 +750,14 @@
     <string name="home_fav_share">선호 캐릭터 수집 현황</string>
     <string name="home_fav_include_excluded">수집제외 항목 포함</string>
     <string name="home_new_series">새소식</string>
+    <string name="home_layout_hint">카드를 길게 눌러 끌어 옮기고, 테두리의 점을 끌어 크기를 자유롭게 바꾸세요</string>
+    <string name="home_wish_view">홈 - 위시 굿즈 보기</string>
+    <string name="home_wish_empty">아직 위시 굿즈가 없어요. 굿즈의 하트를 눌러 추가해 보세요</string>
+    <string name="view_mode_list">리스트</string>
+    <string name="view_mode_grid">그리드</string>
+    <string name="home_sort_added">추가순</string>
+    <string name="home_sort_date">날짜순</string>
+    <string name="home_series_unread">안 읽음</string>
     <string name="home_recent_series">최신 시리즈</string>
     <string name="home_fav_more">선호 캐릭터 더 보기</string>
     <string name="home_fav_less">접기</string>
@@ -764,6 +775,10 @@
     <string name="restore_done">상태를 되돌렸습니다</string>
     <string name="mypage_collection_status">수집 현황</string>
     <string name="mypage_series_columns">공식 - 한 줄 개수</string>
+    <string name="grid_columns_setting">굿즈 그리드 - 한 줄 개수</string>
+    <string name="grid_columns_guide_title">한 줄 개수를 바꿀 수 있어요</string>
+    <string name="grid_columns_guide_body">그리드 한 줄에 보이는 굿즈 개수는 아래 메뉴에서 언제든 바꿀 수 있어요</string>
+    <string name="grid_columns_guide_change">개수 바꾸기</string>
     <string name="series_columns_title">한 줄에 보이는 시리즈</string>
     <string name="series_columns_n">한 줄에 %1$d개</string>
     <string name="common_preview">미리보기</string>

@@ -178,6 +178,7 @@
     <string name="update_label_removed">This %1$s item was removed from the source data</string>
     <string name="update_goods_info_changed">Goods info changed</string>
     <string name="update_label_status_reset">%1$s status was reset</string>
+    <string name="update_set_opened">The set is no longer marked as owned because it has new items</string>
     <string name="update_empty_file">%1$s is empty; skipping sync</string>
     <string name="update_missing_ids">%1$d goods in goods.json have no ID; skipping sync</string>
     <string name="update_dup_ids">Duplicate IDs in goods.json; skipping sync: %1$s</string>
@@ -418,6 +419,8 @@
     <string name="import_series_photo_changed">Some series photos change</string>
     <string name="import_now_list">Now: %1$s</string>
     <string name="import_file_list">File: %1$s</string>
+    <string name="import_before">Before</string>
+    <string name="import_after">After</string>
     <string name="import_fav_collection_rate">Favorite character collection</string>
     <string name="import_new_genre_n">New fandom · %1$d goods</string>
     <string name="import_goods_change_n">%1$d → %2$d goods</string>
@@ -747,6 +750,14 @@
     <string name="home_fav_share">Favorite characters\' collection</string>
     <string name="home_fav_include_excluded">Include excluded items</string>
     <string name="home_new_series">What\'s new</string>
+    <string name="home_layout_hint">Hold a card and drag to move it. Drag a dot on its border to resize it freely</string>
+    <string name="home_wish_view">Home - Wishlist view</string>
+    <string name="home_wish_empty">No wishlist goods yet. Tap the heart on goods to add them</string>
+    <string name="view_mode_list">List</string>
+    <string name="view_mode_grid">Grid</string>
+    <string name="home_sort_added">Added</string>
+    <string name="home_sort_date">Release</string>
+    <string name="home_series_unread">Unread</string>
     <string name="home_recent_series">Latest series</string>
     <string name="home_fav_more">Show more favorites</string>
     <string name="home_fav_less">Show less</string>
@@ -764,6 +775,10 @@
     <string name="restore_done">Status restored</string>
     <string name="mypage_collection_status">Collection status</string>
     <string name="mypage_series_columns">Official - per row</string>
+    <string name="grid_columns_setting">Goods grid - per row</string>
+    <string name="grid_columns_guide_title">Choose how many per row</string>
+    <string name="grid_columns_guide_body">You can change how many goods the grid shows per row anytime here:</string>
+    <string name="grid_columns_guide_change">Change</string>
     <string name="series_columns_title">Series shown per row</string>
     <string name="series_columns_n">%1$d per row</string>
     <string name="common_preview">Preview</string>

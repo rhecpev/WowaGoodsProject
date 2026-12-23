@@ -15,11 +15,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import com.example.wowagoodsproject.db.fan.setShipping
-import com.example.wowagoodsproject.db.fan.setQuantity
 import com.example.wowagoodsproject.db.fan.applyStatus
-import com.example.wowagoodsproject.db.fan.savePending
-import com.example.wowagoodsproject.db.fan.togglePending
-import com.example.wowagoodsproject.db.fan.toggleGotten
 import com.example.wowagoodsproject.db.official.setShipping
 import com.example.wowagoodsproject.db.official.setQuantity
 import com.example.wowagoodsproject.db.official.applyStatus
@@ -32,6 +28,7 @@ import com.example.wowagoodsproject.component.PurchaseInfo
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
+import com.example.wowagoodsproject.component.AppToast
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -251,16 +248,9 @@ class MyPageViewModel : ViewModel() {
     }
 
     /**
-     * 고른 구매예정 굿즈의 배송 시작일을 적는다. 빈 문자열이면 배송 시작을 취소한다.
+     * 고른 구매예정 줄의 배송 시작일을 적는다. 빈 문자열이면 배송 시작을 취소한다.
      * [onlyNotStarted] 가 true 면 이미 배송이 시작된 굿즈는 날짜를 그대로 둔다.
      */
-    fun setShipping(officialIds: Set<Int>, fanIds: Set<Int>, date: String, onlyNotStarted: Boolean = false) {
-        viewModelScope.launch {
-            officialIds.forEach { App.database.goodsDao().setShipping(it, date, onlyNotStarted) }
-            fanIds.forEach { App.fanDatabase.fanGoodsDao().setShipping(it, date, onlyNotStarted) }
-        }
-    }
-
     fun shipOrders(officialIds: Set<Int>, fanIds: Set<Int>, date: String, onlyNotStarted: Boolean = false) {
         viewModelScope.launch {
             officialIds.forEach { App.database.goodsDao().shipOrder(it, date, onlyNotStarted) }
@@ -284,10 +274,6 @@ class MyPageViewModel : ViewModel() {
     /** 구매예정으로 바꾸면서(또는 이미 구매예정이면 그대로) 구매 정보를 저장한다. */
     fun saveOfficialPendingInfo(goods: GoodsEntity, info: PurchaseInfo) {
         viewModelScope.launch { App.database.goodsDao().savePending(goods.goodsUid, info) }
-    }
-
-    fun saveFanPendingInfo(goods: FanGoodsEntity, info: PurchaseInfo) {
-        viewModelScope.launch { App.fanDatabase.fanGoodsDao().savePending(goods.fanGoodsId, info) }
     }
 
     /** 다중 선택한 굿즈를 한 번에 같은 상태로 바꾼다. [edit] 는 구매예정일 때 입력한 구매 정보. */
@@ -316,18 +302,6 @@ class MyPageViewModel : ViewModel() {
 
     fun setOfficialQuantity(goods: GoodsEntity, quantity: Int) {
         viewModelScope.launch { App.database.goodsDao().setQuantity(goods.goodsUid, quantity) }
-    }
-
-    fun setFanQuantity(goods: FanGoodsEntity, quantity: Int) {
-        viewModelScope.launch { App.fanDatabase.fanGoodsDao().setQuantity(goods.fanGoodsId, quantity) }
-    }
-
-    fun toggleFanGotten(goods: FanGoodsEntity) {
-        viewModelScope.launch { App.fanDatabase.fanGoodsDao().toggleGotten(goods.fanGoodsId) }
-    }
-
-    fun setFanPending(goods: FanGoodsEntity) {
-        viewModelScope.launch { App.fanDatabase.fanGoodsDao().togglePending(goods.fanGoodsId) }
     }
 
 
@@ -392,7 +366,7 @@ class MyPageViewModel : ViewModel() {
             } finally {
                 _isCleaning.value = false
             }
-            Toast.makeText(App.appContext, tr(R.string.mypage_freed, StorageCleaner.formatBytes(freed)), Toast.LENGTH_SHORT).show()
+            AppToast.makeText(App.appContext, tr(R.string.mypage_freed, StorageCleaner.formatBytes(freed)), Toast.LENGTH_SHORT).show()
             _storageItems.value = StorageCleaner.scan(context)
         }
     }
@@ -411,29 +385,45 @@ class MyPageViewModel : ViewModel() {
     /** 추출 범위. 전체 추출(명조 + 모든 장르) 또는 장르 선택(명조 체크 여부 + 고른 장르) */
     val exportSelection: StateFlow<ExportSelection> = _exportSelection
 
+    private val _exportCounting = MutableStateFlow(false)
+    /** 범위를 바꿔 다시 세는 중인지. 그동안 [exportPreview] 는 앞 범위의 내용이다 */
+    val exportCounting: StateFlow<Boolean> = _exportCounting
+
+    /** 지금 세는 작업. 새로 세면 앞 것은 멈춰, 늦게 끝난 옛 결과가 덮지 않게 한다 */
+    private var exportCountJob: kotlinx.coroutines.Job? = null
+
     /** 확인 시트를 열 때마다 지금 DB 로 다시 센다. 범위는 전체로 되돌린다. */
     fun loadExportPreview() {
         _exportSelection.value = ExportSelection.ALL
         _exportPreview.value = null
-        viewModelScope.launch {
+        _exportCounting.value = true
+        exportCountJob?.cancel()
+        exportCountJob = viewModelScope.launch {
             val dao = App.betrayDatabase.betrayDao()
             val goodsByGenre = dao.allGoods().groupingBy { it.genreId }.eachCount()
             _exportGenres.value = dao.genres().map { ExportGenre(it.genreId, it.genreNm, goodsByGenre[it.genreId] ?: 0) }
             val preview = ExportPreview.load(ExportSelection.ALL)
             // 세는 동안 범위를 바꿨으면 늦게 끝난 전체 결과로 덮지 않는다.
-            if (_exportSelection.value == ExportSelection.ALL) _exportPreview.value = preview
+            if (_exportSelection.value == ExportSelection.ALL) {
+                _exportPreview.value = preview
+                _exportCounting.value = false
+            }
         }
     }
 
     /** 추출 범위를 바꾸고 다시 센다. */
     fun setExportSelection(selection: ExportSelection) {
+        // 앞 내용을 비우면 시트 전체가 깜빡인다. 다 셀 때까지 그대로 두고 다음 단계만 막는다.
+        _exportCounting.value = true
         _exportSelection.value = selection
-        // 다 셀 때까지 앞 범위의 숫자·확인 단계가 보이지 않게 비워 '세는 중'으로 둔다.
-        _exportPreview.value = null
-        viewModelScope.launch {
+        exportCountJob?.cancel()
+        exportCountJob = viewModelScope.launch {
             val preview = ExportPreview.load(selection)
             // 세는 동안 범위가 또 바뀌었으면 늦게 끝난 결과는 버린다.
-            if (_exportSelection.value == selection) _exportPreview.value = preview
+            if (_exportSelection.value == selection) {
+                _exportPreview.value = preview
+                _exportCounting.value = false
+            }
         }
     }
 
@@ -452,11 +442,11 @@ class MyPageViewModel : ViewModel() {
             try {
                 val written = BackupExport.export(context, selection) { _exportProgress.value = it }
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(App.appContext, exportDoneMessage(written), Toast.LENGTH_LONG).show()
+                    AppToast.makeText(App.appContext, exportDoneMessage(written), Toast.LENGTH_LONG).show()
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(App.appContext, tr(R.string.mypage_export_failed, e.message.orEmpty()), Toast.LENGTH_SHORT).show()
+                    AppToast.makeText(App.appContext, tr(R.string.mypage_export_failed, e.message.orEmpty()), Toast.LENGTH_SHORT).show()
                 }
             } finally {
                 _isExporting.value = false
@@ -485,7 +475,7 @@ class MyPageViewModel : ViewModel() {
                 }
                 _importPlan.value = uri to plan
             } catch (e: Exception) {
-                Toast.makeText(App.appContext, tr(R.string.mypage_import_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
+                AppToast.makeText(App.appContext, tr(R.string.mypage_import_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
             } finally {
                 _inspectProgress.value = null
             }
@@ -509,7 +499,7 @@ class MyPageViewModel : ViewModel() {
                 ImportResultBus.show(report)
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(App.appContext, tr(R.string.mypage_import_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
+                    AppToast.makeText(App.appContext, tr(R.string.mypage_import_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
                 }
             } finally {
                 _isImporting.value = false
